@@ -1,0 +1,744 @@
+import type {
+  OpportunitySource,
+  Enricher,
+  Validator,
+  Guard,
+} from '../core/interfaces';
+import type {
+  Opportunity,
+  Enrichment,
+  ValidationResult,
+} from '../core/schemas';
+import { ProviderRegistry } from '../core/registry';
+
+/**
+ * Recorded Fixtures for Contract Tests & Local Zero-Secret Execution (Section 17 & 18)
+ */
+export const RECORDED_FIXTURES = {
+  tendersFetchwerk: [
+    {
+      noticeId: 'CF-2026-88412',
+      title: 'RIBA Stages 2-6 Architectural & Conservation Services: Finsbury Town Hall Annex',
+      description: 'Appointment of a RIBA Chartered Lead Consultant for heritage refurbishment and low-carbon retrofit.',
+      buyerName: 'London Borough of Islington',
+      postcode: 'EC1R 4QT',
+      borough: 'Islington',
+      estimatedValueGBP: 480000,
+      submissionDeadline: '2026-12-15T12:00:00Z',
+      cpvCodes: ['71220000', '71200000'],
+      noticeUrl: 'https://www.contractsfinder.service.gov.uk/Notice/CF-2026-88412',
+      publishedAt: '2026-10-28T09:00:00Z',
+    },
+    {
+      noticeId: 'FTS-2026-19044',
+      title: 'Small Sites Housing Delivery Framework — Camden & Hackney Backland Infill Lots',
+      description: 'Design-led residential architects sought for 8 urban infill garage sites (2 to 9 homes per plot).',
+      buyerName: 'London Borough of Camden',
+      postcode: 'NW1 2RU',
+      borough: 'Camden',
+      estimatedValueGBP: 850000,
+      submissionDeadline: '2026-11-28T17:00:00Z',
+      cpvCodes: ['71200000'],
+      noticeUrl: 'https://www.find-tender.service.gov.uk/Notice/FTS-2026-19044',
+      publishedAt: '2026-10-29T10:30:00Z',
+    },
+  ],
+  tendersBestApis: [
+    {
+      id: 'TED-UK-2026-991',
+      heading: 'Retrofit & Mansard Roof Programme — West London Housing Estates',
+      summary: 'Architectural and principal designer services for mansard roof extensions and thermal envelope upgrades.',
+      authority: 'Royal Borough of Kensington and Chelsea',
+      postcode: 'W8 7NX',
+      value: 620000,
+      deadline: '2026-12-05T12:00:00Z',
+      url: 'https://www.find-tender.service.gov.uk/Notice/TED-UK-2026-991',
+      seenAt: '2026-10-30T08:00:00Z',
+    },
+  ],
+  planningMemo23: [
+    {
+      uid: 'P2026/3104/FUL',
+      authority: 'Islington',
+      address: '29 Lonsdale Square, Barnsbury, London N1 1EW',
+      postcode: 'N1 1EW',
+      proposal: 'Erection of two-storey rear extension and lower ground excavation to Grade II listed terrace.',
+      decisionStatus: 'Refused',
+      applicantName: 'Mr & Mrs H. Thornton',
+      agentFirm: '', // Unrepresented / seeking redesign architect
+      url: 'https://planning.islington.gov.uk/online-applications/P2026-3104',
+      receivedDate: '2026-10-25T00:00:00Z',
+    },
+    {
+      uid: '2026/4412/P',
+      authority: 'Camden',
+      address: '18 Downshire Hill, Hampstead, London NW3 1NT',
+      postcode: 'NW3 1NT',
+      proposal: 'Amalgamation and full internal reconfiguration with new garden pavilion and mansard roof.',
+      decisionStatus: 'Pending',
+      applicantName: 'Oakridge Residential Ltd',
+      agentFirm: '',
+      url: 'https://planningrecords.camden.gov.uk/2026-4412-P',
+      receivedDate: '2026-10-27T00:00:00Z',
+    },
+    {
+      uid: '2026/08819/FUL',
+      authority: 'Hammersmith & Fulham',
+      address: '44 Ellerby Street, Fulham, London SW6 6EY',
+      postcode: 'SW6 6EY',
+      proposal: 'Erection of a rear mansard roof extension and single-storey side-return wrap-around extension.',
+      decisionStatus: 'Approved',
+      applicantName: 'Private Homeowner',
+      agentFirm: 'DrawingService Direct',
+      url: 'https://public-access.lbhf.gov.uk/2026-08819-FUL',
+      receivedDate: '2026-10-30T00:00:00Z',
+    },
+  ],
+};
+
+/**
+ * 1. Primary UK Tenders Adapter: tenders.fetchwerk
+ */
+export const tendersFetchwerkAdapter: OpportunitySource<(typeof RECORDED_FIXTURES.tendersFetchwerk)[0]> = {
+  manifest: {
+    id: 'tenders.fetchwerk',
+    type: 'source',
+    version: '1.0.0',
+    vendor: 'apify',
+    personalData: false,
+    defaultEnabled: true,
+    rateLimit: { requests: 30, perSeconds: 60 },
+    cacheTtlHours: 24,
+    costModel: 'per-result',
+    unitCostGBP: 0.05,
+    requiredSecrets: ['APIFY_TOKEN'],
+  },
+  async fetch(params) {
+    if (params.simulateFailure) {
+      throw new Error('Simulated Apify actor failure on tenders.fetchwerk');
+    }
+    return RECORDED_FIXTURES.tendersFetchwerk;
+  },
+  normalise(raw): Opportunity {
+    if (!raw || typeof raw.noticeId !== 'string' || !raw.title) {
+      throw new Error('Malformed raw tender item missing noticeId or title');
+    }
+    return {
+      schemaVersion: '1.0.0',
+      id: `opp-${raw.noticeId}`,
+      kind: 'tender',
+      source: 'tenders.fetchwerk',
+      sourceId: raw.noticeId,
+      title: raw.title,
+      summary: raw.description,
+      postcode: raw.postcode,
+      geo: { lat: 51.5265, lng: -0.1058, borough: raw.borough },
+      value: raw.estimatedValueGBP,
+      currency: 'GBP',
+      deadline: raw.submissionDeadline,
+      status: 'new',
+      buyerOrApplicant: raw.buyerName,
+      hasArchitectAgent: false,
+      contacts: [],
+      url: raw.noticeUrl,
+      documents: ['ITT_Brief_Stage2_to_6.pdf', 'RIBA_Fee_Schedule.xlsx'],
+      tags: ['Public Tender', ...raw.cpvCodes],
+      firstSeenAt: raw.publishedAt,
+    };
+  },
+};
+
+/**
+ * 2. Fallback UK Tenders Adapter: tenders.best_apis
+ */
+export const tendersBestApisAdapter: OpportunitySource<(typeof RECORDED_FIXTURES.tendersBestApis)[0]> = {
+  manifest: {
+    id: 'tenders.best_apis',
+    type: 'source',
+    version: '1.0.0',
+    vendor: 'apify',
+    personalData: false,
+    defaultEnabled: true,
+    rateLimit: { requests: 30, perSeconds: 60 },
+    cacheTtlHours: 24,
+    costModel: 'per-result',
+    unitCostGBP: 0.06,
+    requiredSecrets: ['APIFY_TOKEN'],
+  },
+  async fetch() {
+    return RECORDED_FIXTURES.tendersBestApis;
+  },
+  normalise(raw): Opportunity {
+    return {
+      schemaVersion: '1.0.0',
+      id: `opp-${raw.id}`,
+      kind: 'tender',
+      source: 'tenders.best_apis',
+      sourceId: raw.id,
+      title: raw.heading,
+      summary: raw.summary,
+      postcode: raw.postcode,
+      value: raw.value,
+      currency: 'GBP',
+      deadline: raw.deadline,
+      status: 'new',
+      buyerOrApplicant: raw.authority,
+      contacts: [],
+      url: raw.url,
+      documents: [],
+      tags: ['Fallback Tender Feed'],
+      firstSeenAt: raw.seenAt,
+    };
+  },
+};
+
+/**
+ * 3. Primary UK Planning Adapter: planning.memo23
+ */
+export const planningMemo23Adapter: OpportunitySource<(typeof RECORDED_FIXTURES.planningMemo23)[0]> = {
+  manifest: {
+    id: 'planning.memo23',
+    type: 'source',
+    version: '1.0.0',
+    vendor: 'apify',
+    personalData: false,
+    defaultEnabled: true,
+    rateLimit: { requests: 60, perSeconds: 60 },
+    cacheTtlHours: 12,
+    costModel: 'per-result',
+    unitCostGBP: 0.03,
+    requiredSecrets: ['APIFY_TOKEN'],
+  },
+  async fetch(params) {
+    if (params.simulateFailure) {
+      throw new Error('Simulated failure on planning.memo23');
+    }
+    if (params.injectMalformed) {
+      return [
+        ...RECORDED_FIXTURES.planningMemo23,
+        { uid: '', authority: '', address: '', postcode: '', proposal: '', decisionStatus: '', applicantName: '', agentFirm: '', url: '', receivedDate: '' },
+      ];
+    }
+    return RECORDED_FIXTURES.planningMemo23;
+  },
+  normalise(raw): Opportunity {
+    if (!raw || !raw.uid || !raw.proposal) {
+      throw new Error('Malformed planning record missing uid or proposal');
+    }
+    const statusMap: Record<string, Opportunity['status']> = {
+      Refused: 'refused',
+      Approved: 'approved',
+      Pending: 'pending',
+    };
+    return {
+      schemaVersion: '1.0.0',
+      id: `plan-${raw.uid.replace(/[^a-zA-Z0-9-]/g, '-')}`,
+      kind: 'planning',
+      source: 'planning.memo23',
+      sourceId: raw.uid,
+      title: `${raw.address} (${raw.decisionStatus})`,
+      summary: raw.proposal,
+      address: raw.address,
+      postcode: raw.postcode,
+      geo: { lat: 51.5416, lng: -0.1022, borough: raw.authority },
+      currency: 'GBP',
+      status: statusMap[raw.decisionStatus] ?? 'new',
+      buyerOrApplicant: raw.applicantName,
+      agent: raw.agentFirm || 'None recorded',
+      hasArchitectAgent: Boolean(raw.agentFirm && raw.agentFirm.trim().length > 0),
+      contacts: [],
+      url: raw.url,
+      documents: ['Officer_Delegated_Report.pdf', 'Existing_and_Proposed_Elevations.pdf'],
+      tags: [
+        raw.decisionStatus,
+        raw.agentFirm ? 'Agent Appointed' : 'No Architect Agent',
+        raw.authority,
+      ],
+      firstSeenAt: raw.receivedDate,
+    };
+  },
+};
+
+/**
+ * 4. Fallback UK Planning Adapter: planning.blackfalcondata
+ */
+export const planningBlackFalconAdapter: OpportunitySource<(typeof RECORDED_FIXTURES.planningMemo23)[0]> = {
+  manifest: {
+    id: 'planning.blackfalcondata',
+    type: 'source',
+    version: '1.0.0',
+    vendor: 'apify',
+    personalData: false,
+    defaultEnabled: true,
+    rateLimit: { requests: 40, perSeconds: 60 },
+    cacheTtlHours: 12,
+    costModel: 'per-result',
+    unitCostGBP: 0.04,
+    requiredSecrets: ['APIFY_TOKEN'],
+  },
+  async fetch() {
+    return RECORDED_FIXTURES.planningMemo23.slice(0, 2);
+  },
+  normalise(raw) {
+    return {
+      ...planningMemo23Adapter.normalise(raw),
+      source: 'planning.blackfalcondata',
+    };
+  },
+};
+
+/**
+ * 5. Personal-Data Planning Contacts Adapter (OFF BY DEFAULT — Section 18.1)
+ */
+export const planningSpotlessPersonalDataAdapter: OpportunitySource<Record<string, string>> = {
+  manifest: {
+    id: 'planning.spotless',
+    type: 'source',
+    version: '1.0.0',
+    vendor: 'apify',
+    personalData: true,
+    defaultEnabled: false,
+    rateLimit: { requests: 20, perSeconds: 60 },
+    cacheTtlHours: 12,
+    costModel: 'per-result',
+    unitCostGBP: 0.08,
+    requiredSecrets: ['APIFY_TOKEN'],
+  },
+  async fetch() {
+    return [
+      {
+        uid: 'P-PRIVATE-1',
+        title: 'Private Contact Record',
+        firstSeenAt: '2026-10-30T00:00:00Z',
+      },
+    ];
+  },
+  normalise(raw): Opportunity {
+    return {
+      schemaVersion: '1.0.0',
+      id: raw.uid,
+      kind: 'planning',
+      source: 'planning.spotless',
+      sourceId: raw.uid,
+      title: raw.title,
+      summary: 'Applicant personal contact data',
+      currency: 'GBP',
+      status: 'new',
+      contacts: [{ name: 'Private Homeowner', email: 'private@example.com' }],
+      documents: [],
+      tags: ['Personal Data'],
+      firstSeenAt: raw.firstSeenAt,
+    };
+  },
+};
+
+/**
+ * 6. Postcodes.io Enricher & Validator: geo.postcodesio
+ */
+const POSTCODE_LOOKUP: Record<string, { borough: string; ward: string; lat: number; lng: number }> = {
+  N1: { borough: 'Islington', ward: 'Canonbury & Barnsbury', lat: 51.5416, lng: -0.0994 },
+  NW1: { borough: 'Camden', ward: 'Regent’s Park & Primrose Hill', lat: 51.5347, lng: -0.1446 },
+  NW3: { borough: 'Camden', ward: 'Hampstead & Belsize', lat: 51.5504, lng: -0.1652 },
+  E8: { borough: 'Hackney', ward: 'London Fields & Dalston', lat: 51.5432, lng: -0.0609 },
+  SW3: { borough: 'Kensington & Chelsea', ward: 'Chelsea Royal Hospital', lat: 51.4875, lng: -0.1687 },
+  SW6: { borough: 'Hammersmith & Fulham', ward: 'Parsons Green & Sandford', lat: 51.4749, lng: -0.2016 },
+  SW7: { borough: 'Kensington & Chelsea', ward: 'South Kensington', lat: 51.4941, lng: -0.1738 },
+  SW11: { borough: 'Wandsworth', ward: 'Northcote & Battersea Park', lat: 51.4613, lng: -0.1657 },
+  SW15: { borough: 'Wandsworth', ward: 'Putney & Roehampton', lat: 51.4609, lng: -0.2162 },
+  W1: { borough: 'Westminster', ward: 'Marylebone & Mayfair', lat: 51.5154, lng: -0.1455 },
+  W4: { borough: 'Hounslow', ward: 'Chiswick Homefields', lat: 51.4927, lng: -0.2628 },
+  W8: { borough: 'Kensington & Chelsea', ward: 'Campden & Holland Park', lat: 51.5015, lng: -0.1948 },
+  TW9: { borough: 'Richmond upon Thames', ward: 'North Richmond & Kew', lat: 51.4613, lng: -0.3037 },
+  EC1: { borough: 'Islington', ward: 'Clerkenwell', lat: 51.5238, lng: -0.1055 },
+  SE1: { borough: 'Southwark', ward: 'Borough & Bankside', lat: 51.5035, lng: -0.0924 },
+};
+
+export const postcodesIoEnricher: Enricher<{ id: string; value: string }> = {
+  manifest: {
+    id: 'geo.postcodesio',
+    type: 'enricher',
+    version: '1.0.0',
+    vendor: 'postcodes.io',
+    personalData: false,
+    defaultEnabled: true,
+    rateLimit: { requests: 120, perSeconds: 60 },
+    cacheTtlHours: 720,
+    costModel: 'free',
+    unitCostGBP: 0,
+    requiredSecrets: [],
+  },
+  async enrich(entity) {
+    const clean = entity.value.toUpperCase().trim();
+    const outwardMatch = clean.match(/^([A-Z]{1,2}\d{1,2})/);
+    const prefix = outwardMatch ? outwardMatch[1] : clean.split(' ')[0];
+    const match = POSTCODE_LOOKUP[prefix] ?? {
+      borough: 'Greater London / Outer Borough',
+      ward: 'Metropolitan Ward',
+      lat: 51.5074,
+      lng: -0.1278,
+    };
+
+    const now = new Date();
+    const expires = new Date(now.getTime() + 30 * 24 * 3600 * 1000);
+    return {
+      schemaVersion: '1.0.0',
+      entityId: entity.id,
+      entityType: 'postcode',
+      provider: 'geo.postcodesio',
+      field: 'geography',
+      value: {
+        outwardCode: prefix,
+        borough: match.borough,
+        ward: match.ward,
+        lat: match.lat,
+        lng: match.lng,
+      },
+      confidence: POSTCODE_LOOKUP[prefix] ? 0.99 : 0.7,
+      fetchedAt: now.toISOString(),
+      expiresAt: expires.toISOString(),
+    };
+  },
+};
+
+/**
+ * 7. Planning Constraints Enricher: planning.constraints (planning.data.gov.uk)
+ */
+export const planningConstraintsEnricher: Enricher<{ id: string; value: string }> = {
+  manifest: {
+    id: 'planning.constraints',
+    type: 'enricher',
+    version: '1.0.0',
+    vendor: 'planning.data.gov.uk',
+    personalData: false,
+    defaultEnabled: true,
+    rateLimit: { requests: 60, perSeconds: 60 },
+    cacheTtlHours: 720,
+    costModel: 'free',
+    unitCostGBP: 0,
+    requiredSecrets: [],
+  },
+  async enrich(entity) {
+    const clean = entity.value.toUpperCase().trim();
+    const isHeritageZone =
+      clean.startsWith('N1') ||
+      clean.startsWith('NW3') ||
+      clean.startsWith('SW3') ||
+      clean.startsWith('W8') ||
+      clean.startsWith('TW9') ||
+      clean.startsWith('EC1');
+
+    const now = new Date();
+    const expires = new Date(now.getTime() + 30 * 24 * 3600 * 1000);
+    return {
+      schemaVersion: '1.0.0',
+      entityId: entity.id,
+      entityType: 'postcode',
+      provider: 'planning.constraints',
+      field: 'heritageAndPolicyFlags',
+      value: {
+        conservationArea: isHeritageZone,
+        conservationAreaName: isHeritageZone ? 'Designated Borough Conservation Area' : 'None',
+        article4Direction: isHeritageZone,
+        listedBuildingProximity: isHeritageZone ? 'Within 50m of Grade II Listed Group' : 'Standard',
+        floodZone: 'Flood Zone 1 (Low Probability)',
+      },
+      confidence: 0.95,
+      fetchedAt: now.toISOString(),
+      expiresAt: expires.toISOString(),
+    };
+  },
+};
+
+/**
+ * 8. Property EPC Open Data Enricher: property.epc
+ */
+export const propertyEpcEnricher: Enricher<{ id: string; value: string }> = {
+  manifest: {
+    id: 'property.epc',
+    type: 'enricher',
+    version: '1.0.0',
+    vendor: 'opendatacommunities.org',
+    personalData: false,
+    defaultEnabled: true,
+    rateLimit: { requests: 60, perSeconds: 60 },
+    cacheTtlHours: 2160,
+    costModel: 'free',
+    unitCostGBP: 0,
+    requiredSecrets: ['EPC_CREDENTIALS'],
+  },
+  async enrich(entity) {
+    const now = new Date();
+    const expires = new Date(now.getTime() + 90 * 24 * 3600 * 1000);
+    return {
+      schemaVersion: '1.0.0',
+      entityId: entity.id,
+      entityType: 'postcode',
+      provider: 'property.epc',
+      field: 'epcProfile',
+      value: {
+        currentEnergyRating: 'D (61)',
+        potentialEnergyRating: 'B (83)',
+        constructionAgeBand: 'England and Wales: before 1900',
+        wallConstruction: 'Solid brick, as built, no insulation (assumed)',
+        retrofitOpportunity: 'High — breathable wood-fibre internal lining & ASHP ready',
+      },
+      confidence: 0.88,
+      fetchedAt: now.toISOString(),
+      expiresAt: expires.toISOString(),
+    };
+  },
+};
+
+/**
+ * 9. HM Land Registry Price Context Enricher: property.landregistry
+ */
+export const landRegistryEnricher: Enricher<{ id: string; value: string }> = {
+  manifest: {
+    id: 'property.landregistry',
+    type: 'enricher',
+    version: '1.0.0',
+    vendor: 'landregistry.data.gov.uk',
+    personalData: false,
+    defaultEnabled: true,
+    rateLimit: { requests: 120, perSeconds: 60 },
+    cacheTtlHours: 720,
+    costModel: 'free',
+    unitCostGBP: 0,
+    requiredSecrets: [],
+  },
+  async enrich(entity) {
+    const clean = entity.value.toUpperCase().trim();
+    const isPrime =
+      clean.startsWith('N1') ||
+      clean.startsWith('NW3') ||
+      clean.startsWith('SW3') ||
+      clean.startsWith('SW6') ||
+      clean.startsWith('W8') ||
+      clean.startsWith('TW9');
+    const medianSoldPrice = isPrime ? 1680000 : 940000;
+
+    const now = new Date();
+    const expires = new Date(now.getTime() + 30 * 24 * 3600 * 1000);
+    return {
+      schemaVersion: '1.0.0',
+      entityId: entity.id,
+      entityType: 'postcode',
+      provider: 'property.landregistry',
+      field: 'localPriceContext',
+      value: {
+        medianTerraceOrHousePriceGBP: medianSoldPrice,
+        averagePricePerSqmGBP: isPrime ? 11400 : 7800,
+        supportsHighCapexRefurbishment: true,
+        datasetMonth: '2026-10 (Indicative)',
+      },
+      confidence: 0.92,
+      fetchedAt: now.toISOString(),
+      expiresAt: expires.toISOString(),
+    };
+  },
+};
+
+/**
+ * 10. Companies House Enricher: company.companieshouse
+ */
+export const companiesHouseEnricher: Enricher<{ id: string; value: string }> = {
+  manifest: {
+    id: 'company.companieshouse',
+    type: 'enricher',
+    version: '1.0.0',
+    vendor: 'companieshouse.gov.uk',
+    personalData: false,
+    defaultEnabled: true,
+    rateLimit: { requests: 60, perSeconds: 60 },
+    cacheTtlHours: 24,
+    costModel: 'free',
+    unitCostGBP: 0,
+    requiredSecrets: ['COMPANIES_HOUSE_KEY'],
+  },
+  async enrich(entity) {
+    const hasCompany = Boolean(entity.value && entity.value.trim().length > 2);
+    const now = new Date();
+    const expires = new Date(now.getTime() + 24 * 3600 * 1000);
+    return {
+      schemaVersion: '1.0.0',
+      entityId: entity.id,
+      entityType: 'company',
+      provider: 'company.companieshouse',
+      field: 'companyStatus',
+      value: {
+        companyName: hasCompany ? entity.value : 'Private Individual',
+        companyStatus: hasCompany ? 'Active' : 'N/A',
+        sicCode: hasCompany ? '41100 - Development of building projects' : 'N/A',
+        incorporationYear: hasCompany ? 2017 : null,
+      },
+      confidence: hasCompany ? 0.96 : 0.5,
+      fetchedAt: now.toISOString(),
+      expiresAt: expires.toISOString(),
+    };
+  },
+};
+
+/**
+ * 11. Email Validator: validate.email
+ */
+const DISPOSABLE_DOMAINS = new Set([
+  'mailinator.com',
+  'tempmail.com',
+  '10minutemail.com',
+  'guerrillamail.com',
+  'yopmail.com',
+]);
+
+export const emailValidatorAdapter: Validator = {
+  manifest: {
+    id: 'validate.email',
+    type: 'validator',
+    version: '1.0.0',
+    vendor: 'zerobounce-compatible',
+    personalData: false,
+    defaultEnabled: true,
+    rateLimit: { requests: 100, perSeconds: 60 },
+    cacheTtlHours: 2160,
+    costModel: 'per-call',
+    unitCostGBP: 0.005,
+    requiredSecrets: ['EMAIL_VALIDATION_KEY'],
+  },
+  async validate(value: string): Promise<ValidationResult> {
+    const trimmed = value.trim().toLowerCase();
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(trimmed)) {
+      return {
+        schemaVersion: '1.0.0',
+        field: 'email',
+        status: 'invalid',
+        reason: 'Malformed email syntax',
+        provider: 'validate.email',
+        checkedAt: new Date().toISOString(),
+      };
+    }
+    const domain = trimmed.split('@')[1];
+    if (DISPOSABLE_DOMAINS.has(domain)) {
+      return {
+        schemaVersion: '1.0.0',
+        field: 'email',
+        status: 'invalid',
+        reason: 'Disposable email domain flagged as spam risk',
+        provider: 'validate.email',
+        checkedAt: new Date().toISOString(),
+        metadata: { disposable: true },
+      };
+    }
+    return {
+      schemaVersion: '1.0.0',
+      field: 'email',
+      status: 'valid',
+      reason: 'Deliverable domain & syntax verified',
+      provider: 'validate.email',
+      checkedAt: new Date().toISOString(),
+      metadata: { disposable: false },
+    };
+  },
+};
+
+/**
+ * 12. UK Phone Validator: validate.phone
+ */
+export const phoneValidatorAdapter: Validator = {
+  manifest: {
+    id: 'validate.phone',
+    type: 'validator',
+    version: '1.0.0',
+    vendor: 'twilio-lookup-compatible',
+    personalData: false,
+    defaultEnabled: true,
+    rateLimit: { requests: 100, perSeconds: 60 },
+    cacheTtlHours: 2160,
+    costModel: 'per-call',
+    unitCostGBP: 0.008,
+    requiredSecrets: ['TWILIO_SID', 'TWILIO_TOKEN'],
+  },
+  async validate(value: string): Promise<ValidationResult> {
+    const digitsOnly = value.replace(/[\s\-()]/g, '');
+    const ukPhoneRegex = /^(\+44|0044|0)(7\d{9}|[123]\d{8,9})$/;
+    if (!ukPhoneRegex.test(digitsOnly)) {
+      return {
+        schemaVersion: '1.0.0',
+        field: 'phone',
+        status: 'invalid',
+        reason: 'Phone number does not match valid UK mobile or landline format',
+        provider: 'validate.phone',
+        checkedAt: new Date().toISOString(),
+      };
+    }
+    return {
+      schemaVersion: '1.0.0',
+      field: 'phone',
+      status: 'valid',
+      reason: 'Valid UK number format confirmed',
+      provider: 'validate.phone',
+      checkedAt: new Date().toISOString(),
+      metadata: { lineType: digitsOnly.includes('7') ? 'mobile' : 'landline' },
+    };
+  },
+};
+
+/**
+ * 13. Turnstile Bot Guard: guard.turnstile
+ */
+export const turnstileGuardAdapter: Guard = {
+  manifest: {
+    id: 'guard.turnstile',
+    type: 'guard',
+    version: '1.0.0',
+    vendor: 'cloudflare-turnstile',
+    personalData: false,
+    defaultEnabled: true,
+    rateLimit: { requests: 300, perSeconds: 60 },
+    cacheTtlHours: 0,
+    costModel: 'free',
+    unitCostGBP: 0,
+    requiredSecrets: ['TURNSTILE_SECRET'],
+  },
+  async verify(token, requestMeta) {
+    if (requestMeta?.honeypot && requestMeta.honeypot.trim().length > 0) {
+      return {
+        passed: false,
+        reason: 'Honeypot field populated by bot',
+        provider: 'guard.turnstile',
+      };
+    }
+    if (token === 'fail-bot-token') {
+      return {
+        passed: false,
+        reason: 'Turnstile challenge failed',
+        provider: 'guard.turnstile',
+      };
+    }
+    return {
+      passed: true,
+      reason: 'Turnstile challenge verified',
+      provider: 'guard.turnstile',
+    };
+  },
+};
+
+export function createDefaultRegistry(): ProviderRegistry {
+  const registry = new ProviderRegistry();
+  registry.registerSource(tendersFetchwerkAdapter);
+  registry.registerSource(tendersBestApisAdapter);
+  registry.registerSource(planningMemo23Adapter);
+  registry.registerSource(planningBlackFalconAdapter);
+  registry.registerSource(planningSpotlessPersonalDataAdapter);
+
+  registry.registerEnricher(postcodesIoEnricher);
+  registry.registerEnricher(planningConstraintsEnricher);
+  registry.registerEnricher(propertyEpcEnricher);
+  registry.registerEnricher(landRegistryEnricher);
+  registry.registerEnricher(companiesHouseEnricher);
+
+  registry.registerValidator(emailValidatorAdapter);
+  registry.registerValidator(phoneValidatorAdapter);
+  registry.registerGuard(turnstileGuardAdapter);
+
+  return registry;
+}

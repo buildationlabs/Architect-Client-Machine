@@ -1,0 +1,386 @@
+{
+  "schemaVersion": "1.0.0",
+  "hero": {
+    "kicker": "Specialist Design & Build · Loft Conversions & Extensions · West & SW London",
+    "headline": "Architectural loft conversions and kitchen extensions with fixed-price certainty.",
+    "subheadline": "We combine in-house RIBA architectural design, Permitted Development & planning approvals, structural engineering, and dedicated site teams under one fixed-price contract.",
+    "primaryCtaLabel": "Book Site Survey",
+    "secondaryCtaLabel": "View Completed Builds",
+    "heroImage": {
+      "url": "/plates/fulham-mansard.svg",
+      "alt": "Fulham Mansard Loft & Crittall Rear Extension completed in 14 weeks",
+      "caption": "Peterborough Road Mansard & Side-Return · Fulham SW6 · Delivered in 14 Weeks",
+      "aspectRatio": "16:9",
+      "architecturalPlateSvg": "fulham"
+    },
+    "metrics": [
+      {
+        "value": "140+",
+        "label": "Lofts & Extensions Built",
+        "context": "Across Fulham, Clapham, Putney, Chiswick & Richmond since 2016"
+      },
+      {
+        "value": "10–14 wks",
+        "label": "Guaranteed On-Site Build",
+        "context": "Fixed schedule with weekly milestone sign-offs"
+      },
+      {
+        "value": "10 yrs",
+        "label": "Structural Guarantee",
+        "context": "Insurance-backed warranty on all structural & roofing works"
+      },
+      {
+        "value": "30 mins",
+        "label": "Surveyor Call-Back",
+        "context": "Instant Permitted Development check & fast survey booking"
+      }
+    ]
+  },
+  "about": {
+    "headline": "Architectural quality without the gap between designer and builder.",
+    "leadParagraph": "Kensington Loft & Extension Studio was founded to solve the homeowner's dilemma: architects who design over-budget schemes, or builders who cut corners on daylight, proportion, and finish.",
+    "narrative": [
+      "By bringing RIBA Associate architectural designers, structural engineers, party wall coordinators, and master craftsmen under one roof in Fulham, we design directly to your target construction budget from day one.",
+      "Every build is governed by a fixed-price, payment-by-milestone schedule. You never pay in advance for unfinished stages, and a dedicated Project Manager is on site daily."
+    ],
+    "philosophy": [
+      {
+        "title": "01. Fixed-Price Itemized Quotes",
+        "description": "Every structural beam, Velux or dormer glazing unit, and plumbing fixture is specified upfront before you sign."
+      },
+      {
+        "title": "02. Scaffold-Access First",
+        "description": "For the first 70% of a loft conversion, our teams access your roof exclusively via external scaffolding—keeping your family home clean and liveable."
+      },
+      {
+        "title": "03. 10-Year Structural Warranty",
+        "description": "All works receive full Building Control Final Certification and a 10-year insurance-backed structural guarantee."
+      }
+    ],
+    "principals": [
+      {
+        "name": "David Kensington MCIOB",
+        "role": "Managing Director & Senior Surveyor",
+        "credentials": "Chartered Construction Manager · 20 Years Experience",
+        "bio": "David oversees estimating, structural sequencing, and quality sign-offs across all West and South West London sites.",
+        "notableWork": "Over 140 mansard and side-return extensions delivered on schedule."
+      },
+      {
+        "name": "Elena Rostova ARB",
+        "role": "Head of Architectural Design",
+        "credentials": "ARB Registered Architect · Loft & Extension Specialist",
+        "bio": "Elena leads our in-house design and planning studio, maximising head height, stair placement, and natural light.",
+        "notableWork": "Specialist in Kensington, Hammersmith & Fulham, and Wandsworth planning guidelines."
+      }
+    ],
+    "accreditations": [
+      {
+        "code": "FMB",
+        "name": "Federation of Master Builders",
+        "detail": "Inspected & Vetted Master Builder Member"
+      },
+      {
+        "code": "TRUSTMARK",
+        "name": "TrustMark Government Endorsed",
+        "detail": "Registered Quality Residential Specialist"
+      },
+      {
+        "code": "LABC",
+        "name": "Building Control Partner",
+        "detail": "Full structural & fire-safety certification"
+      },
+      {
+        "code": "10-YR",
+        "name": "Insurance-Backed Guarantee",
+        "detail": "£10m Public Liability & 10-Year Structural Cover"
+      }
+    ]
+  },
+  "projects": [
+    {
+      "schemaVersion": "1.0.0",
+      "id": "loft-fulham",
+      "slug": "fulham-lion-house-mansard",
+      "title": "Peterborough Road Lion House Mansard",
+      "type": "Mansard Loft Conversion (Full Rear / Double)",
+      "location": "Fulham, SW6",
+      "borough": "Hammersmith & Fulham",
+      "year": 2025,
+      "size": "+48 sqm Added (+2 Beds, 1 Bath)",
+      "budgetBand": "£115,000 – £145,000",
+      "role": "Turnkey Design, Planning & Build",
+      "ribaStageOrBuildTime": "11 Weeks On Site",
+      "planningOutcome": "Full Householder Planning Granted in 7 Weeks",
+      "summary": "Full-width slate mansard loft conversion with bespoke timber sash dormers and Juliet balcony adding a principal bedroom suite and study.",
+      "brief": "Unlock a third floor on a classic Fulham Victorian terrace with a seamless stair continuation that matched the original Victorian banister profile.",
+      "approach": "External scaffold envelope erected in 48 hours; steel ridge and floor beams craned externally in week 2; breakthrough for the staircase delayed until week 8 so the family lived comfortably downstairs throughout.",
+      "outcome": "Completed in 11 weeks on the exact contract sum of £128,500 + VAT. Estate agent revaluation confirmed £260,000 added to property value.",
+      "quantifiedImpact": "+48 sqm · 11-Week Build · +£260k Property Value Uplift",
+      "featured": true,
+      "published": true,
+      "order": 1,
+      "heroImage": {
+        "url": "/plates/fulham-mansard.svg",
+        "alt": "Peterborough Road Mansard Loft Conversion in Welsh slate and lead dormers",
+        "caption": "Natural Welsh slate mansard and double-glazed timber sash dormers, SW6",
+        "aspectRatio": "16:9",
+        "architecturalPlateSvg": "fulham"
+      },
+      "gallery": [
+        {
+          "url": "/plates/fulham-mansard.svg",
+          "alt": "Mansard loft elevation",
+          "caption": "01. Rear mansard profile matching the Fulham terrace rhythm",
+          "aspectRatio": "16:9",
+          "architecturalPlateSvg": "fulham"
+        }
+      ],
+      "keyFacts": [
+        { "label": "Borough", "value": "Hammersmith & Fulham (SW6)" },
+        { "label": "Build Duration", "value": "11 Weeks" },
+        { "label": "Space Added", "value": "48 sqm (Principal Suite + Study)" },
+        { "label": "Planning Route", "value": "Full Householder Planning Permission" }
+      ]
+    },
+    {
+      "schemaVersion": "1.0.0",
+      "id": "loft-clapham",
+      "slug": "clapham-old-town-wrap-around",
+      "title": "Clapham Old Town Side-Return & Dormer",
+      "type": "Combined Loft Conversion + Ground-Floor Extension",
+      "location": "Clapham, SW4",
+      "borough": "Lambeth",
+      "year": 2025,
+      "size": "+64 sqm Added",
+      "budgetBand": "£185,000 – £220,000",
+      "role": "Turnkey Design, Planning & Build",
+      "ribaStageOrBuildTime": "16 Weeks On Site",
+      "planningOutcome": "Lawful Development Certificate + Householder Consent",
+      "summary": "Simultaneous L-shaped rear dormer loft and brick side-return kitchen extension with continuous structural glass pitch roof.",
+      "brief": "Deliver both a 2-bedroom loft conversion and an open-plan kitchen-diner in a single coordinated build phase instead of two separate disruptions.",
+      "approach": "Sequenced the loft superstructure and roof weatherproofing in weeks 1–7 while groundworks and steel portal frames for the side-return progressed below.",
+      "outcome": "Saved 8 weeks and £22,000 in duplicated preliminaries and scaffolding compared to splitting the projects.",
+      "quantifiedImpact": "+64 sqm · £22k Saved via Combined Programme · 16 Weeks",
+      "featured": true,
+      "published": true,
+      "order": 2,
+      "heroImage": {
+        "url": "/plates/belsize-timber.svg",
+        "alt": "Clapham Old Town side-return kitchen extension and L-shaped dormer",
+        "caption": "Side-return structural glazing and L-shaped zinc dormer in SW4",
+        "aspectRatio": "16:9",
+        "architecturalPlateSvg": "belsize"
+      },
+      "gallery": [
+        {
+          "url": "/plates/belsize-timber.svg",
+          "alt": "Side-return kitchen interior",
+          "caption": "01. Full-width sliding doors opening onto flush patio",
+          "aspectRatio": "16:9",
+          "architecturalPlateSvg": "belsize"
+        }
+      ],
+      "keyFacts": [
+        { "label": "Borough", "value": "London Borough of Lambeth (SW4)" },
+        { "label": "Build Duration", "value": "16 Weeks (Combined Loft + Extension)" },
+        { "label": "Space Added", "value": "64 sqm Total" }
+      ]
+    },
+    {
+      "schemaVersion": "1.0.0",
+      "id": "loft-chiswick",
+      "slug": "chiswick-hip-to-gable-suite",
+      "title": "Chiswick Park Hip-to-Gable & Rear Dormer",
+      "type": "Rear Dormer or Hip-to-Gable Loft Conversion",
+      "location": "Chiswick, W4",
+      "borough": "Hounslow",
+      "year": 2024,
+      "size": "+42 sqm Added",
+      "budgetBand": "£85,000 – £105,000",
+      "role": "Design, Permitted Development & Build",
+      "ribaStageOrBuildTime": "9 Weeks On Site",
+      "planningOutcome": "Permitted Development (50m³ Allowance)",
+      "summary": "Hip-to-gable transformation of a 1930s semi-detached home creating a 2.35m ridge-height master bedroom, walk-in wardrobe, and wetroom.",
+      "brief": "Convert an unusable hipped roof with a central chimney stack into a full-head-height principal suite under Permitted Development rights.",
+      "approach": "Extended the hipped side flank in matching reclaim tiles and installed a full-width zinc-clad rear dormer within the 50 cubic metre PD volume limit.",
+      "outcome": "Completed in 9 weeks from scaffold erection to decoration and Building Control sign-off.",
+      "quantifiedImpact": "9-Week Build · Permitted Development · 2.35m Head Height",
+      "featured": true,
+      "published": true,
+      "order": 3,
+      "heroImage": {
+        "url": "/plates/de-beauvoir-mews.svg",
+        "alt": "Chiswick Hip-to-Gable Loft Conversion",
+        "caption": "Standing-seam zinc rear dormer and full-width glazing, Chiswick W4",
+        "aspectRatio": "16:9",
+        "architecturalPlateSvg": "debeauvoir"
+      },
+      "gallery": [
+        {
+          "url": "/plates/de-beauvoir-mews.svg",
+          "alt": "Chiswick dormer view",
+          "caption": "01. Rear dormer elevation",
+          "aspectRatio": "16:9",
+          "architecturalPlateSvg": "debeauvoir"
+        }
+      ],
+      "keyFacts": [
+        { "label": "Borough", "value": "London Borough of Hounslow (W4)" },
+        { "label": "Build Duration", "value": "9 Weeks" },
+        { "label": "Planning Route", "value": "Certificate of Lawful Development (50m³)" }
+      ]
+    }
+  ],
+  "services": [
+    {
+      "id": "srv-mansard-dormer",
+      "slug": "loft-conversions",
+      "number": "01",
+      "title": "Mansard, Dormer & Hip-to-Gable Loft Conversions",
+      "summary": "Complete design, planning/PD certification, structural steelwork, and finished build in 9–12 weeks.",
+      "description": "Whether your property qualifies for a 40m³/50m³ Permitted Development rear dormer or requires full planning permission for a conservation-grade slate mansard, we handle every drawing, calculation, and trade.",
+      "deliverables": [
+        "Laser roof survey & 2.2m+ head-height stair layout",
+        "Lawful Development Certificate or Full Planning approval",
+        "Structural engineer steel calculations & Party Wall packs",
+        "Full construction, plumbing, electrics, tiling & staircase joinery"
+      ],
+      "typicalTimeline": "6–8 weeks approvals · 9–12 weeks on site",
+      "typicalBudget": "£72,000 – £145,000 + VAT",
+      "processSteps": [
+        "Free Site Survey & Fixed Quote",
+        "Architectural Drawings & Approvals",
+        "External Scaffold & Structural Shell",
+        "First/Second Fix & Final Sign-Off"
+      ],
+      "order": 1,
+      "published": true
+    },
+    {
+      "id": "srv-extensions",
+      "slug": "kitchen-extensions",
+      "number": "02",
+      "title": "Side-Return, Rear & Wrap-Around Extensions",
+      "summary": "Light-filled open-plan kitchen and dining extensions engineered for Victorian and 1930s London homes.",
+      "description": "Transform dark, narrow side alleys into generous vaulted kitchen-living spaces with structural glass roofs, slimline aluminium or Crittall doors, and wet underfloor heating.",
+      "deliverables": [
+        "3D architectural visuals & structural portal frame design",
+        "Thames Water Build-Over agreements & drainage engineering",
+        "Foundations, insulated slab, brickwork, glazing & kitchen fit-out"
+      ],
+      "typicalTimeline": "8 weeks approvals · 10–14 weeks on site",
+      "typicalBudget": "£85,000 – £180,000 + VAT",
+      "processSteps": [
+        "Survey & Feasibility",
+        "Planning & Thames Water Approval",
+        "Groundworks & Steel Portal",
+        "Glazing, Fit-Out & Handover"
+      ],
+      "order": 2,
+      "published": true
+    },
+    {
+      "id": "srv-combined",
+      "slug": "combined-loft-and-extension",
+      "number": "03",
+      "title": "Combined Loft + Ground-Floor Transformation",
+      "summary": "Single-programme whole-house expansion saving 6–8 weeks and up to £25,000 in duplicated site costs.",
+      "description": "Coordinating your loft conversion and kitchen extension under one project manager, one scaffold contract, and one structural sequence dramatically shortens total build time.",
+      "deliverables": [
+        "Unified architectural & structural package",
+        "Single scaffold & waste management programme",
+        "Upgraded whole-house Megaflow / unvented heating system"
+      ],
+      "typicalTimeline": "14–18 weeks on site",
+      "typicalBudget": "£160,000 – £280,000 + VAT",
+      "processSteps": [
+        "Whole-House Survey",
+        "Dual PD + Planning Strategy",
+        "Parallel Roof & Groundworks",
+        "Unified Handover"
+      ],
+      "order": 3,
+      "published": true
+    }
+  ],
+  "process": [
+    {
+      "stageNumber": "Step 01",
+      "title": "Site Survey & Itemized Fixed Quote",
+      "subtitle": "Days 1–5",
+      "duration": "Within 5 Days",
+      "description": "A Senior Surveyor measures your ridge height, checks local Permitted Development or conservation rules, and delivers a line-by-line fixed-price build quotation.",
+      "clientOutcome": "Written fixed-price quote with zero hidden extras."
+    },
+    {
+      "stageNumber": "Step 02",
+      "title": "Drawings, Planning & Structural Engineering",
+      "subtitle": "Weeks 2–8",
+      "duration": "6–8 Weeks",
+      "description": "Our in-house ARB architect produces your floorplans and 3D views, submits Planning or Lawful Development applications, and completes structural steel calculations and Party Wall notices.",
+      "clientOutcome": "Approved drawings, structural pack, and pre-start schedule."
+    },
+    {
+      "stageNumber": "Step 03",
+      "title": "External Shell & Weatherproof Build",
+      "subtitle": "Weeks 9–15",
+      "duration": "6–7 Weeks",
+      "description": "Working from the outside via scaffolding, we install structural steels, floor joists, dormer/mansard walls, roofing, and windows before breaking through for the new staircase.",
+      "clientOutcome": "Minimal household disruption while 70% of the structure is built."
+    },
+    {
+      "stageNumber": "Step 04",
+      "title": "Fit-Out, Building Control & 10-Year Guarantee",
+      "subtitle": "Weeks 16–19",
+      "duration": "3–4 Weeks",
+      "description": "Bespoke staircase installation, plastering, en-suite bathroom tiling, electrics, and final inspection with Building Control.",
+      "clientOutcome": "Completion Certificate and 10-Year Structural Warranty pack."
+    }
+  ],
+  "testimonials": [
+    {
+      "id": "loft-test-1",
+      "quote": "We kept working from home in Fulham for the entire 11-week mansard build because the team worked exclusively from the scaffolding until week 8. Not a penny over the fixed quote.",
+      "clientName": "Mark & Sophie Henderson",
+      "clientRole": "Homeowners, Peterborough Road SW6",
+      "projectTitle": "Peterborough Road Lion House Mansard",
+      "location": "Fulham, SW6",
+      "outcomeMetric": "11-Week Build · 0% Budget Variance"
+    },
+    {
+      "id": "loft-test-2",
+      "quote": "Doing our L-shaped loft and side-return extension together with Kensington Studio saved us two months of disruption and gave us one accountable project manager from drawings to final tiling.",
+      "clientName": "Tom & Rachel Patel",
+      "clientRole": "Homeowners, Clapham Old Town SW4",
+      "projectTitle": "Clapham Old Town Side-Return & Dormer",
+      "location": "Clapham, SW4",
+      "outcomeMetric": "+64 sqm Added in 16 Weeks"
+    }
+  ],
+  "faqs": [
+    {
+      "id": "loft-faq-1",
+      "category": "Planning & Conservation",
+      "question": "Do I need Planning Permission or does my loft fall under Permitted Development?",
+      "answer": "Most freehold terraced houses (outside conservation areas) qualify for up to 40 cubic metres of new roof space under Permitted Development, and semi-detached or detached houses qualify for 50 cubic metres. Flats, maisonettes, and homes in conservation areas require Full Planning Permission. We check this free of charge during your initial call."
+    },
+    {
+      "id": "loft-faq-2",
+      "category": "Fees & Budget",
+      "question": "How much does a loft conversion or side-return extension cost in London?",
+      "answer": "A typical rear dormer or hip-to-gable loft conversion ranges from £72,000 to £98,000 + VAT. A conservation-grade slate mansard ranges from £98,000 to £135,000 + VAT. Side-return and wrap-around kitchen extensions typically range from £85,000 to £165,000 + VAT depending on glazing and specification."
+    },
+    {
+      "id": "loft-faq-3",
+      "category": "Timelines & Process",
+      "question": "Can we stay living in the house during the loft conversion?",
+      "answer": "Yes—over 95% of our loft clients remain at home throughout the build. Because our teams enter the roof via external scaffolding and seal off the loft floor, we only open the ceiling opening for the new staircase in the final 2–3 weeks."
+    },
+    {
+      "id": "loft-faq-4",
+      "category": "Working Together",
+      "question": "How do stage payments work?",
+      "answer": "You pay strictly in arrears against completed, inspected weekly milestones (e.g., scaffold up, steels installed, roof watertight, first fix, plastering, Building Control sign-off), with a 5% retention held until final snagging is complete."
+    }
+  ]
+}

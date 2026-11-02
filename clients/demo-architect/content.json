@@ -1,0 +1,498 @@
+{
+  "schemaVersion": "1.0.0",
+  "hero": {
+    "kicker": "RIBA Chartered Architecture & Heritage Practice · Clerkenwell, London",
+    "headline": "Quietly rigorous architecture for historic fabric and contemporary living.",
+    "subheadline": "We guide private homeowners, estates, and boutique developers from early planning feasibility through RIBA Stages 0–7 across London's conservation areas.",
+    "primaryCtaLabel": "Discuss Your Project",
+    "secondaryCtaLabel": "Explore Selected Works",
+    "heroImage": {
+      "url": "/plates/canonbury-courtyard.svg",
+      "alt": "Canonbury Courtyard House — cast stone, lime mortar, and oak-framed garden pavilion at dusk",
+      "caption": "Canonbury Square House · Islington Conservation Area · RIBA London Shortlist 2025",
+      "aspectRatio": "16:9",
+      "architecturalPlateSvg": "canonbury"
+    },
+    "metrics": [
+      {
+        "value": "94%",
+        "label": "First-Time Planning Approval",
+        "context": "Across 68 conservation area & listed building submissions since 2018"
+      },
+      {
+        "value": "£42M",
+        "label": "Constructed Residential Value",
+        "context": "Delivered across Islington, Camden, Kensington & Richmond"
+      },
+      {
+        "value": "11 yrs",
+        "label": "Chartered Studio Track Record",
+        "context": "Led personally by Founding Principals from feasibility to handover"
+      },
+      {
+        "value": "45 mins",
+        "label": "Initial Director Response",
+        "context": "Automated site constraint dossier + same-day principal review"
+      }
+    ]
+  },
+  "about": {
+    "headline": "Architecture shaped by daylight, material honesty, and planning precision.",
+    "leadParagraph": "Founded in Clerkenwell in 2014 by Julian Alder ARB RIBA and Clara Vance ARB RIBA, the studio specialises in sensitive interventions within Grade II listed homes, conservation area townhouses, and constrained urban infill plots across London.",
+    "narrative": [
+      "London's historic residential fabric demands both design restraint and deep regulatory fluency. Where generic proposals stall in planning committee, our studio pairs early heritage engagement with rigorous 3D daylight, massing, and structural studies.",
+      "Every commission is led directly by a Founding Principal from the initial RIBA Stage 1 feasibility study through to Stage 5 contract administration on site. We limit our active portfolio to 14 projects per year so every detail—from bespoke bronze fenestration to breathable lime plasters—receives unhurried attention.",
+      "Whether reconfiguring a four-storey Georgian terrace in Barnsbury or designing a low-carbon brick house on a former garage site in Hampstead, we measure success by calm spatial flow, predictable cost control, and enduring craft."
+    ],
+    "philosophy": [
+      {
+        "title": "01. Planning Strategy as Design",
+        "description": "We treat conservation officers and planning policy as constructive parameters. By testing massing, overlooking, and heritage impact in Stage 1, we achieve a 94% first-time approval rate."
+      },
+      {
+        "title": "02. Natural Material Palette",
+        "description": "We specify materials that weather with dignity: hand-made Petersen brick, Portland stone, Douglas fir joinery, and low-embodied-carbon limecrete slabs."
+      },
+      {
+        "title": "03. Transparent Cost Governance",
+        "description": "Every stage includes independent quantity surveyor cost checks before planning submission and before tender, eliminating unpleasant surprises on site."
+      }
+    ],
+    "principals": [
+      {
+        "name": "Julian Alder BA(Hons) DipArch ARB RIBA",
+        "role": "Founding Principal · Technical & Heritage Lead",
+        "credentials": "RIBA Specialist Conservation Architect · 18 Years Experience",
+        "bio": "Julian previously led residential heritage teams at a Stirling Prize-shortlisted London practice before co-founding Alder & Vance. He oversees listed building consents, technical detailing, and contract administration.",
+        "notableWork": "Lead architect on the Grade II* Spitalfields Weaver's House restoration."
+      },
+      {
+        "name": "Clara Vance MArch(Dist) ARB RIBA",
+        "role": "Founding Principal · Design & Planning Director",
+        "credentials": "RIBA Client Design Advisor · Design Review Panel Member",
+        "bio": "Clara studied at the Bartlett and ETH Zurich. She leads concept design, spatial choreography, and pre-application negotiations with London borough planning authorities.",
+        "notableWork": "Named in Architects' Journal 40 Under 40 for urban infill housing."
+      },
+      {
+        "name": "Marcus Thorne MSc ARB",
+        "role": "Senior Associate · Low-Energy & Retrofit",
+        "credentials": "Certified Passivhaus Designer · AECB Member",
+        "bio": "Marcus integrates fabric-first thermal upgrades, air-source heat pumps, and whole-life carbon modelling into period home refurbishments without compromising historic joinery.",
+        "notableWork": "Achieved 78% operational energy reduction across 12 Victorian terraces."
+      }
+    ],
+    "accreditations": [
+      {
+        "code": "RIBA",
+        "name": "Royal Institute of British Architects",
+        "detail": "Chartered Practice No. 2004891"
+      },
+      {
+        "code": "ARB",
+        "name": "Architects Registration Board",
+        "detail": "All project architects UK statutory registered"
+      },
+      {
+        "code": "PASSIVHAUS",
+        "name": "Passivhaus Trust & EnerPHit",
+        "detail": "Certified low-energy retrofit methodology"
+      },
+      {
+        "code": "PII",
+        "name": "£5,000,000 Professional Indemnity",
+        "detail": "Underwritten by Wren Managers / RIBA Insurance Agency"
+      }
+    ]
+  },
+  "projects": [
+    {
+      "schemaVersion": "1.0.0",
+      "id": "proj-canonbury",
+      "slug": "canonbury-courtyard-house",
+      "title": "Canonbury Courtyard House",
+      "type": "Listed Building & Heritage Refurbishment",
+      "location": "Islington, N1",
+      "borough": "Islington",
+      "year": 2025,
+      "size": "310 sqm GIA",
+      "budgetBand": "£750,000 – £1.1m",
+      "role": "Full Architect & Lead Consultant (RIBA Stages 1–6)",
+      "ribaStageOrBuildTime": "Completed RIBA Stage 6 (44 weeks on site)",
+      "planningOutcome": "Full Planning & Grade II Listed Building Consent Granted First Time",
+      "summary": "Whole-house restoration and sunken limestone courtyard pavilion for an 1830s Grade II listed Regency villa in the Canonbury Conservation Area.",
+      "brief": "The owners of this four-storey Regency villa suffered from a dark, cellular lower-ground kitchen disconnected from the south-facing garden by a damp 1980s conservatory. They asked us to create a calm, light-filled family kitchen and library while restoring the original piano nobile proportions and cutting winter heating demand by two-thirds.",
+      "approach": "Working closely with Islington's Senior Conservation Officer at pre-application stage, we replaced the unsympathetic conservatory with a finely proportioned Portland stone and bronze-glazed garden room set back 450mm from the historic flank wall. A continuous rooflight slot washes the original London stock brick spine wall in zenithal daylight.",
+      "outcome": "Approved without committee referral in 8 weeks. The completed home gains 52 sqm of high-ceilinged living space, achieves an EPC rating of B (up from E) through breathable wood-fibre internal insulation, and was shortlisted for the 2025 RIBA London Regional Awards.",
+      "quantifiedImpact": "+52 sqm living area · EPC upgraded E → B · Approved in 8 weeks",
+      "featured": true,
+      "published": true,
+      "order": 1,
+      "heroImage": {
+        "url": "/plates/canonbury-courtyard.svg",
+        "alt": "Canonbury Courtyard House rear elevation showing Portland stone piers and bronze glazing",
+        "caption": "South-west courtyard elevation in honed Portland stone and patinated bronze",
+        "aspectRatio": "16:9",
+        "architecturalPlateSvg": "canonbury"
+      },
+      "gallery": [
+        {
+          "url": "/plates/canonbury-courtyard.svg",
+          "alt": "Garden pavilion elevation at dusk",
+          "caption": "01. Exterior perspective from the sunken yorkstone terrace",
+          "aspectRatio": "16:9",
+          "architecturalPlateSvg": "canonbury"
+        },
+        {
+          "url": "/plates/belsize-timber.svg",
+          "alt": "Longitudinal section through lower ground floor",
+          "caption": "02. Daylight section showing the 3.4m ceiling height in the new kitchen",
+          "aspectRatio": "16:9",
+          "architecturalPlateSvg": "belsize"
+        },
+        {
+          "url": "/plates/richmond-orangerie.svg",
+          "alt": "Restored Regency drawing room joinery",
+          "caption": "03. Acoustic lime plaster and Douglas fir library joinery on the upper ground floor",
+          "aspectRatio": "16:9",
+          "architecturalPlateSvg": "richmond"
+        }
+      ],
+      "keyFacts": [
+        { "label": "Local Authority", "value": "London Borough of Islington" },
+        { "label": "Heritage Designation", "value": "Grade II Listed · Canonbury Conservation Area" },
+        { "label": "Internal Floor Area", "value": "310 sqm (Net gain +52 sqm)" },
+        { "label": "RIBA Stages Delivered", "value": "Stages 1 to 6 (Full Architectural Service)" },
+        { "label": "Structural Engineer", "value": "Heyne Tillett Steel" },
+        { "label": "Thermal Performance", "value": "U-value 0.16 W/m²K · Air tightness 2.4 m³/h·m²" }
+      ]
+    },
+    {
+      "schemaVersion": "1.0.0",
+      "id": "proj-belsize",
+      "slug": "belsize-park-timber-pavilion",
+      "title": "Belsize Park Timber Pavilion",
+      "type": "Full-House Remodel & Architectural Extension",
+      "location": "Camden, NW3",
+      "borough": "Camden",
+      "year": 2025,
+      "size": "245 sqm GIA",
+      "budgetBand": "£450,000 – £650,000",
+      "role": "Full Architectural & Interior Service (RIBA Stages 1–6)",
+      "ribaStageOrBuildTime": "Completed RIBA Stage 6 (32 weeks on site)",
+      "planningOutcome": "Householder Planning Permission Granted with Zero Neighbour Objections",
+      "summary": "Exposed Douglas fir diagrid roof structure and hand-made brick side-return extension for a Victorian semi-detached family residence.",
+      "brief": "A young family of five needed to unify a fragmented ground floor and convert the cavernous roof space without losing the mature magnolia tree in the rear garden or triggering Camden's strict basement policies.",
+      "approach": "We avoided deep excavation entirely by floating a cantilevered brick and larch pavilion on screw-pile foundations outside the tree root protection zone. Inside, a split-level oak stair connects the reception room down into a 6.8m-wide dining studio.",
+      "outcome": "Delivered 2 weeks ahead of contract programme and within 1.4% of the Stage 3 cost plan. Whole-house embodied carbon was reduced by 38% compared to a conventional steel-box extension.",
+      "quantifiedImpact": "-38% Embodied Carbon · Zero Root Disturbance · Within 1.4% of Budget",
+      "featured": true,
+      "published": true,
+      "order": 2,
+      "heroImage": {
+        "url": "/plates/belsize-timber.svg",
+        "alt": "Belsize Park Timber Pavilion interior showing exposed Douglas fir ceiling",
+        "caption": "Exposed Douglas fir coffers and Petersen D71 brickwork looking toward the garden",
+        "aspectRatio": "16:9",
+        "architecturalPlateSvg": "belsize"
+      },
+      "gallery": [
+        {
+          "url": "/plates/belsize-timber.svg",
+          "alt": "Exposed Douglas fir roof structure",
+          "caption": "01. Diagrid timber ceiling framing views of the mature magnolia canopy",
+          "aspectRatio": "16:9",
+          "architecturalPlateSvg": "belsize"
+        },
+        {
+          "url": "/plates/canonbury-courtyard.svg",
+          "alt": "Brick masonry detail",
+          "caption": "02. Flush lime mortar pointing and bespoke pre-cast lintels",
+          "aspectRatio": "16:9",
+          "architecturalPlateSvg": "canonbury"
+        }
+      ],
+      "keyFacts": [
+        { "label": "Local Authority", "value": "London Borough of Camden" },
+        { "label": "Heritage Designation", "value": "Belsize Conservation Area" },
+        { "label": "Internal Floor Area", "value": "245 sqm GIA" },
+        { "label": "RIBA Stages Delivered", "value": "Stages 1 to 6" },
+        { "label": "Embodied Carbon", "value": "390 kgCO2e/m² (RIBA 2030 Compliant)" }
+      ]
+    },
+    {
+      "schemaVersion": "1.0.0",
+      "id": "proj-de-beauvoir",
+      "slug": "de-beauvoir-infill-mews",
+      "title": "De Beauvoir Infill Mews",
+      "type": "Bespoke New-Build Dwelling",
+      "location": "Hackney, N1",
+      "borough": "Hackney",
+      "year": 2024,
+      "size": "195 sqm GIA",
+      "budgetBand": "£650,000 – £850,000",
+      "role": "Architect & Principal Designer (RIBA Stages 1–6)",
+      "ribaStageOrBuildTime": "Completed RIBA Stage 6 (48 weeks on site)",
+      "planningOutcome": "Full Planning Granted Following Previous Architect's Refusal",
+      "summary": "Two-storey courtyard house built on a constrained 9m × 18m former lock-up garage plot bounded by 14 neighbouring gardens.",
+      "brief": "Our client acquired a landlocked garage site in De Beauvoir Town after a previous two-storey box scheme had been refused on overlooking and daylight grounds. They needed an architect who could unlock planning permission for a generous 3-bedroom residence.",
+      "approach": "We inverted the conventional house plan, arranging bedrooms and study spaces around two planted internal lightwells and sculpting a pitched zinc-and-brick sawtooth profile that stays strictly inside a 25-degree BRE daylight envelope to every boundary.",
+      "outcome": "Unanimously approved by Hackney Planning Sub-Committee. The completed house was valued at £2.15m upon practical completion against a total land and build outlay of £1.38m.",
+      "quantifiedImpact": "+£770k Development Uplift · 100% BRE Daylight Pass · Refusal Overturned",
+      "featured": true,
+      "published": true,
+      "order": 3,
+      "heroImage": {
+        "url": "/plates/de-beauvoir-mews.svg",
+        "alt": "De Beauvoir Infill Mews sawtooth brick roofline and central birch courtyard",
+        "caption": "Sawtooth brick parapet and central silver-birch courtyard",
+        "aspectRatio": "16:9",
+        "architecturalPlateSvg": "debeauvoir"
+      },
+      "gallery": [
+        {
+          "url": "/plates/de-beauvoir-mews.svg",
+          "alt": "Central courtyard view",
+          "caption": "01. Internal courtyard bringing south light deep into the plan",
+          "aspectRatio": "16:9",
+          "architecturalPlateSvg": "debeauvoir"
+        }
+      ],
+      "keyFacts": [
+        { "label": "Local Authority", "value": "London Borough of Hackney" },
+        { "label": "Site Typology", "value": "Backland Brownfield Garage Plot" },
+        { "label": "Internal Floor Area", "value": "195 sqm across 2 storeys" },
+        { "label": "Operational Energy", "value": "Net Zero Regulated Energy (ASHP + 4.8kWp Solar)" }
+      ]
+    },
+    {
+      "schemaVersion": "1.0.0",
+      "id": "proj-richmond",
+      "slug": "richmond-green-orangerie",
+      "title": "Richmond Green Orangerie & Coach House",
+      "type": "Listed Building & Heritage Refurbishment",
+      "location": "Richmond upon Thames, TW9",
+      "borough": "Richmond upon Thames",
+      "year": 2024,
+      "size": "420 sqm GIA",
+      "budgetBand": "£1.1m – £1.5m",
+      "role": "Full Architectural & Landscape Coordination (RIBA Stages 1–6)",
+      "ribaStageOrBuildTime": "Completed RIBA Stage 6 (52 weeks on site)",
+      "planningOutcome": "Listed Building Consent & Historic England Support Secured",
+      "summary": "Sensitive connection of an early-18th-century Queen Anne residence to its detached coach house via a slender structural glass and limestone colonnade.",
+      "brief": "Connect a detached brick coach house to the main residence to create an accessible guest wing, music room, and winter garden without obscuring the historic garden wall.",
+      "approach": "We designed a reversible, minimally framed structural glass hyphen anchored with lime-mortared ashlar piers that touch the historic brickwork via lead movement joints.",
+      "outcome": "Praised by Richmond's Conservation Panel as an exemplar contemporary intervention in a sensitive historic setting.",
+      "quantifiedImpact": "420 sqm Unified Estate · Historic England Endorsed · Reversible Detail",
+      "featured": false,
+      "published": true,
+      "order": 4,
+      "heroImage": {
+        "url": "/plates/richmond-orangerie.svg",
+        "alt": "Richmond Green Orangerie limestone colonnade and structural glass link",
+        "caption": "Limestone colonnade linking the 1720 main house and coach house",
+        "aspectRatio": "16:9",
+        "architecturalPlateSvg": "richmond"
+      },
+      "gallery": [
+        {
+          "url": "/plates/richmond-orangerie.svg",
+          "alt": "Richmond Orangerie colonnade",
+          "caption": "01. Evening view across the parterre garden",
+          "aspectRatio": "16:9",
+          "architecturalPlateSvg": "richmond"
+        }
+      ],
+      "keyFacts": [
+        { "label": "Local Authority", "value": "London Borough of Richmond upon Thames" },
+        { "label": "Heritage Designation", "value": "Grade II* Setting · Richmond Green Conservation Area" },
+        { "label": "Internal Floor Area", "value": "420 sqm GIA" },
+        { "label": "RIBA Stages Delivered", "value": "Stages 1 to 6" }
+      ]
+    }
+  ],
+  "services": [
+    {
+      "id": "srv-full-architecture",
+      "slug": "full-architectural-service",
+      "number": "01",
+      "title": "Full Architectural Commission (RIBA Stages 1–6)",
+      "summary": "End-to-end design, planning, technical detailing, tender management, and on-site contract administration.",
+      "description": "Our signature turnkey architectural service for homeowners and estates who want a single accountable principal guiding the project from first sketch to final handover. We coordinate structural engineers, party wall surveyors, quantity surveyors, and specialist craftsmen.",
+      "deliverables": [
+        "Measured laser scan survey & 3D BIM model of existing fabric",
+        "Spatial option studies, material sample boards & cost plan check",
+        "Full Planning & Listed Building Consent submission management",
+        "RIBA Stage 4 technical construction drawings, joinery schedules & specification",
+        "Competitive contractor tender analysis & JCT Contract Administration on site"
+      ],
+      "typicalTimeline": "12–16 weeks to planning · 10–14 weeks technical · 6–12 months on site",
+      "typicalBudget": "Construction budgets from £250,000 to £2.5m+",
+      "processSteps": [
+        "Stage 1: Brief, Laser Survey & Feasibility",
+        "Stage 2: Concept Design & Pre-App",
+        "Stage 3: Planning & Heritage Submission",
+        "Stage 4: Technical Design & Tender",
+        "Stages 5–6: Construction & Handover"
+      ],
+      "order": 1,
+      "published": true
+    },
+    {
+      "id": "srv-heritage-listed",
+      "slug": "heritage-and-listed-buildings",
+      "number": "02",
+      "title": "Listed Buildings & Conservation Area Specialists",
+      "summary": "Specialist Heritage Statements, Pre-Application negotiations, and breathable low-carbon retrofits for Grade I, II* and II properties.",
+      "description": "Altering a listed building or home in a strict conservation area requires nuanced understanding of historic construction and local policy. We unlock contemporary family living while safeguarding architectural significance.",
+      "deliverables": [
+        "Archival historic fabric research & Significance Assessment",
+        "Pre-application presentation to Borough Conservation Officers",
+        "Breathable thermal upgrade strategy (EnerPHit / wood-fibre & lime)",
+        "Bespoke slimline heritage glazing & historic joinery detailing"
+      ],
+      "typicalTimeline": "8–14 weeks to Listed Building Consent submission",
+      "typicalBudget": "Construction budgets from £300,000 to £3.0m+",
+      "processSteps": [
+        "Historic Fabric Audit",
+        "Conservation Officer Pre-App",
+        "Listed Building Consent Dossier",
+        "Specialist Craft Detailing"
+      ],
+      "order": 2,
+      "published": true
+    },
+    {
+      "id": "srv-infill-development",
+      "slug": "urban-infill-and-new-build",
+      "number": "03",
+      "title": "Bespoke New-Build & Backland Infill Plots",
+      "summary": "Unlocking complex urban plots, garage sites, and overturned planning refusals with high-value architectural design.",
+      "description": "Tight London plots fail when treated as standard developer boxes. We use precise BRE daylight/sunlight modelling, courtyard typologies, and contextual masonry to win planning consent on sites previously deemed unbuildable.",
+      "deliverables": [
+        "7-day Pre-Purchase Development Appraisal & massing study",
+        "3D BRE Daylight, Sunlight & Overlooking envelope modelling",
+        "Design & Access Statement for Planning Committee",
+        "Low-carbon structural timber & masonry construction package"
+      ],
+      "typicalTimeline": "3 weeks feasibility · 12–16 weeks to committee decision",
+      "typicalBudget": "GDV £1.0m to £8.0m",
+      "processSteps": [
+        "Site Capacity & Daylight Envelope",
+        "Pre-Application & Neighbour Consultation",
+        "Committee-Ready Planning Package",
+        "Technical Delivery"
+      ],
+      "order": 3,
+      "published": true
+    }
+  ],
+  "process": [
+    {
+      "stageNumber": "Stage 01",
+      "title": "Brief, Feasibility & Site Intelligence",
+      "subtitle": "RIBA Stages 0–1",
+      "duration": "Weeks 1–3",
+      "description": "Following an initial studio consultation, we commission a 3D point-cloud laser survey, audit local planning history and conservation constraints, and test three distinct spatial layouts against your target budget.",
+      "clientOutcome": "You receive a bound Feasibility Report with 3D massing options, planning risk rating, and an itemized outline cost band."
+    },
+    {
+      "stageNumber": "Stage 02",
+      "title": "Concept Design & Pre-Application",
+      "subtitle": "RIBA Stage 2",
+      "duration": "Weeks 4–8",
+      "description": "We refine your preferred architectural concept with physical material samples (brick, stone, timber, glazing), coordinate initial structural principles, and engage the council's planning and conservation officers.",
+      "clientOutcome": "Signed-off architectural plans, elevations, 3D interior views, and an independent Stage 2 Quantity Surveyor cost check."
+    },
+    {
+      "stageNumber": "Stage 03",
+      "title": "Spatial Coordination & Planning Consent",
+      "subtitle": "RIBA Stage 3",
+      "duration": "Weeks 9–18",
+      "description": "We prepare and submit the full Planning Application and/or Listed Building Consent package, including our Design & Access and Heritage Statements, managing all statutory consultee queries through to determination.",
+      "clientOutcome": "Formal Planning Permission and Listed Building Consent granted."
+    },
+    {
+      "stageNumber": "Stage 04",
+      "title": "Technical Design & Contractor Tender",
+      "subtitle": "RIBA Stage 4",
+      "duration": "Weeks 19–28",
+      "description": "We produce comprehensive 1:20 and 1:5 construction drawings, bespoke joinery packages, lighting layouts, and NBS specifications, then tender the package to three vetted main contractors.",
+      "clientOutcome": "Like-for-like fixed-price tender returns analysed line-by-line so you appoint the right builder with cost certainty."
+    },
+    {
+      "stageNumber": "Stage 05",
+      "title": "Construction & Contract Administration",
+      "subtitle": "RIBA Stages 5–6",
+      "duration": "Months 7–15",
+      "description": "Acting as JCT Contract Administrator, we inspect works on site fortnightly, review craftsmanship, certify monthly contractor valuations only for completed work, and manage snagging through to handover.",
+      "clientOutcome": "A calm, rigorously inspected build delivered to the agreed specification and quality benchmark."
+    }
+  ],
+  "testimonials": [
+    {
+      "id": "test-1",
+      "quote": "Before meeting Julian and Clara, another practice told us Islington would never approve a contemporary stone extension on our Grade II Regency house. Alder & Vance secured unconditional consent in 8 weeks and ran the tender so tightly that the final account came in within 1% of budget.",
+      "clientName": "Dr. Alistair & Helena Sterling",
+      "clientRole": "Homeowners, Canonbury Square",
+      "projectTitle": "Canonbury Courtyard House",
+      "location": "Islington, N1",
+      "outcomeMetric": "Grade II Consent in 8 Weeks · Within 1% of Contract Budget"
+    },
+    {
+      "id": "test-2",
+      "quote": "We bought a landlocked garage plot in De Beauvoir that already had a planning refusal attached. Clara's courtyard sawtooth design satisfied all 14 adjoining neighbours and passed committee unanimously, adding over £750k in net value.",
+      "clientName": "Simon & Priya Cavendish",
+      "clientRole": "Directors, Cavendish Urban Estates",
+      "projectTitle": "De Beauvoir Infill Mews",
+      "location": "Hackney, N1",
+      "outcomeMetric": "Previous Refusal Overturned · +£770k Net Uplift"
+    },
+    {
+      "id": "test-3",
+      "quote": "Their Stage 4 technical drawings were the most thorough our main contractor had seen in twenty years. Because every junction, rooflight, and oak cabinet was detailed before start on site, we had zero costly variations during a 32-week build.",
+      "clientName": "Jonathan Mercer KC",
+      "clientRole": "Homeowner, Belsize Park",
+      "projectTitle": "Belsize Park Timber Pavilion",
+      "location": "Camden, NW3",
+      "outcomeMetric": "32-Week Build · Zero Unplanned Design Variations"
+    }
+  ],
+  "faqs": [
+    {
+      "id": "faq-fees",
+      "category": "Fees & Budget",
+      "question": "How do you structure architectural fees?",
+      "answer": "For RIBA Stages 1 to 3 (Feasibility through to Planning Submission), we quote a fixed lump-sum fee per stage based on the scope and complexity of your property, so your pre-planning outlay is 100% predictable. For RIBA Stages 4 to 6 (Technical Design, Tender, and Contract Administration), our fee is either a fixed sum or a transparent percentage (typically 8% to 12% depending on heritage complexity) of the agreed construction budget."
+    },
+    {
+      "id": "faq-minimum-budget",
+      "category": "Fees & Budget",
+      "question": "What is the typical construction budget for your projects?",
+      "answer": "Most of our full-service residential commissions have a construction budget between £250,000 and £2.0m (excluding VAT and professional fees). For clients at an earlier stage, we also offer a standalone Fixed-Fee RIBA Stage 1 Feasibility & Cost Appraisal starting at £3,800 + VAT."
+    },
+    {
+      "id": "faq-planning-conservation",
+      "category": "Planning & Conservation",
+      "question": "My house is Grade II listed or in a Conservation Area. Can we still add a contemporary extension?",
+      "answer": "Yes. Conservation policy does not mandate pastiche; Historic England and London boroughs often prefer clearly legible, high-craft contemporary additions that respect the scale, hierarchy, and breathable fabric of the host building. Over 80% of our portfolio sits inside conservation areas or listed buildings, with a 94% first-time approval record."
+    },
+    {
+      "id": "faq-timeline",
+      "category": "Timelines & Process",
+      "question": "How long does it take before builders can start on site?",
+      "answer": "For a well-run London residential project, allow 8 to 10 weeks for Feasibility and Concept Design (Stages 1–2), 8 to 12 weeks for statutory Planning determination (Stage 3), and 10 to 12 weeks for Technical Design and competitive Contractor Tender (Stage 4). Rushing to site without complete Stage 4 drawings is the single biggest cause of budget overruns."
+    },
+    {
+      "id": "faq-prepare",
+      "category": "Working Together",
+      "question": "What do I need to prepare before our first conversation?",
+      "answer": "Nothing formal is required. If you have the property postcode, an estate agent floorplan, a rough sense of how your current layout frustrates you, and an approximate investment ceiling, we can prepare an initial planning constraint and feasibility overview before our first call."
+    },
+    {
+      "id": "faq-builders",
+      "category": "Working Together",
+      "question": "Do you recommend and manage the builders?",
+      "answer": "Yes. At RIBA Stage 4 we tender your detailed technical package to 3–4 vetted main contractors from our panel who have proven track records on projects of your exact scale and craft level. During Stage 5 we administer the JCT building contract, inspect site quality fortnightly, and value the work before you pay any contractor invoice."
+    }
+  ]
+}

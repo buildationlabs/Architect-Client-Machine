@@ -1,0 +1,236 @@
+{
+  "schemaVersion": "1.0.0",
+  "clientId": "demo-loft",
+  "niche": "loft",
+  "previewDraft": true,
+  "brand": {
+    "name": "Kensington Loft & Extension Studio",
+    "shortName": "Kensington Studio",
+    "tagline": "Design & Build Loft Conversions and Ground-Floor Extensions Across West & South West London",
+    "establishedYear": 2016,
+    "registrationBadge": "Federation of Master Builders · RIBA Associate Design Team",
+    "logoText": "Kensington Loft Studio",
+    "colors": {
+      "canvas": "#F8F9FA",
+      "surface": "#EEF0F2",
+      "ink": "#111827",
+      "muted": "#4B5563",
+      "accent": "#1E40AF",
+      "accentContrast": "#FFFFFF",
+      "border": "#D1D5DB"
+    },
+    "fonts": {
+      "display": "Cormorant Garamond",
+      "body": "Plus Jakarta Sans",
+      "mono": "JetBrains Mono"
+    }
+  },
+  "contact": {
+    "phone": "020 7946 0450",
+    "email": "enquiries@kensingtonloftstudio.co.uk",
+    "whatsapp": "+447700900450",
+    "address": {
+      "street": "88 Fulham Road",
+      "locality": "London",
+      "postcode": "SW3 6HR",
+      "country": "United Kingdom"
+    },
+    "openingHours": "Monday to Saturday, 08:30 – 18:30",
+    "serviceAreas": [
+      "Fulham & Chelsea",
+      "Wandsworth & Clapham",
+      "Putney & Barnes",
+      "Chiswick & Ealing",
+      "Richmond & Twickenham",
+      "Wimbledon"
+    ],
+    "servicePostcodes": ["SW3", "SW6", "SW11", "SW15", "SW18", "SW19", "W4", "W6", "W8", "TW9", "TW1"],
+    "expectedReplyMinutes": 30
+  },
+  "nav": [
+    { "label": "Projects", "href": "/projects" },
+    { "label": "Services", "href": "/services" },
+    { "label": "Process", "href": "/process" },
+    { "label": "About", "href": "/about" },
+    { "label": "FAQ", "href": "/faq" }
+  ],
+  "primaryCta": {
+    "label": "Book Site Survey",
+    "href": "/contact"
+  },
+  "sections": [
+    "hero",
+    "services",
+    "featured-projects",
+    "process",
+    "credentials",
+    "testimonials",
+    "faq",
+    "cta"
+  ],
+  "projectFields": [
+    "type",
+    "location",
+    "year",
+    "size",
+    "role",
+    "ribaStageOrBuildTime",
+    "planningOutcome",
+    "summary",
+    "images"
+  ],
+  "enquiryForm": {
+    "headline": "Request a Fixed-Price Design & Build Survey",
+    "subheading": "Tell us about your property and the space you want to unlock. We verify Permitted Development eligibility and send an itemized guide estimate within 24 hours.",
+    "steps": [
+      {
+        "id": "project",
+        "title": "01. Conversion or Extension Type",
+        "description": "Choose the loft or extension configuration you are considering."
+      },
+      {
+        "id": "site",
+        "title": "02. Property & Planning",
+        "description": "Your postcode and existing roof or garden layout."
+      },
+      {
+        "id": "budget",
+        "title": "03. Budget & Build Window",
+        "description": "Target investment bracket and ideal on-site start date."
+      },
+      {
+        "id": "contact",
+        "title": "04. Book Your Survey",
+        "description": "Your contact details for the senior surveyor's call."
+      }
+    ],
+    "projectTypes": [
+      { "value": "mansard-loft", "label": "Mansard Loft Conversion (Full Rear / Double)", "targetMatch": true },
+      { "value": "dormer-hip-to-gable", "label": "Rear Dormer or Hip-to-Gable Loft Conversion", "targetMatch": true },
+      { "value": "wrap-around-extension", "label": "Side-Return & Wrap-Around Kitchen Extension", "targetMatch": true },
+      { "value": "loft-plus-extension", "label": "Combined Loft Conversion + Ground-Floor Extension", "targetMatch": true },
+      { "value": "repair-only", "label": "Roof Repair Only (No Conversion)", "targetMatch": false }
+    ],
+    "propertyTypes": [
+      { "value": "victorian-terrace", "label": "Victorian or Edwardian Terrace", "targetMatch": true },
+      { "value": "1930s-semi", "label": "1930s Semi-Detached Family Home", "targetMatch": true },
+      { "value": "top-floor-maisonette", "label": "Top-Floor Share-of-Freehold Maisonette", "targetMatch": true },
+      { "value": "detached-house", "label": "Detached House", "targetMatch": true }
+    ],
+    "planningStatuses": [
+      { "value": "not-started", "label": "Need Permitted Development / Planning Assessment", "targetMatch": true },
+      { "value": "in-progress", "label": "Lawful Development Certificate / Planning Pending", "targetMatch": true },
+      { "value": "approved", "label": "Drawings & Planning Approved (Ready for Build Quote)", "targetMatch": true }
+    ],
+    "budgetRanges": [
+      { "value": "under-60k", "label": "Under £60,000", "targetMatch": false },
+      { "value": "75k-120k", "label": "£75,000 – £120,000 (Typical Dormer / Side Return)", "targetMatch": true },
+      { "value": "120k-200k", "label": "£120,000 – £200,000 (Mansard or Large Extension)", "targetMatch": true },
+      { "value": "200k-plus", "label": "£200,000+ (Combined Loft & Full Ground Floor)", "targetMatch": true }
+    ],
+    "timelines": [
+      { "value": "immediate-3m", "label": "Ready to Start Within 3 Months", "targetMatch": true },
+      { "value": "3-6-months", "label": "3 to 6 Months", "targetMatch": true },
+      { "value": "6-12-months", "label": "6 to 12 Months", "targetMatch": true },
+      { "value": "over-12-months", "label": "Just Researching (12+ Months)", "targetMatch": false }
+    ],
+    "extraNicheField": {
+      "key": "loftOrExtensionConfig",
+      "label": "Desired New Rooms",
+      "options": [
+        { "value": "principal-suite", "label": "Principal Bedroom + En-Suite Shower Room", "targetMatch": true },
+        { "value": "two-beds-bath", "label": "Two Bedrooms + Shared Bathroom", "targetMatch": true },
+        { "value": "open-plan-kitchen", "label": "Open-Plan Kitchen, Dining & Crittall Glazing", "targetMatch": true }
+      ]
+    },
+    "qualification": {
+      "threshold": 60,
+      "weights": {
+        "budgetInTargetRange": 25,
+        "locationInsideServiceArea": 20,
+        "timelineWithin12Months": 15,
+        "planningStatusKnownOrProgressing": 10,
+        "projectTypeMatchesServices": 15,
+        "completeContactAndValidPhone": 10,
+        "detailedDescriptionOver20Words": 5,
+        "bonusEmailAndPhoneValidated": 5,
+        "bonusConservationOrListed": 5,
+        "bonusLocalPriceSupportsBudget": 5,
+        "bonusActiveRegisteredCompany": 5
+      }
+    }
+  },
+  "pipeline": [
+    "new",
+    "site-visit-booked",
+    "quote-sent",
+    "follow-up-due",
+    "won",
+    "lost",
+    "not-a-fit"
+  ],
+  "automations": {
+    "autoReply": true,
+    "ownerAlert": true,
+    "reminders": {
+      "unansweredHours": [2, 24],
+      "abandonedPartialHours": 1
+    },
+    "followUpSequenceDays": [3, 7, 14]
+  },
+  "features": {
+    "aiAssistant": true,
+    "missedCallTextBack": true,
+    "reviewRequests": true,
+    "quoteTracker": true,
+    "opportunityFeed": true
+  },
+  "integrations": {
+    "tenders": {
+      "enabled": true,
+      "chain": ["tenders.fetchwerk", "tenders.best_apis"],
+      "schedule": "daily",
+      "cpv": ["45211000", "71220000"],
+      "monthlyCapGBP": 15
+    },
+    "planning": {
+      "enabled": true,
+      "chain": ["planning.memo23", "planning.blackfalcondata"],
+      "enrich": ["planning.scrapersdelight"],
+      "schedule": "twice-daily",
+      "radiusKm": 15,
+      "monthlyCapGBP": 30
+    },
+    "listings": {
+      "enabled": true,
+      "chain": ["listings.webdatatools", "listings.devilscrapes"],
+      "monthlyCapGBP": 15
+    },
+    "enrichers": [
+      "geo.postcodesio",
+      "property.landregistry",
+      "property.epc",
+      "planning.constraints"
+    ],
+    "validators": {
+      "email": "validate.email",
+      "phone": "validate.phone"
+    },
+    "guard": "guard.turnstile",
+    "places": {
+      "primary": "places.google",
+      "fallback": "places.apify"
+    },
+    "personalDataProviders": false
+  },
+  "milestones": {
+    "previewSentAt": "2026-10-18",
+    "depositPaidAt": "2026-10-20",
+    "buildStartedAt": "2026-10-21",
+    "launchDate": "2026-11-01",
+    "dayCounter": 12,
+    "qualifiedEnquiryTarget": 10,
+    "balancePaid": false,
+    "handoverComplete": false
+  }
+}

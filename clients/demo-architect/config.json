@@ -1,0 +1,234 @@
+{
+  "schemaVersion": "1.0.0",
+  "clientId": "demo-architect",
+  "niche": "architect",
+  "previewDraft": false,
+  "brand": {
+    "name": "Alder & Vance Architects",
+    "shortName": "Alder & Vance",
+    "tagline": "RIBA Chartered Architecture & Heritage Studio, London",
+    "establishedYear": 2014,
+    "registrationBadge": "RIBA Chartered Practice · ARB Registered",
+    "logoText": "Alder & Vance",
+    "colors": {
+      "canvas": "#FAF9F5",
+      "surface": "#F2EFE9",
+      "ink": "#141413",
+      "muted": "#57554F",
+      "accent": "#9E3B24",
+      "accentContrast": "#FFFFFF",
+      "border": "#E2DDD4"
+    },
+    "fonts": {
+      "display": "Cormorant Garamond",
+      "body": "Plus Jakarta Sans",
+      "mono": "JetBrains Mono"
+    }
+  },
+  "contact": {
+    "phone": "020 7946 0812",
+    "email": "studio@alderandvance.co.uk",
+    "whatsapp": "+447700900812",
+    "address": {
+      "street": "14 Clerkenwell Green",
+      "locality": "London",
+      "postcode": "EC1R 0DP",
+      "country": "United Kingdom"
+    },
+    "openingHours": "Monday to Friday, 09:00 – 18:00",
+    "serviceAreas": [
+      "Islington",
+      "Camden",
+      "Hackney",
+      "Kensington & Chelsea",
+      "Westminster",
+      "Richmond upon Thames",
+      "Southwark",
+      "Wandsworth"
+    ],
+    "servicePostcodes": ["N1", "NW1", "NW3", "E8", "SW3", "SW7", "W1", "W8", "TW9", "SE1", "SW11", "EC1"],
+    "expectedReplyMinutes": 45
+  },
+  "nav": [
+    { "label": "Projects", "href": "/projects" },
+    { "label": "Services", "href": "/services" },
+    { "label": "Process", "href": "/process" },
+    { "label": "Studio", "href": "/about" },
+    { "label": "FAQ", "href": "/faq" }
+  ],
+  "primaryCta": {
+    "label": "Discuss Your Project",
+    "href": "/contact"
+  },
+  "sections": [
+    "hero",
+    "services",
+    "featured-projects",
+    "process",
+    "credentials",
+    "testimonials",
+    "faq",
+    "cta"
+  ],
+  "projectFields": [
+    "type",
+    "location",
+    "year",
+    "size",
+    "role",
+    "ribaStageOrBuildTime",
+    "planningOutcome",
+    "summary",
+    "images"
+  ],
+  "enquiryForm": {
+    "headline": "Commission an Initial Feasibility Review",
+    "subheading": "Share the essentials of your site and brief. A Senior Director reviews every submission and responds within one working day, with an instant confirmation and site dossier sent within 60 seconds.",
+    "steps": [
+      {
+        "id": "project",
+        "title": "01. The Brief",
+        "description": "Select the nature of your commission and describe your spatial goals."
+      },
+      {
+        "id": "site",
+        "title": "02. The Site",
+        "description": "Property postcode and planning context allow us to check local conservation and heritage constraints."
+      },
+      {
+        "id": "budget",
+        "title": "03. Investment & Programme",
+        "description": "Approximate construction budget and target start horizon."
+      },
+      {
+        "id": "contact",
+        "title": "04. Principal Contact",
+        "description": "Where we should send your initial feasibility note and consultation options."
+      }
+    ],
+    "projectTypes": [
+      { "value": "heritage-refurbishment", "label": "Listed Building & Heritage Refurbishment", "targetMatch": true },
+      { "value": "residential-extension", "label": "Full-House Remodel & Architectural Extension", "targetMatch": true },
+      { "value": "new-build-dwelling", "label": "Bespoke New-Build Dwelling", "targetMatch": true },
+      { "value": "multi-unit-development", "label": "Residential Development (2–12 Units)", "targetMatch": true },
+      { "value": "planning-only", "label": "Planning Feasibility & Redesign Only", "targetMatch": true },
+      { "value": "small-internal-alteration", "label": "Minor Single-Room Alteration", "targetMatch": false }
+    ],
+    "propertyTypes": [
+      { "value": "georgian-victorian-terrace", "label": "Georgian or Victorian Terrace / Townhouse", "targetMatch": true },
+      { "value": "detached-villa", "label": "Detached or Semi-Detached Residence", "targetMatch": true },
+      { "value": "listed-heritage", "label": "Grade II / II* Listed Property", "targetMatch": true },
+      { "value": "urban-plot-brownfield", "label": "Urban Infill Plot or Brownfield Site", "targetMatch": true },
+      { "value": "lateral-apartment", "label": "Lateral Apartment / Warehouse", "targetMatch": true }
+    ],
+    "planningStatuses": [
+      { "value": "not-started", "label": "Pre-Application / Not Yet Submitted", "targetMatch": true },
+      { "value": "in-progress", "label": "Pre-App or Application Currently in Progress", "targetMatch": true },
+      { "value": "approved", "label": "Planning Permission Granted (Seeking RIBA Stage 4–6)", "targetMatch": true },
+      { "value": "refused-redesign", "label": "Previous Application Refused (Seeking Redesign)", "targetMatch": true }
+    ],
+    "budgetRanges": [
+      { "value": "under-150k", "label": "Under £150,000", "targetMatch": false },
+      { "value": "150k-350k", "label": "£150,000 – £350,000", "targetMatch": true },
+      { "value": "350k-750k", "label": "£350,000 – £750,000", "targetMatch": true },
+      { "value": "750k-1.5m", "label": "£750,000 – £1.5m", "targetMatch": true },
+      { "value": "over-1.5m", "label": "£1.5m+", "targetMatch": true }
+    ],
+    "timelines": [
+      { "value": "immediate-3m", "label": "Immediate (Within 3 Months)", "targetMatch": true },
+      { "value": "3-6-months", "label": "3 to 6 Months", "targetMatch": true },
+      { "value": "6-12-months", "label": "6 to 12 Months", "targetMatch": true },
+      { "value": "over-12-months", "label": "12+ Months (Early Exploratory)", "targetMatch": false }
+    ],
+    "qualification": {
+      "threshold": 60,
+      "weights": {
+        "budgetInTargetRange": 25,
+        "locationInsideServiceArea": 20,
+        "timelineWithin12Months": 15,
+        "planningStatusKnownOrProgressing": 10,
+        "projectTypeMatchesServices": 15,
+        "completeContactAndValidPhone": 10,
+        "detailedDescriptionOver20Words": 5,
+        "bonusEmailAndPhoneValidated": 5,
+        "bonusConservationOrListed": 5,
+        "bonusLocalPriceSupportsBudget": 5,
+        "bonusActiveRegisteredCompany": 5
+      }
+    }
+  },
+  "pipeline": [
+    "new",
+    "contacted",
+    "consultation",
+    "proposal",
+    "won",
+    "lost",
+    "not-a-fit"
+  ],
+  "automations": {
+    "autoReply": true,
+    "ownerAlert": true,
+    "reminders": {
+      "unansweredHours": [2, 24],
+      "abandonedPartialHours": 1
+    },
+    "followUpSequenceDays": [3, 7, 14]
+  },
+  "features": {
+    "aiAssistant": true,
+    "missedCallTextBack": false,
+    "reviewRequests": false,
+    "quoteTracker": false,
+    "opportunityFeed": true
+  },
+  "integrations": {
+    "tenders": {
+      "enabled": true,
+      "chain": ["tenders.fetchwerk", "tenders.best_apis"],
+      "schedule": "daily",
+      "cpv": ["71200000", "71220000", "71000000"],
+      "monthlyCapGBP": 15
+    },
+    "planning": {
+      "enabled": true,
+      "chain": ["planning.memo23", "planning.blackfalcondata"],
+      "enrich": ["planning.scrapersdelight"],
+      "schedule": "twice-daily",
+      "radiusKm": 30,
+      "monthlyCapGBP": 30
+    },
+    "listings": {
+      "enabled": false,
+      "chain": ["listings.webdatatools", "listings.devilscrapes"],
+      "monthlyCapGBP": 15
+    },
+    "enrichers": [
+      "company.companieshouse",
+      "geo.postcodesio",
+      "property.landregistry",
+      "property.epc",
+      "planning.constraints"
+    ],
+    "validators": {
+      "email": "validate.email",
+      "phone": "validate.phone"
+    },
+    "guard": "guard.turnstile",
+    "places": {
+      "primary": "places.google",
+      "fallback": "places.apify"
+    },
+    "personalDataProviders": false
+  },
+  "milestones": {
+    "previewSentAt": "2026-09-14",
+    "depositPaidAt": "2026-09-18",
+    "buildStartedAt": "2026-09-20",
+    "launchDate": "2026-10-02",
+    "dayCounter": 31,
+    "qualifiedEnquiryTarget": 10,
+    "balancePaid": false,
+    "handoverComplete": false
+  }
+}
