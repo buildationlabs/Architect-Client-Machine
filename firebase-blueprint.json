@@ -1,0 +1,166 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated practice owner, team member, or admin user profile.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Firebase Auth UID" },
+        "email": { "type": "string", "format": "email", "description": "User email address" },
+        "displayName": { "type": "string", "description": "User full display name" },
+        "photoURL": { "type": "string", "description": "User avatar URL" },
+        "role": { "type": "string", "enum": ["admin", "owner", "viewer"], "description": "Access role" },
+        "clientId": { "type": "string", "enum": ["demo-architect", "demo-loft"], "description": "Assigned practice deployment" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "lastLoginAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role", "clientId", "createdAt"]
+    },
+    "LeadRecord": {
+      "title": "LeadRecord",
+      "description": "Scored and enriched client enquiry stored in Cloud Firestore (PRD Section 6.2 & 6.3).",
+      "type": "object",
+      "properties": {
+        "schemaVersion": { "type": "string" },
+        "id": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "clientId": { "type": "string", "enum": ["demo-architect", "demo-loft"] },
+        "niche": { "type": "string", "enum": ["architect", "loft"] },
+        "fullName": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "phone": { "type": "string" },
+        "projectType": { "type": "string" },
+        "propertyType": { "type": "string" },
+        "postcode": { "type": "string" },
+        "planningStatus": { "type": "string" },
+        "budgetBand": { "type": "string" },
+        "timeline": { "type": "string" },
+        "description": { "type": "string" },
+        "score": { "type": "number" },
+        "qualified": { "type": "boolean" },
+        "priority": { "type": "string", "enum": ["high", "medium", "low"] },
+        "status": { "type": "string" },
+        "duplicateOfLeadId": { "type": "string" },
+        "ownerNotes": { "type": "string" },
+        "submittedByUid": { "type": "string" }
+      },
+      "required": [
+        "schemaVersion",
+        "id",
+        "createdAt",
+        "clientId",
+        "niche",
+        "fullName",
+        "email",
+        "phone",
+        "projectType",
+        "postcode",
+        "budgetBand",
+        "timeline",
+        "score",
+        "qualified",
+        "priority",
+        "status"
+      ]
+    },
+    "PartialLeadDraft": {
+      "title": "PartialLeadDraft",
+      "description": "Auto-saved partial enquiry draft after Step 2 for abandoned enquiry recovery (PRD Section 5.2).",
+      "type": "object",
+      "properties": {
+        "draftId": { "type": "string" },
+        "clientId": { "type": "string", "enum": ["demo-architect", "demo-loft"] },
+        "savedAt": { "type": "string", "format": "date-time" },
+        "projectType": { "type": "string" },
+        "propertyType": { "type": "string" },
+        "postcode": { "type": "string" },
+        "planningStatus": { "type": "string" },
+        "budgetBand": { "type": "string" },
+        "timeline": { "type": "string" },
+        "email": { "type": "string" }
+      },
+      "required": ["draftId", "clientId", "savedAt", "postcode"]
+    },
+    "ChatTranscript": {
+      "title": "ChatTranscript",
+      "description": "Multi-turn AI Enquiry Assistant transcript stored in Cloud Firestore (PRD Section 5.3).",
+      "type": "object",
+      "properties": {
+        "sessionId": { "type": "string" },
+        "clientId": { "type": "string", "enum": ["demo-architect", "demo-loft"] },
+        "model": { "type": "string" },
+        "userUid": { "type": "string" },
+        "messageCount": { "type": "number" },
+        "lastUserMessage": { "type": "string" },
+        "lastAssistantReply": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["sessionId", "clientId", "model", "messageCount", "updatedAt"]
+    },
+    "CmsSnapshot": {
+      "title": "CmsSnapshot",
+      "description": "Headless CMS content lake snapshot synced to Cloud Firestore for a client deployment.",
+      "type": "object",
+      "properties": {
+        "clientId": { "type": "string", "enum": ["demo-architect", "demo-loft"] },
+        "provider": { "type": "string", "enum": ["sanity.io", "contentful"] },
+        "projectCount": { "type": "number" },
+        "serviceCount": { "type": "number" },
+        "faqCount": { "type": "number" },
+        "aboutHeadline": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedByEmail": { "type": "string" }
+      },
+      "required": ["clientId", "provider", "projectCount", "serviceCount", "faqCount", "updatedAt"]
+    },
+    "OpportunityRecord": {
+      "title": "OpportunityRecord",
+      "description": "Proactive tender or planning opportunity with outreach status and bid outline stored in Cloud Firestore (PRD Section 20).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "clientId": { "type": "string", "enum": ["demo-architect", "demo-loft"] },
+        "kind": { "type": "string", "enum": ["tender", "planning", "listing"] },
+        "title": { "type": "string" },
+        "postcode": { "type": "string" },
+        "status": { "type": "string" },
+        "matchScore": { "type": "number" },
+        "outreachSentAt": { "type": "string", "format": "date-time" },
+        "bidOutline": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "clientId", "kind", "title", "status", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profiles keyed by Firebase Auth UID."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Admin role lookup collection."
+    },
+    "/leads/{leadId}": {
+      "schema": { "$ref": "#/entities/LeadRecord" },
+      "description": "Scored and enriched client enquiries."
+    },
+    "/partialLeads/{draftId}": {
+      "schema": { "$ref": "#/entities/PartialLeadDraft" },
+      "description": "Auto-saved partial enquiry drafts."
+    },
+    "/chatSessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/ChatTranscript" },
+      "description": "AI Enquiry Assistant multi-turn conversation logs."
+    },
+    "/cmsContent/{clientId}": {
+      "schema": { "$ref": "#/entities/CmsSnapshot" },
+      "description": "Headless CMS content lake metadata & overrides per client deployment."
+    },
+    "/opportunities/{oppId}": {
+      "schema": { "$ref": "#/entities/OpportunityRecord" },
+      "description": "Outbound tender and planning opportunities tracked in CRM."
+    }
+  }
+}

@@ -1,0 +1,257 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. Global Safety Net (Default Deny-All Catch-All)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (request.auth.token.email == "buildationlabs@gmail.com" && request.auth.token.email_verified == true)
+      );
+    }
+
+    function isPracticeMember() {
+      return isAuthenticated();
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.size() >= 3 && email.size() <= 254 &&
+        email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidClientId(clientId) {
+      return clientId in ['demo-architect', 'demo-loft'];
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidUserProfile(data) {
+      return hasRequiredFields(['uid', 'email', 'role', 'clientId', 'createdAt']) &&
+        hasOnlyAllowedFields(['uid', 'email', 'displayName', 'photoURL', 'role', 'clientId', 'createdAt', 'lastLoginAt']) &&
+        data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+        isValidEmail(data.email) &&
+        data.role in ['admin', 'owner', 'viewer'] &&
+        isValidClientId(data.clientId) &&
+        data.createdAt is string && data.createdAt.size() <= 64 &&
+        (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 120)) &&
+        (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 1024)) &&
+        (!('lastLoginAt' in data) || (data.lastLoginAt is string && data.lastLoginAt.size() <= 64));
+    }
+
+    function isValidLeadRecord(data) {
+      return hasRequiredFields([
+          'schemaVersion', 'id', 'createdAt', 'clientId', 'niche',
+          'fullName', 'email', 'phone', 'projectType', 'postcode',
+          'budgetBand', 'timeline', 'score', 'qualified', 'priority', 'status'
+        ]) &&
+        hasOnlyAllowedFields([
+          'schemaVersion', 'id', 'createdAt', 'updatedAt', 'firstResponseAt', 'clientId', 'niche',
+          'fullName', 'email', 'phone', 'projectType', 'propertyType', 'postcode',
+          'planningStatus', 'budgetBand', 'timeline', 'description', 'nicheSpecificValue',
+          'consentGiven', 'utmSource', 'utmMedium', 'utmCampaign', 'referrerUrl',
+          'landingPage', 'score', 'qualified', 'qualificationReason', 'priority', 'status',
+          'duplicateOfLeadId', 'spamFlagged', 'duplicateFlagged', 'supplierOrJobSeekerFlagged',
+          'manualOverride', 'scoreBreakdown', 'submission', 'enrichments', 'validations',
+          'providerRuns', 'autoReplySent', 'ownerAlertSent', 'activities', 'ownerNotes', 'submittedByUid'
+        ]) &&
+        data.schemaVersion == '1.0.0' &&
+        data.id is string && data.id.size() >= 2 && data.id.size() <= 120 &&
+        data.createdAt is string && data.createdAt.size() <= 64 &&
+        isValidClientId(data.clientId) &&
+        data.niche in ['architect', 'loft'] &&
+        data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 140 &&
+        isValidEmail(data.email) &&
+        data.phone is string && data.phone.size() >= 6 && data.phone.size() <= 40 &&
+        data.projectType is string && data.projectType.size() <= 120 &&
+        data.postcode is string && data.postcode.size() >= 2 && data.postcode.size() <= 20 &&
+        data.budgetBand is string && data.budgetBand.size() <= 80 &&
+        data.timeline is string && data.timeline.size() <= 80 &&
+        data.score is number && data.score >= 0 && data.score <= 100 &&
+        data.qualified is bool &&
+        data.priority in ['high', 'medium', 'low'] &&
+        data.status is string && data.status.size() <= 60 &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 4000)) &&
+        (!('ownerNotes' in data) || (data.ownerNotes is string && data.ownerNotes.size() <= 4000));
+    }
+
+    function isValidPartialLead(data) {
+      return hasRequiredFields(['draftId', 'clientId', 'savedAt', 'postcode']) &&
+        hasOnlyAllowedFields([
+          'draftId', 'clientId', 'savedAt', 'projectType', 'propertyType',
+          'postcode', 'planningStatus', 'budgetBand', 'timeline', 'email'
+        ]) &&
+        data.draftId is string && data.draftId.size() >= 2 && data.draftId.size() <= 120 &&
+        isValidClientId(data.clientId) &&
+        data.savedAt is string && data.savedAt.size() <= 64 &&
+        data.postcode is string && data.postcode.size() <= 2 && data.postcode.size() <= 20;
+    }
+
+    function isValidChatSession(data) {
+      return hasRequiredFields(['sessionId', 'clientId', 'model', 'messageCount', 'updatedAt']) &&
+        hasOnlyAllowedFields([
+          'sessionId', 'clientId', 'model', 'userUid', 'messageCount',
+          'lastUserMessage', 'lastAssistantReply', 'updatedAt'
+        ]) &&
+        data.sessionId is string && data.sessionId.size() >= 2 && data.sessionId.size() <= 120 &&
+        isValidClientId(data.clientId) &&
+        data.model is string && data.model.size() <= 80 &&
+        data.messageCount is number && data.messageCount >= 0 && data.messageCount <= 500 &&
+        data.updatedAt is string && data.updatedAt.size() <= 64 &&
+        (!('lastUserMessage' in data) || (data.lastUserMessage is string && data.lastUserMessage.size() <= 4000)) &&
+        (!('lastAssistantReply' in data) || (data.lastAssistantReply is string && data.lastAssistantReply.size() <= 8000));
+    }
+
+    function isValidCmsSnapshot(data) {
+      return hasRequiredFields(['clientId', 'provider', 'projectCount', 'serviceCount', 'faqCount', 'updatedAt']) &&
+        hasOnlyAllowedFields([
+          'clientId', 'provider', 'projectCount', 'serviceCount', 'faqCount',
+          'aboutHeadline', 'updatedAt', 'updatedByEmail', 'content'
+        ]) &&
+        isValidClientId(data.clientId) &&
+        data.provider in ['sanity.io', 'contentful'] &&
+        data.projectCount is number && data.projectCount >= 0 && data.projectCount <= 200 &&
+        data.serviceCount is number && data.serviceCount >= 0 && data.serviceCount <= 100 &&
+        data.faqCount is number && data.faqCount >= 0 && data.faqCount <= 200 &&
+        data.updatedAt is string && data.updatedAt.size() <= 64;
+    }
+
+    function isValidOpportunityRecord(data) {
+      return hasRequiredFields(['id', 'clientId', 'kind', 'title', 'status', 'updatedAt']) &&
+        hasOnlyAllowedFields([
+          'id', 'clientId', 'kind', 'title', 'postcode', 'status',
+          'matchScore', 'outreachSentAt', 'bidOutline', 'updatedAt'
+        ]) &&
+        data.id is string && data.id.size() >= 2 && data.id.size() <= 120 &&
+        isValidClientId(data.clientId) &&
+        data.kind in ['tender', 'planning', 'listing'] &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 300 &&
+        data.status is string && data.status.size() <= 40 &&
+        data.updatedAt is string && data.updatedAt.size() <= 64 &&
+        (!('postcode' in data) || (data.postcode is string && data.postcode.size() <= 20)) &&
+        (!('matchScore' in data) || (data.matchScore is number && data.matchScore >= 0 && data.matchScore <= 100)) &&
+        (!('outreachSentAt' in data) || (data.outreachSentAt is string && data.outreachSentAt.size() <= 64)) &&
+        (!('bidOutline' in data) || (data.bidOutline is string && data.bidOutline.size() <= 4000));
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Test connection path for boot diagnostics
+    match /test/connection {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // User Profiles (PII protected: only owner or admin can read/write)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin() || (isAuthenticated() && resource.data.uid == request.auth.uid);
+      allow create: if isValidId(userId) && isOwner(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == userId &&
+        (incoming().role in ['owner', 'viewer'] || isAdmin());
+      allow update: if isValidId(userId) && (isOwner(userId) || isAdmin()) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        (incoming().role == existing().role || isAdmin());
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // Admin Role Lookup Collection
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow write: if isValidId(userId) && isAdmin();
+    }
+
+    // Scored Leads (Public visitors can create validated enquiries; authenticated practice principals/admins can read/update)
+    match /leads/{leadId} {
+      allow get: if isValidId(leadId) && (isPracticeMember() || isAdmin());
+      allow list: if (isPracticeMember() || isAdmin()) && resource.data.clientId in ['demo-architect', 'demo-loft'];
+      allow create: if isValidId(leadId) && isValidLeadRecord(incoming());
+      allow update: if isValidId(leadId) && isValidLeadRecord(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt && (
+          isPracticeMember() || isAdmin() ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'updatedAt', 'qualified', 'qualificationReason',
+            'manualOverride', 'activities', 'ownerNotes', 'submittedByUid'
+          ])
+        );
+      allow delete: if isValidId(leadId) && isAdmin();
+    }
+
+    // Partial Enquiry Drafts (Step 2 auto-save)
+    match /partialLeads/{draftId} {
+      allow get: if isValidId(draftId) && (isPracticeMember() || isAdmin());
+      allow list: if (isPracticeMember() || isAdmin()) && resource.data.clientId in ['demo-architect', 'demo-loft'];
+      allow create, update: if isValidId(draftId) && isValidPartialLead(incoming());
+      allow delete: if isValidId(draftId) && (isPracticeMember() || isAdmin());
+    }
+
+    // AI Enquiry Assistant Chat Transcripts
+    match /chatSessions/{sessionId} {
+      allow get: if isValidId(sessionId) && (isPracticeMember() || isAdmin());
+      allow list: if (isPracticeMember() || isAdmin()) && resource.data.clientId in ['demo-architect', 'demo-loft'];
+      allow create, update: if isValidId(sessionId) && isValidChatSession(incoming());
+      allow delete: if isValidId(sessionId) && isAdmin();
+    }
+
+    // Headless CMS Snapshots & Content Overrides
+    match /cmsContent/{clientId} {
+      allow get: if isValidId(clientId);
+      allow list: if resource.data.clientId in ['demo-architect', 'demo-loft'];
+      allow create, update: if isValidId(clientId) && isValidCmsSnapshot(incoming());
+      allow delete: if isValidId(clientId) && isAdmin();
+    }
+
+    // Proactive Tender & Planning Opportunities
+    match /opportunities/{oppId} {
+      allow get: if isValidId(oppId);
+      allow list: if resource.data.clientId in ['demo-architect', 'demo-loft'];
+      allow create, update: if isValidId(oppId) && isValidOpportunityRecord(incoming());
+      allow delete: if isValidId(oppId) && isAdmin();
+    }
+  }
+}

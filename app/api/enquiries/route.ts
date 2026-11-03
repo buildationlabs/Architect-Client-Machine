@@ -51,3 +51,44 @@ export async function POST(req: NextRequest) {
     );
   }
 }
+
+export async function PATCH(req: NextRequest) {
+  try {
+    const body = await req.json();
+    const { leadId, status, note, actor, overrideQualification } = body ?? {};
+    if (!leadId || typeof leadId !== 'string') {
+      return NextResponse.json(
+        { ok: false, error: 'leadId is required' },
+        { status: 400 }
+      );
+    }
+
+    const updated = architectStore.updateLead(leadId, {
+      status,
+      note,
+      actor,
+      overrideQualification,
+    });
+
+    if (!updated) {
+      return NextResponse.json(
+        { ok: false, error: `Lead ${leadId} not found` },
+        { status: 404 }
+      );
+    }
+
+    return NextResponse.json({
+      ok: true,
+      lead: updated,
+    });
+  } catch (err) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: err instanceof Error ? err.message : 'Failed to update lead',
+      },
+      { status: 500 }
+    );
+  }
+}
+

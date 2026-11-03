@@ -2,6 +2,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ARCHITECTURAL_CMS_CONTENT_MODEL } from './content-model';
 import {
+  SanityProjectDocumentSchema,
+  SanityServiceDocumentSchema,
+  SanityFaqDocumentSchema,
+  projectToSanityDocument,
+  sanityDocumentToProject,
+  serviceToSanityDocument,
+  sanityDocumentToService,
+  faqToSanityDocument,
+  sanityDocumentToFaq,
+  sanitySchemaDefinitions,
+} from './sanity-schema';
+import {
   SanityCmsAdapter,
   ContentfulCmsAdapter,
   buildSanityRawFixture,
@@ -26,6 +38,34 @@ test('CMS Content Model defines complete schemas for architecturalProject, archi
     assert.ok(model.groqQuerySnippet.includes(model.id));
     assert.ok(model.contentfulGraphQlSnippet.includes(model.id));
   }
+});
+
+test('packages/cms/sanity-schema.ts validates and round-trips Projects, Services, and FAQs cleanly', () => {
+  const base = loadClientDeployment('demo-architect').content;
+
+  // Project round-trip
+  const sanityProject = projectToSanityDocument(base.projects[0], 'demo-architect');
+  const validatedProjectDoc = SanityProjectDocumentSchema.parse(sanityProject);
+  assert.equal(validatedProjectDoc._type, 'architecturalProject');
+  const mappedProject = sanityDocumentToProject(validatedProjectDoc);
+  assert.deepEqual(mappedProject, base.projects[0]);
+
+  // Service round-trip
+  const sanityService = serviceToSanityDocument(base.services[0], 'demo-architect');
+  const validatedServiceDoc = SanityServiceDocumentSchema.parse(sanityService);
+  assert.equal(validatedServiceDoc._type, 'architecturalService');
+  const mappedService = sanityDocumentToService(validatedServiceDoc);
+  assert.deepEqual(mappedService, base.services[0]);
+
+  // FAQ round-trip
+  const sanityFaq = faqToSanityDocument(base.faqs[0], 'demo-architect');
+  const validatedFaqDoc = SanityFaqDocumentSchema.parse(sanityFaq);
+  assert.equal(validatedFaqDoc._type, 'faqItem');
+  const mappedFaq = sanityDocumentToFaq(validatedFaqDoc);
+  assert.deepEqual(mappedFaq, base.faqs[0]);
+
+  // Sanity Studio schema definitions
+  assert.equal(sanitySchemaDefinitions.length, 3);
 });
 
 test('Sanity.io CMS Adapter normalises GROQ document bundles into canonical ClientContent v1.0.0', async () => {

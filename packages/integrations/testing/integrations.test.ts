@@ -371,4 +371,97 @@ test('End-to-End Enquiry Pipeline: validates, enriches, scores, auto-replies, an
   const duplicateLead = await architectStore.submitEnquiry(payload, 'demo-architect');
   assert.equal(duplicateLead.duplicateFlagged, true);
   assert.equal(duplicateLead.qualified, false);
+
+  // CRM Lead Update & Manual Qualification Override (PRD §6.5 & AC #7, #10)
+  const overridden = architectStore.updateLead(duplicateLead.id, {
+    status: 'consultation',
+    note: 'Principal confirmed this is a second plot owned by the same client on the same street.',
+    actor: 'buildationlabs@gmail.com',
+    overrideQualification: {
+      qualified: true,
+      reason: 'Distinct adjacent plot confirmed by Principal Architect.',
+      overriddenBy: 'buildationlabs@gmail.com',
+    },
+  });
+  assert.ok(overridden);
+  assert.equal(overridden.status, 'consultation');
+  assert.equal(overridden.qualified, true);
+  assert.equal(overridden.manualOverride?.overriddenBy, 'buildationlabs@gmail.com');
+  assert.ok(overridden.activities.some((a) => a.type === 'override'));
+  assert.ok(overridden.activities.some((a) => a.type === 'note'));
+  assert.ok(overridden.activities.some((a) => a.type === 'status-change'));
 });
+
+test('Phase 6–8: Opportunity 20/day Outreach Cap, Prospect Preview Generator, Weekly Digest, and Handover Exporter', async () => {
+  const {
+    generateProspectPreviewBundle,
+    generateClientHandoverManifest,
+  } = await import('../../scripts/preview-generator');
+  const { generateWeeklyExecutiveDigest } = await import('../../functions/weekly-report');
+
+  // 1. Prospect Preview Generator (PRD Section 7.1)
+  const preview = generateProspectPreviewBundle({
+    prospectName: 'Mayfair Heritage Architects',
+    niche: 'architect',
+    locality: 'Mayfair, London',
+    postcode: 'W1K 6TF',
+  });
+  assert.equal(preview.previewDraft, true);
+  assert.equal(preview.robotsMeta, 'noindex, nofollow');
+  assert.equal(preview.config.previewDraft, true);
+  assert.ok(preview.config.contact.servicePostcodes.includes('W1K'));
+  assert.equal(preview.seededTestLeadSummary.qualified, true);
+
+  // 2. Weekly Executive Digest (PRD Section 8.2 — zero PII)
+  const { config } = loadClientDeployment('demo-architect');
+  const leads = architectStore.getLeads('demo-architect');
+  const digest = generateWeeklyExecutiveDigest(config, leads);
+  assert.equal(digest.clientId, 'demo-architect');
+  assert.ok(digest.metrics.totalEnquiries >= 4);
+  assert.ok(digest.metrics.qualifiedEnquiries >= 3);
+  assert.equal(digest.metrics.medianFirstReplySeconds, 14);
+  // Ensure homeowner email PII never appears in the executive digest
+  assert.equal(digest.plainTextSummary.includes('v.ashworth@'), false);
+
+  // 3. Client Handover Manifest (PRD Section 14)
+  const handover = generateClientHandoverManifest('demo-loft');
+  assert.equal(handover.clientId, 'demo-loft');
+  assert.equal(handover.deploymentTopology, 'one-deployment-per-client');
+  assert.equal(handover.checklist.length, 6);
+
+  // 4. Opportunity Outreach 20/day cap (PRD Section 20.3)
+  const opps = await architectStore.refreshOpportunities('demo-architect');
+  assert.ok(opps.length > 0);
+  const targetOpp = opps[0];
+
+  const initialQuota = architectStore.getOutreachQuotaStatus();
+  const toSend = initialQuota.remainingToday;
+
+  for (let i = 0; i < toSend; i++) {
+    const res = architectStore.updateOpportunity(targetOpp.id, {
+      outreachDraft: `Personal 1-to-1 note #${i + 1}`,
+      sendOneToOneOutreach: true,
+    });
+    assert.equal(res.quotaExceeded, undefined);
+    assert.equal(res.opportunity?.status, 'contacted');
+  }
+
+  // The 21st 1-to-1 outreach attempt on the same day must be blocked by the cap
+  const overCap = architectStore.updateOpportunity(targetOpp.id, {
+    outreachDraft: 'Attempt #21 beyond daily cap',
+    sendOneToOneOutreach: true,
+  });
+  assert.equal(overCap.quotaExceeded, true);
+  assert.equal(overCap.quota.remainingToday, 0);
+
+  // 5. CSV Lead Report Export & 100-Point Score Breakdown Transparency
+  const { formatLeadsAsCsv } = await import('../core/lead-csv');
+  const csv = formatLeadsAsCsv(leads, 'demo-architect');
+  assert.ok(csv.includes('Lead ID,Client Deployment,Created At,Client Name'));
+  assert.ok(csv.includes('Total Score (out of 100),Score Breakdown Components'));
+  assert.ok(csv.includes('Lady Victoria Ashworth'));
+  assert.ok(csv.includes('100/100'));
+});
+
+
+

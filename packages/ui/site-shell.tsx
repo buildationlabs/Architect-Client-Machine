@@ -2,6 +2,8 @@ import React from 'react';
 import Link from 'next/link';
 import type { ClientConfig } from '../config/schema';
 import type { CmsMetadataEnvelope } from '../cms/content-model';
+import { AiChatWidget } from './ai-chat-widget';
+import { CookieConsentBanner } from './cookie-consent-banner';
 
 export interface SiteShellProps {
   config: ClientConfig;
@@ -14,8 +16,9 @@ export interface SiteShellProps {
 
 export function withClientParam(href: string, clientId: string): string {
   if (clientId === 'demo-architect') return href;
-  const separator = href.includes('?') ? '&' : '?';
-  return `${href}${separator}client=${clientId}`;
+  const [basePath, hashFragment] = href.split('#');
+  const separator = basePath.includes('?') ? '&' : '?';
+  return `${basePath}${separator}client=${clientId}${hashFragment ? `#${hashFragment}` : ''}`;
 }
 
 export function SiteShell({
@@ -165,6 +168,13 @@ export function SiteShell({
               >
                 CRM Console
               </Link>
+              <span aria-hidden="true" className="text-[#57554F]">·</span>
+              <Link
+                href={withClientParam('/admin/console', activeClientId)}
+                className="font-medium underline underline-offset-4 hover:opacity-80 whitespace-nowrap shrink-0"
+              >
+                Agency Console
+              </Link>
             </div>
           </div>
         </div>
@@ -238,6 +248,14 @@ export function SiteShell({
                     Practice CRM Dashboard (/admin)
                   </Link>
                 </li>
+                <li>
+                  <Link
+                    href={withClientParam('/admin/console', activeClientId)}
+                    className="hover:text-[#141413] transition-colors"
+                  >
+                    Buildation Agency Console (/admin/console)
+                  </Link>
+                </li>
               </ul>
             </div>
 
@@ -281,6 +299,25 @@ export function SiteShell({
           </div>
         </div>
       </footer>
+
+      <CookieConsentBanner
+        brandName={config.brand.name}
+        borderColor={config.brand.colors.border}
+        accentColor={config.brand.colors.accent}
+      />
+
+      {config.features.aiAssistant && (
+        <AiChatWidget
+          clientId={activeClientId === 'demo-loft' ? 'demo-loft' : 'demo-architect'}
+          brandName={config.brand.name}
+          registrationBadge={config.brand.registrationBadge}
+          expectedReplyMinutes={config.contact.expectedReplyMinutes}
+          servicePostcodes={config.contact.servicePostcodes}
+          defaultProjectType={config.enquiryForm.projectTypes[0]?.value ?? 'full-architectural-service'}
+          defaultBudgetBand={config.enquiryForm.budgetRanges[1]?.value ?? '500k-1m'}
+        />
+      )}
     </div>
   );
 }
+

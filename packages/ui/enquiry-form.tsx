@@ -3,6 +3,10 @@
 import React, { useState, useEffect } from 'react';
 import type { ClientConfig } from '../config/schema';
 import type { ScoredLeadRecord } from '../integrations/core/schemas';
+import {
+  persistLeadToFirestore,
+  persistPartialLeadToFirestore,
+} from '../../lib/firebase';
 import { ArrowRight, ArrowLeft, CheckCircle2, AlertCircle } from 'lucide-react';
 
 export interface EnquiryFormProps {
@@ -50,6 +54,7 @@ export function EnquiryForm({ config }: EnquiryFormProps) {
   const [partialSavedNotice, setPartialSavedNotice] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submittedLead, setSubmittedLead] = useState<ScoredLeadRecord | null>(null);
+  const [firestorePersisted, setFirestorePersisted] = useState(false);
 
   // Restore saved partial form on mount
   useEffect(() => {
@@ -127,7 +132,7 @@ export function EnquiryForm({ config }: EnquiryFormProps) {
     const nextIdx = Math.min(stepIndex + 1, config.enquiryForm.steps.length - 1);
     setStepIndex(nextIdx);
 
-    // Save partial lead locally and on server after Step 2 (PRD Section 5.2)
+    // Save partial lead locally, on server, and in Cloud Firestore after Step 2 (PRD Section 5.2)
     try {
       const partialPayload = {
         clientId: config.clientId,
@@ -148,6 +153,17 @@ export function EnquiryForm({ config }: EnquiryFormProps) {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(partialPayload),
         }).catch(() => {});
+
+        void persistPartialLeadToFirestore({
+          draftId: `draft-${config.clientId}-${postcode.replace(/\s+/g, '').toLowerCase()}`,
+          clientId: config.clientId === 'demo-loft' ? 'demo-loft' : 'demo-architect',
+          projectType,
+          propertyType,
+          postcode,
+          planningStatus,
+          budgetBand: budgetRange,
+          timeline,
+        });
       }
     } catch {
       // Fail soft
@@ -201,7 +217,10 @@ export function EnquiryForm({ config }: EnquiryFormProps) {
       }
 
       window.localStorage.removeItem(storageKey);
-      setSubmittedLead(data.lead);
+      const scoredLead = data.lead as ScoredLeadRecord;
+      const savedInCloud = await persistLeadToFirestore(scoredLead);
+      setFirestorePersisted(savedInCloud);
+      setSubmittedLead(scoredLead);
     } catch {
       setErrorMessage('Network error submitting your enquiry. Please try again.');
     } finally {
@@ -225,9 +244,16 @@ export function EnquiryForm({ config }: EnquiryFormProps) {
         aria-live="polite"
       >
         <div className="space-y-3 border-b pb-6" style={{ borderColor: config.brand.colors.border }}>
-          <div className="flex items-center gap-2.5 text-sm font-medium text-[#141413]">
-            <CheckCircle2 className="w-5 h-5 text-[#9E3B24] shrink-0" />
-            <span>Enquiry Received · Reference {submittedLead.id.toUpperCase()}</span>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-medium text-[#141413]">
+            <div className="flex items-center gap-2.5">
+              <CheckCircle2 className="w-5 h-5 text-[#9E3B24] shrink-0" />
+              <span>Enquiry Received · Reference {submittedLead.id.toUpperCase()}</span>
+            </div>
+            <span className="font-mono text-xs text-[#57554F]">
+              {firestorePersisted
+                ? 'Persisted to Cloud Firestore (/leads)'
+                : 'Persisted to Studio CRM Pipeline'}
+            </span>
           </div>
           <h3 className="font-serif text-3xl font-semibold tracking-tight">
             Thank you, {submittedLead.submission.name}. Your brief is with our Senior Principal.

@@ -6,6 +6,18 @@ import {
   type FaqItem,
 } from '../config/schema';
 import type { CmsProviderType, CmsSyncResult } from './content-model';
+import {
+  sanityDocumentToProject,
+  projectToSanityDocument,
+  sanityDocumentToService,
+  serviceToSanityDocument,
+  sanityDocumentToFaq,
+  faqToSanityDocument,
+  sanityDocumentToAbout,
+  type SanityProjectDocument,
+  type SanityServiceDocument,
+  type SanityFaqDocument,
+} from './sanity-schema';
 import architectContentRaw from '../../clients/demo-architect/content.json';
 import loftContentRaw from '../../clients/demo-loft/content.json';
 
@@ -16,23 +28,11 @@ export interface SanityRawDocumentBundle {
   result: {
     hero: ClientContent['hero'];
     about: ClientContent['about'] & { _id: string; _type: 'practiceAbout'; _rev: string };
-    projects: Array<
-      Omit<Project, 'slug'> & {
-        _id: string;
-        _type: 'architecturalProject';
-        slug: { _type: 'slug'; current: string };
-      }
-    >;
-    services: Array<
-      Omit<Service, 'slug'> & {
-        _id: string;
-        _type: 'architecturalService';
-        slug: { _type: 'slug'; current: string };
-      }
-    >;
+    projects: SanityProjectDocument[];
+    services: SanityServiceDocument[];
     process: ClientContent['process'];
     testimonials: ClientContent['testimonials'];
-    faqs: Array<FaqItem & { _id: string; _type: 'faqItem' }>;
+    faqs: SanityFaqDocument[];
   };
   ms: number;
 }
@@ -80,64 +80,30 @@ export function buildSanityRawFixture(content: ClientContent): SanityRawDocument
         _rev: 'rev-sanity-2026-11',
         ...content.about,
       },
-      projects: content.projects.map((p) => ({
-        ...p,
-        _id: p.id,
-        _type: 'architecturalProject',
-        slug: { _type: 'slug', current: p.slug },
-      })),
-      services: content.services.map((s) => ({
-        ...s,
-        _id: s.id,
-        _type: 'architecturalService',
-        slug: { _type: 'slug', current: s.slug },
-      })),
+      projects: content.projects.map((p) => projectToSanityDocument(p)),
+      services: content.services.map((s) => serviceToSanityDocument(s)),
       process: content.process,
       testimonials: content.testimonials,
-      faqs: content.faqs.map((f) => ({
-        ...f,
-        _id: f.id,
-        _type: 'faqItem',
-      })),
+      faqs: content.faqs.map((f) => faqToSanityDocument(f)),
     },
   };
 }
 
 /**
- * Normalises a Sanity.io GROQ response back into canonical ClientContent v1.0.0.
+ * Normalises a Sanity.io GROQ response back into canonical ClientContent v1.0.0
+ * using the Zod-compatible schemas in `packages/cms/sanity-schema.ts`.
  */
 export function normaliseSanityPayload(bundle: SanityRawDocumentBundle): ClientContent {
   const { result } = bundle;
   const candidate: ClientContent = {
     schemaVersion: '1.0.0',
     hero: result.hero,
-    about: {
-      headline: result.about.headline,
-      leadParagraph: result.about.leadParagraph,
-      narrative: result.about.narrative,
-      philosophy: result.about.philosophy,
-      principals: result.about.principals,
-      accreditations: result.about.accreditations,
-    },
-    projects: result.projects.map((p) => ({
-      ...p,
-      schemaVersion: '1.0.0' as const,
-      id: p._id || p.id,
-      slug: typeof p.slug === 'object' && p.slug !== null ? p.slug.current : String(p.slug),
-    })),
-    services: result.services.map((s) => ({
-      ...s,
-      id: s._id || s.id,
-      slug: typeof s.slug === 'object' && s.slug !== null ? s.slug.current : String(s.slug),
-    })),
+    about: sanityDocumentToAbout(result.about),
+    projects: result.projects.map((p) => sanityDocumentToProject(p)),
+    services: result.services.map((s) => sanityDocumentToService(s)),
     process: result.process,
     testimonials: result.testimonials,
-    faqs: result.faqs.map((f) => ({
-      id: f._id || f.id,
-      category: f.category,
-      question: f.question,
-      answer: f.answer,
-    })),
+    faqs: result.faqs.map((f) => sanityDocumentToFaq(f)),
   };
 
   return ClientContentSchema.parse(candidate);

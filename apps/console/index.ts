@@ -1,1 +1,5 @@
-export { generateProspectPreviewManifest } from '../../packages/scripts/preview-generator';
+export {
+  generateProspectPreviewBundle,
+  generateProspectPreviewBundle as generateProspectPreviewManifest,
+  generateClientHandoverManifest,
+} from '../../packages/scripts/preview-generator';

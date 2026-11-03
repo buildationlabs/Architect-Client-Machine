@@ -143,13 +143,59 @@ class LeadAndOpportunityStore {
         createdDaysAgo: 5,
         statusOverride: 'not-a-fit',
       },
+      {
+        schemaVersion: '1.0.0',
+        clientId: 'demo-loft',
+        projectType: 'dormer-hip-to-gable',
+        description:
+          'We own a three-bedroom Victorian Lion House in Fulham SW6 and want to construct an L-shaped rear dormer loft conversion with two bedrooms, a wet room, and a bespoke steel-and-oak staircase over the existing outrigger.',
+        postcode: 'SW6 4QP',
+        propertyType: 'victorian-terrace',
+        planningStatus: 'approved',
+        budgetRange: '75k-120k',
+        timeline: 'immediate-3m',
+        name: 'Sophie & James Hargreaves',
+        email: 'j.hargreaves@hargreaves-capital.co.uk',
+        phone: '07700 900644',
+        contactPreference: 'phone',
+        consent: true,
+        honeypot: '',
+        turnstileToken: 'pass-demo-token',
+        utmSource: 'google',
+        utmMedium: 'cpc',
+        createdDaysAgo: 11,
+        statusOverride: 'site-visit-booked',
+      },
+      {
+        schemaVersion: '1.0.0',
+        clientId: 'demo-loft',
+        projectType: 'loft-plus-extension',
+        description:
+          'Full mansard loft conversion and rear kitchen side-return extension on our terraced house near Clapham Common SW4. Looking for a single design-and-build team to manage planning, Party Wall notices, and build.',
+        postcode: 'SW4 7AA',
+        propertyType: 'victorian-terrace',
+        planningStatus: 'not-started',
+        budgetRange: '200k-plus',
+        timeline: '3-6-months',
+        name: 'Oliver & Priya Patel',
+        email: 'oliver.patel@londonclinic.co.uk',
+        phone: '07700 900812',
+        contactPreference: 'email',
+        consent: true,
+        honeypot: '',
+        turnstileToken: 'pass-demo-token',
+        utmSource: 'organic',
+        createdDaysAgo: 6,
+        statusOverride: 'quote-sent',
+      },
     ];
 
     for (const seed of seedSubmissions) {
+      const targetConfig = loadClientDeployment(seed.clientId).config;
       const createdDate = new Date(Date.now() - seed.createdDaysAgo * 86400 * 1000).toISOString();
       const scored = scoreLead({
         submission: seed,
-        config,
+        config: targetConfig,
         validations: [
           {
             schemaVersion: '1.0.0',
@@ -346,6 +392,90 @@ class LeadAndOpportunityStore {
     return this.leads.filter((l) => l.clientId === clientId);
   }
 
+  updateLead(
+    leadId: string,
+    patch: {
+      status?: string;
+      note?: string;
+      actor?: string;
+      overrideQualification?: {
+        qualified: boolean;
+        reason: string;
+        overriddenBy: string;
+      };
+    }
+  ): ScoredLeadRecord | null {
+    const idx = this.leads.findIndex((l) => l.id === leadId);
+    if (idx === -1) return null;
+
+    const current = this.leads[idx];
+    const now = new Date().toISOString();
+    const actor = patch.actor || 'Principal Architect';
+    const nextActivities = [...current.activities];
+
+    let nextStatus = current.status;
+    if (patch.status && patch.status !== current.status) {
+      nextStatus = patch.status;
+      nextActivities.unshift({
+        id: `act-${Date.now()}-stage`,
+        type: 'status-change',
+        actor,
+        content: `Pipeline stage updated from "${current.status}" to "${patch.status}".`,
+        timestamp: now,
+      });
+    }
+
+    if (patch.note && patch.note.trim().length > 0) {
+      nextActivities.unshift({
+        id: `act-${Date.now()}-note`,
+        type: 'note',
+        actor,
+        content: patch.note.trim(),
+        timestamp: now,
+      });
+    }
+
+    let nextQualified = current.qualified;
+    let nextReason = current.qualificationReason;
+    let nextManualOverride = current.manualOverride;
+
+    if (
+      patch.overrideQualification &&
+      patch.overrideQualification.reason.trim().length >= 3
+    ) {
+      nextManualOverride = {
+        overriddenBy: patch.overrideQualification.overriddenBy || actor,
+        reason: patch.overrideQualification.reason.trim(),
+        previousQualified: current.qualified,
+        timestamp: now,
+      };
+      nextQualified = patch.overrideQualification.qualified;
+      nextReason = `Manual Override (${
+        nextQualified ? 'Qualified' : 'Excluded'
+      } by ${nextManualOverride.overriddenBy}): ${nextManualOverride.reason}`;
+      nextActivities.unshift({
+        id: `act-${Date.now()}-override`,
+        type: 'override',
+        actor: nextManualOverride.overriddenBy,
+        content: nextReason,
+        timestamp: now,
+      });
+    }
+
+    const updated: ScoredLeadRecord = {
+      ...current,
+      status: nextStatus,
+      qualified: nextQualified,
+      qualificationReason: nextReason,
+      manualOverride: nextManualOverride,
+      updatedAt: now,
+      activities: nextActivities,
+    };
+
+    this.leads[idx] = updated;
+    return updated;
+  }
+
   getPartialDrafts(): PartialLeadDraft[] {
     return [...this.partialDrafts];
   }
@@ -362,10 +492,101 @@ class LeadAndOpportunityStore {
       matchScore: scoreOpportunity(opp, config),
     }));
 
-    if (combined.length > 0) {
+    if (combined.length > 0 && this.opportunities.length === 0) {
       this.opportunities = combined;
+    } else if (combined.length > 0) {
+      // Preserve any status updates on existing opportunity IDs
+      const existingById = new Map(this.opportunities.map((o) => [o.id, o]));
+      this.opportunities = combined.map((o) => {
+        const prev = existingById.get(o.id);
+        return prev ? { ...o, status: prev.status } : o;
+      });
     }
     return this.opportunities;
+  }
+
+  private outreachSentByDay: Record<string, number> = {};
+  private opportunityExtras: Record<
+    string,
+    { outreachDraft?: string; bidOutline?: string; updatedAt?: string }
+  > = {};
+
+  getOutreachQuotaStatus(): {
+    sentToday: number;
+    dailyCap: number;
+    remainingToday: number;
+  } {
+    const todayKey = new Date().toISOString().slice(0, 10);
+    const sentToday = this.outreachSentByDay[todayKey] ?? 0;
+    const dailyCap = 20;
+    return {
+      sentToday,
+      dailyCap,
+      remainingToday: Math.max(0, dailyCap - sentToday),
+    };
+  }
+
+  getOpportunityExtras(oppId: string): {
+    outreachDraft?: string;
+    bidOutline?: string;
+    updatedAt?: string;
+  } {
+    return this.opportunityExtras[oppId] ?? {};
+  }
+
+  updateOpportunity(
+    oppId: string,
+    patch: {
+      status?: Opportunity['status'];
+      outreachDraft?: string;
+      bidOutline?: string;
+      sendOneToOneOutreach?: boolean;
+    }
+  ): {
+    opportunity: Opportunity | null;
+    extras: { outreachDraft?: string; bidOutline?: string; updatedAt?: string };
+    quota: { sentToday: number; dailyCap: number; remainingToday: number };
+    quotaExceeded?: boolean;
+  } {
+    const idx = this.opportunities.findIndex((o) => o.id === oppId);
+    const quota = this.getOutreachQuotaStatus();
+
+    if (idx === -1) {
+      return { opportunity: null, extras: {}, quota };
+    }
+
+    if (patch.sendOneToOneOutreach) {
+      if (quota.remainingToday <= 0) {
+        return {
+          opportunity: this.opportunities[idx],
+          extras: this.getOpportunityExtras(oppId),
+          quota,
+          quotaExceeded: true,
+        };
+      }
+      const todayKey = new Date().toISOString().slice(0, 10);
+      this.outreachSentByDay[todayKey] = (this.outreachSentByDay[todayKey] ?? 0) + 1;
+    }
+
+    const updatedOpp: Opportunity = {
+      ...this.opportunities[idx],
+      status: patch.status ?? (patch.sendOneToOneOutreach ? 'contacted' : this.opportunities[idx].status),
+    };
+    this.opportunities[idx] = updatedOpp;
+
+    const now = new Date().toISOString();
+    const prevExtras = this.opportunityExtras[oppId] ?? {};
+    this.opportunityExtras[oppId] = {
+      outreachDraft: patch.outreachDraft ?? prevExtras.outreachDraft,
+      bidOutline: patch.bidOutline ?? prevExtras.bidOutline,
+      updatedAt: now,
+    };
+
+    return {
+      opportunity: updatedOpp,
+      extras: this.opportunityExtras[oppId],
+      quota: this.getOutreachQuotaStatus(),
+    };
   }
 }
 

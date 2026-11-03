@@ -7,6 +7,7 @@ import type {
   CmsMetadataEnvelope,
   CmsProviderType,
 } from '../cms/content-model';
+import { persistCmsSnapshotToFirestore } from '../../lib/firebase';
 import { CheckCircle2, Plus, Database, Code2, RotateCcw } from 'lucide-react';
 
 export interface CmsStudioManagerProps {
@@ -71,9 +72,23 @@ export function CmsStudioManager({
       });
       const data = await res.json();
       if (res.ok && data.ok) {
-        setContent(data.content);
-        setEnvelope(data.cmsEnvelope);
-        setStatusMessage(successText);
+        const nextContent = data.content as ClientContent;
+        const nextEnvelope = data.cmsEnvelope as CmsMetadataEnvelope;
+        setContent(nextContent);
+        setEnvelope(nextEnvelope);
+        const syncedToCloud = await persistCmsSnapshotToFirestore({
+          clientId: clientId === 'demo-loft' ? 'demo-loft' : 'demo-architect',
+          provider: nextEnvelope.provider,
+          projectCount: nextContent.projects.length,
+          serviceCount: nextContent.services.length,
+          faqCount: nextContent.faqs.length,
+          aboutHeadline: nextContent.about.headline,
+        });
+        setStatusMessage(
+          syncedToCloud
+            ? `${successText} (Synced to Cloud Firestore /cmsContent/${clientId})`
+            : successText
+        );
       } else {
         setStatusMessage(`Error: ${data.error || 'CMS operation failed'}`);
       }

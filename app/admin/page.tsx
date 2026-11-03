@@ -2,8 +2,11 @@ import React from 'react';
 import Link from 'next/link';
 import { headlessCmsStore } from '../../packages/cms/cms-service';
 import { SiteShell, withClientParam } from '../../packages/ui/site-shell';
+import { FirebaseCrmPanel } from '../../packages/ui/firebase-crm-panel';
+import { OpportunityOutreachPanel } from '../../packages/ui/opportunity-outreach-panel';
+import { DownloadLeadReportButton } from '../../packages/ui/download-lead-report-button';
 import { architectStore } from '../../packages/integrations/pipeline/enquiry-pipeline';
-import { Database, ArrowRight } from 'lucide-react';
+import { Database, ArrowRight, Building2 } from 'lucide-react';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,6 +21,7 @@ export default async function AdminPage({
 
   const leads = architectStore.getLeads(clientId);
   const opportunities = await architectStore.refreshOpportunities(clientId);
+  const outreachQuota = architectStore.getOutreachQuotaStatus();
   const runner = architectStore.getRunner();
   const registry = architectStore.getRegistry();
 
@@ -49,6 +53,14 @@ export default async function AdminPage({
             </h1>
           </div>
           <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <Link
+              href={withClientParam('/admin/console', clientId)}
+              className="px-4 py-2.5 text-xs font-medium border bg-white hover:bg-[#F2EFE9] flex items-center gap-2 whitespace-nowrap shrink-0"
+              style={{ borderColor: config.brand.colors.border }}
+            >
+              <Building2 className="w-3.5 h-3.5 text-[#9E3B24]" />
+              <span>Agency Console (/admin/console)</span>
+            </Link>
             <Link
               href={withClientParam('/admin/cms', clientId)}
               className="px-4 py-2.5 text-xs font-medium border bg-white hover:bg-[#F2EFE9] flex items-center gap-2 whitespace-nowrap shrink-0"
@@ -92,6 +104,16 @@ export default async function AdminPage({
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
+
+        {/* Phase 2–4: Firebase Auth & Cloud Firestore Real-Time CRM Panel */}
+        <FirebaseCrmPanel
+          clientId={clientId === 'demo-loft' ? 'demo-loft' : 'demo-architect'}
+          config={config}
+          pipelineStages={config.pipeline}
+          initialLeads={leads}
+          borderColor={config.brand.colors.border}
+          accentColor={config.brand.colors.accent}
+        />
 
         {/* 1. Objective Payment Trigger & Milestone Tracker */}
         <div
@@ -162,11 +184,23 @@ export default async function AdminPage({
           </div>
         </div>
 
-        {/* 2. Captured Enquiries Table */}
+        {/* 2. Captured Enquiries Table with Download Lead Report CSV & 100-Point Score Breakdown */}
         <div className="space-y-4">
-          <h2 className="font-serif text-2xl font-semibold text-[#141413]">
-            Captured Project Enquiries &amp; Qualification Breakdown
-          </h2>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <h2 className="font-serif text-2xl font-semibold text-[#141413]">
+                Captured Project Enquiries &amp; Qualification Breakdown
+              </h2>
+              <p className="text-xs text-[#57554F]">
+                Transparent 100-point lead scoring breakdown across Budget Fit (25), Service Area (20), Project Scope (15), Timeline (15), Planning Status (10), Phone Verification (10), and Brief Detail (5).
+              </p>
+            </div>
+            <DownloadLeadReportButton
+              leads={leads}
+              clientId={clientId}
+              accentColor={config.brand.colors.accent}
+            />
+          </div>
 
           <div
             className="border bg-white overflow-x-auto"
@@ -182,6 +216,7 @@ export default async function AdminPage({
                   <th className="py-3.5 px-4 font-semibold">Project &amp; Postcode</th>
                   <th className="py-3.5 px-4 font-semibold">Budget &amp; Horizon</th>
                   <th className="py-3.5 px-4 font-semibold tabular-nums">Score</th>
+                  <th className="py-3.5 px-4 font-semibold">100-Point Score Breakdown</th>
                   <th className="py-3.5 px-4 font-semibold">Qualification Status</th>
                   <th className="py-3.5 px-4 font-semibold">Pipeline Stage</th>
                 </tr>
@@ -204,8 +239,43 @@ export default async function AdminPage({
                       <p className="text-[#141413]">{lead.submission.budgetRange}</p>
                       <p>{lead.submission.timeline}</p>
                     </td>
-                    <td className="py-4 px-4 align-top font-mono tabular-nums font-semibold text-sm text-[#141413]">
-                      {lead.score}/100
+                    <td className="py-4 px-4 align-top font-mono tabular-nums">
+                      <p className="font-semibold text-base text-[#141413]">{lead.score}/100</p>
+                      <p className="text-[11px] text-[#57554F]">
+                        Threshold: {config.enquiryForm.qualification.threshold}
+                      </p>
+                    </td>
+                    <td className="py-4 px-4 align-top min-w-[260px]">
+                      <div className="space-y-1 font-mono tabular-nums text-[11px]">
+                        {(lead.scoreBreakdown || []).map((sig) => (
+                          <div
+                            key={sig.key}
+                            className="flex items-center justify-between gap-3 border-b border-dashed pb-0.5 last:border-b-0"
+                            style={{ borderColor: config.brand.colors.border }}
+                          >
+                            <span
+                              className={
+                                sig.matched ? 'text-[#141413]' : 'text-[#57554F]'
+                              }
+                            >
+                              {sig.label}
+                            </span>
+                            <span
+                              className={
+                                sig.awarded > 0
+                                  ? 'font-semibold text-[#166534]'
+                                  : 'text-[#57554F]'
+                              }
+                            >
+                              +{sig.awarded}/{sig.maxPossible}
+                            </span>
+                          </div>
+                        ))}
+                        <div className="pt-1 flex items-center justify-between font-semibold text-[#141413]">
+                          <span>Total (Capped at 100)</span>
+                          <span>{lead.score}/100</span>
+                        </div>
+                      </div>
                     </td>
                     <td className="py-4 px-4 align-top space-y-1 max-w-xs">
                       <p className="font-semibold text-[#141413]">
@@ -223,51 +293,16 @@ export default async function AdminPage({
           </div>
         </div>
 
-        {/* 3. Opportunity Feed Preview */}
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="font-serif text-2xl font-semibold text-[#141413]">
-              Outbound Opportunity Feed (Apify Adapters: Tenders &amp; Planning)
-            </h2>
-            <span className="text-xs font-mono text-[#57554F]">
-              Normalised to Canonical Opportunity Schema v1.0.0
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {opportunities.map((opp) => (
-              <div
-                key={opp.id}
-                className="border bg-white p-6 space-y-3"
-                style={{ borderColor: config.brand.colors.border }}
-              >
-                <div className="flex items-center justify-between text-xs font-mono text-[#57554F] tabular-nums">
-                  <span>
-                    {opp.kind.toUpperCase()} · {opp.source} · {opp.postcode}
-                  </span>
-                  <span className="font-semibold text-[#9E3B24]">
-                    Match Score: {opp.matchScore}/100
-                  </span>
-                </div>
-                <h3 className="font-serif text-xl font-semibold text-[#141413]">
-                  {opp.title}
-                </h3>
-                <p className="text-xs text-[#57554F] leading-relaxed">{opp.summary}</p>
-                <div
-                  className="pt-2 border-t flex flex-wrap items-center justify-between gap-2 text-xs text-[#57554F]"
-                  style={{ borderColor: config.brand.colors.border }}
-                >
-                  <span>Applicant/Buyer: {opp.buyerOrApplicant}</span>
-                  <span>
-                    {opp.kind === 'planning'
-                      ? `Agent: ${opp.hasArchitectAgent ? opp.agent : 'None Recorded (High Outreach Fit)'}`
-                      : `Est. Value: £${(opp.value ?? 0).toLocaleString()}`}
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+        {/* 3. Phase 6c–6e: Interactive Opportunity Outreach & Bid Studio */}
+        <OpportunityOutreachPanel
+          clientId={clientId === 'demo-loft' ? 'demo-loft' : 'demo-architect'}
+          config={config}
+          projects={content.projects}
+          initialOpportunities={opportunities}
+          initialQuota={outreachQuota}
+          borderColor={config.brand.colors.border}
+          accentColor={config.brand.colors.accent}
+        />
 
         {/* 4. Ports & Adapters Health Monitor */}
         <div className="space-y-4">
