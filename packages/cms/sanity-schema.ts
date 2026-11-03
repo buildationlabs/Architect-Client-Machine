@@ -6,11 +6,26 @@ import {
   FaqItemSchema,
   ProjectImageSchema,
   TeamMemberSchema,
+  ClientContentSchema,
   type Project,
   type Service,
   type FaqItem,
   type ClientContent,
 } from '../config/schema';
+
+export {
+  SCHEMA_VERSION,
+  ProjectSchema,
+  ServiceSchema,
+  FaqItemSchema,
+  ProjectImageSchema,
+  TeamMemberSchema,
+  ClientContentSchema,
+  type Project,
+  type Service,
+  type FaqItem,
+  type ClientContent,
+};
 
 /**
  * Sanity.io Slug Field Schema (`{ _type: 'slug', current: string }`)
@@ -37,7 +52,7 @@ export const SanityImageAssetSchema = ProjectImageSchema.extend({
  * Maps 1:1 to canonical `Project` in `packages/config/schema.ts`.
  */
 export const SanityProjectDocumentSchema = z.object({
-  _id: z.string().min(1),
+  _id: z.string().min(1).optional(),
   _type: z.literal('architecturalProject').default('architecturalProject'),
   _rev: z.string().optional(),
   _createdAt: z.string().optional(),
@@ -84,7 +99,7 @@ export type SanityProjectDocument = z.infer<typeof SanityProjectDocumentSchema>;
  * Maps 1:1 to canonical `Service` in `packages/config/schema.ts`.
  */
 export const SanityServiceDocumentSchema = z.object({
-  _id: z.string().min(1),
+  _id: z.string().min(1).optional(),
   _type: z.literal('architecturalService').default('architecturalService'),
   _rev: z.string().optional(),
   _createdAt: z.string().optional(),
@@ -111,7 +126,7 @@ export type SanityServiceDocument = z.infer<typeof SanityServiceDocumentSchema>;
  * Maps 1:1 to canonical `FaqItem` in `packages/config/schema.ts`.
  */
 export const SanityFaqDocumentSchema = z.object({
-  _id: z.string().min(1),
+  _id: z.string().min(1).optional(),
   _type: z.literal('faqItem').default('faqItem'),
   _rev: z.string().optional(),
   _createdAt: z.string().optional(),
@@ -167,51 +182,118 @@ export function resolveSanitySlug(slug: z.infer<typeof SanitySlugSchema>): strin
 }
 
 /**
+ * Type-safe Zod transform schemas that directly validate Sanity documents (or canonical records)
+ * and output canonical `Project`, `Service`, `FaqItem`, and `ClientContent['about']` objects.
+ */
+export const SanityProjectZodSchema = SanityProjectDocumentSchema.transform(
+  (parsed): Project =>
+    ProjectSchema.parse({
+      schemaVersion: SCHEMA_VERSION,
+      id: parsed.id || parsed._id || resolveSanitySlug(parsed.slug),
+      slug: resolveSanitySlug(parsed.slug),
+      title: parsed.title,
+      type: parsed.type,
+      location: parsed.location,
+      borough: parsed.borough,
+      year: parsed.year,
+      size: parsed.size,
+      budgetBand: parsed.budgetBand,
+      role: parsed.role,
+      ribaStageOrBuildTime: parsed.ribaStageOrBuildTime,
+      planningOutcome: parsed.planningOutcome,
+      summary: parsed.summary,
+      brief: parsed.brief,
+      approach: parsed.approach,
+      outcome: parsed.outcome,
+      quantifiedImpact: parsed.quantifiedImpact,
+      featured: parsed.featured,
+      published: parsed.published,
+      order: parsed.order,
+      heroImage: {
+        url: parsed.heroImage.url,
+        alt: parsed.heroImage.alt,
+        caption: parsed.heroImage.caption,
+        aspectRatio: parsed.heroImage.aspectRatio,
+        architecturalPlateSvg: parsed.heroImage.architecturalPlateSvg,
+      },
+      gallery: parsed.gallery.map((img) => ({
+        url: img.url,
+        alt: img.alt,
+        caption: img.caption,
+        aspectRatio: img.aspectRatio,
+        architecturalPlateSvg: img.architecturalPlateSvg,
+      })),
+      keyFacts: parsed.keyFacts.map((kf) => ({
+        label: kf.label,
+        value: kf.value,
+      })),
+    })
+);
+
+export const SanityServiceZodSchema = SanityServiceDocumentSchema.transform(
+  (parsed): Service =>
+    ServiceSchema.parse({
+      id: parsed.id || parsed._id || resolveSanitySlug(parsed.slug),
+      slug: resolveSanitySlug(parsed.slug),
+      number: parsed.number,
+      title: parsed.title,
+      summary: parsed.summary,
+      description: parsed.description,
+      deliverables: parsed.deliverables,
+      typicalTimeline: parsed.typicalTimeline,
+      typicalBudget: parsed.typicalBudget,
+      processSteps: parsed.processSteps,
+      order: parsed.order,
+      published: parsed.published,
+    })
+);
+
+export const SanityFaqZodSchema = SanityFaqDocumentSchema.transform(
+  (parsed): FaqItem =>
+    FaqItemSchema.parse({
+      id: parsed.id || parsed._id || `faq-${parsed.question.slice(0, 12)}`,
+      category: parsed.category,
+      question: parsed.question,
+      answer: parsed.answer,
+    })
+);
+
+export const SanityAboutZodSchema = SanityAboutDocumentSchema.transform(
+  (parsed): ClientContent['about'] => ({
+    headline: parsed.headline,
+    leadParagraph: parsed.leadParagraph,
+    narrative: parsed.narrative,
+    philosophy: parsed.philosophy,
+    principals: parsed.principals,
+    accreditations: parsed.accreditations,
+  })
+);
+
+/**
+ * Exported Zod Schema Registry mapping Sanity and canonical schemas to existing application types.
+ */
+export const zodSchemaDefinitions = {
+  project: SanityProjectZodSchema,
+  service: SanityServiceZodSchema,
+  faq: SanityFaqZodSchema,
+  about: SanityAboutZodSchema,
+  sanityProjectDocument: SanityProjectDocumentSchema,
+  sanityServiceDocument: SanityServiceDocumentSchema,
+  sanityFaqDocument: SanityFaqDocumentSchema,
+  sanityAboutDocument: SanityAboutDocumentSchema,
+  canonicalProject: ProjectSchema,
+  canonicalService: ServiceSchema,
+  canonicalFaq: FaqItemSchema,
+  canonicalContent: ClientContentSchema,
+} as const;
+
+export const sanityZodSchemas = zodSchemaDefinitions;
+
+/**
  * Maps a validated or raw Sanity Project Document into the canonical application `Project` type.
  */
 export function sanityDocumentToProject(rawDoc: unknown): Project {
-  const parsed = SanityProjectDocumentSchema.parse(rawDoc);
-  return ProjectSchema.parse({
-    schemaVersion: SCHEMA_VERSION,
-    id: parsed.id || parsed._id,
-    slug: resolveSanitySlug(parsed.slug),
-    title: parsed.title,
-    type: parsed.type,
-    location: parsed.location,
-    borough: parsed.borough,
-    year: parsed.year,
-    size: parsed.size,
-    budgetBand: parsed.budgetBand,
-    role: parsed.role,
-    ribaStageOrBuildTime: parsed.ribaStageOrBuildTime,
-    planningOutcome: parsed.planningOutcome,
-    summary: parsed.summary,
-    brief: parsed.brief,
-    approach: parsed.approach,
-    outcome: parsed.outcome,
-    quantifiedImpact: parsed.quantifiedImpact,
-    featured: parsed.featured,
-    published: parsed.published,
-    order: parsed.order,
-    heroImage: {
-      url: parsed.heroImage.url,
-      alt: parsed.heroImage.alt,
-      caption: parsed.heroImage.caption,
-      aspectRatio: parsed.heroImage.aspectRatio,
-      architecturalPlateSvg: parsed.heroImage.architecturalPlateSvg,
-    },
-    gallery: parsed.gallery.map((img) => ({
-      url: img.url,
-      alt: img.alt,
-      caption: img.caption,
-      aspectRatio: img.aspectRatio,
-      architecturalPlateSvg: img.architecturalPlateSvg,
-    })),
-    keyFacts: parsed.keyFacts.map((kf) => ({
-      label: kf.label,
-      value: kf.value,
-    })),
-  });
+  return SanityProjectZodSchema.parse(rawDoc);
 }
 
 /**
@@ -237,21 +319,7 @@ export function projectToSanityDocument(
  * Maps a validated or raw Sanity Service Document into the canonical application `Service` type.
  */
 export function sanityDocumentToService(rawDoc: unknown): Service {
-  const parsed = SanityServiceDocumentSchema.parse(rawDoc);
-  return ServiceSchema.parse({
-    id: parsed.id || parsed._id,
-    slug: resolveSanitySlug(parsed.slug),
-    number: parsed.number,
-    title: parsed.title,
-    summary: parsed.summary,
-    description: parsed.description,
-    deliverables: parsed.deliverables,
-    typicalTimeline: parsed.typicalTimeline,
-    typicalBudget: parsed.typicalBudget,
-    processSteps: parsed.processSteps,
-    order: parsed.order,
-    published: parsed.published,
-  });
+  return SanityServiceZodSchema.parse(rawDoc);
 }
 
 /**
@@ -277,13 +345,7 @@ export function serviceToSanityDocument(
  * Maps a validated or raw Sanity FAQ Document into the canonical application `FaqItem` type.
  */
 export function sanityDocumentToFaq(rawDoc: unknown): FaqItem {
-  const parsed = SanityFaqDocumentSchema.parse(rawDoc);
-  return FaqItemSchema.parse({
-    id: parsed.id || parsed._id,
-    category: parsed.category,
-    question: parsed.question,
-    answer: parsed.answer,
-  });
+  return SanityFaqZodSchema.parse(rawDoc);
 }
 
 /**
@@ -305,15 +367,7 @@ export function faqToSanityDocument(
  * Maps a Sanity About Document into `ClientContent['about']`.
  */
 export function sanityDocumentToAbout(rawDoc: unknown): ClientContent['about'] {
-  const parsed = SanityAboutDocumentSchema.parse(rawDoc);
-  return {
-    headline: parsed.headline,
-    leadParagraph: parsed.leadParagraph,
-    narrative: parsed.narrative,
-    philosophy: parsed.philosophy,
-    principals: parsed.principals,
-    accreditations: parsed.accreditations,
-  };
+  return SanityAboutZodSchema.parse(rawDoc);
 }
 
 /**

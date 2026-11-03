@@ -4,6 +4,7 @@ import type { ClientConfig } from '../config/schema';
 import type { CmsMetadataEnvelope } from '../cms/content-model';
 import { AiChatWidget } from './ai-chat-widget';
 import { CookieConsentBanner } from './cookie-consent-banner';
+import { ScrollProgressBar } from './motion-primitives';
 
 export interface SiteShellProps {
   config: ClientConfig;
@@ -36,6 +37,8 @@ export function SiteShell({
         color: config.brand.colors.ink,
       }}
     >
+      <ScrollProgressBar accentColor={config.brand.colors.accent} />
+
       {/* Top Bar Contract (frontend-design Section 2): Strictly 1 row, 3 zones separated by gap-8 */}
       <header
         className="sticky top-0 z-40 border-b backdrop-blur-md bg-[#FAF9F5]/95"
@@ -73,7 +76,7 @@ export function SiteShell({
           <div className="flex items-center gap-3 shrink-0">
             <Link
               href={withClientParam(config.primaryCta.href, activeClientId)}
-              className="px-4 py-2 text-xs md:text-sm font-medium text-white transition-opacity hover:opacity-90 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2"
+              className="px-5 py-2.5 rounded-full text-xs md:text-sm font-medium text-white transition-all duration-200 hover:opacity-90 hover:scale-[1.02] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2"
               style={{
                 backgroundColor: config.brand.colors.accent,
                 color: config.brand.colors.accentContrast,
@@ -129,13 +132,14 @@ export function SiteShell({
 
             <div className="flex flex-wrap items-center gap-3">
               <div
-                className="flex flex-wrap items-center gap-1"
+                className="flex flex-wrap items-center gap-1 p-0.5 rounded-full border bg-white/70"
+                style={{ borderColor: config.brand.colors.border }}
                 role="group"
                 aria-label="Switch Client Niche Configuration"
               >
                 <Link
                   href="?client=demo-architect"
-                  className={`px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                  className={`px-3 py-1 rounded-full text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                     activeClientId === 'demo-architect'
                       ? 'bg-[#141413] text-white'
                       : 'text-[#57554F] hover:text-[#141413]'
@@ -145,7 +149,7 @@ export function SiteShell({
                 </Link>
                 <Link
                   href="?client=demo-loft"
-                  className={`px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                  className={`px-3 py-1 rounded-full text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                     activeClientId === 'demo-loft'
                       ? 'bg-[#141413] text-white'
                       : 'text-[#57554F] hover:text-[#141413]'
@@ -320,4 +324,3 @@ export function SiteShell({
     </div>
   );
 }
-

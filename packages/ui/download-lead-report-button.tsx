@@ -5,25 +5,31 @@ import { Download, Check } from 'lucide-react';
 import type { ScoredLeadRecord } from '../integrations/core/schemas';
 import { formatLeadsAsCsv } from '../integrations/core/lead-csv';
 
+export interface DownloadLeadReportButtonProps {
+  leads?: ScoredLeadRecord[];
+  clientId?: string;
+  accentColor?: string;
+}
+
 export function DownloadLeadReportButton({
-  leads,
-  clientId,
-  accentColor,
-}: {
-  leads: ScoredLeadRecord[];
-  clientId: string;
-  accentColor: string;
-}) {
+  leads = [],
+  clientId = 'demo-architect',
+  accentColor = '#9E3B24',
+}: DownloadLeadReportButtonProps) {
   const [downloaded, setDownloaded] = useState(false);
 
+  const safeLeads = Array.isArray(leads) ? leads : [];
+  const safeClientId = clientId || 'demo-architect';
+  const safeAccentColor = accentColor || '#9E3B24';
+
   const handleDownloadCsv = () => {
-    const csvContent = formatLeadsAsCsv(leads, clientId);
+    const csvContent = formatLeadsAsCsv(safeLeads, safeClientId);
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const dateStamp = new Date().toISOString().slice(0, 10);
     const link = document.createElement('a');
     link.href = url;
-    link.setAttribute('download', `${clientId}-lead-report-${dateStamp}.csv`);
+    link.setAttribute('download', `${safeClientId}-lead-report-${dateStamp}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -37,8 +43,8 @@ export function DownloadLeadReportButton({
     <button
       type="button"
       onClick={handleDownloadCsv}
-      className="px-4 py-2.5 text-xs font-medium text-white flex items-center gap-2 transition-opacity hover:opacity-90 whitespace-nowrap shrink-0 cursor-pointer"
-      style={{ backgroundColor: accentColor }}
+      className="px-5 py-2.5 rounded-full text-xs font-medium text-white flex items-center gap-2 transition-all duration-200 hover:opacity-90 hover:scale-[1.02] active:scale-[0.98] shadow-xs whitespace-nowrap shrink-0 cursor-pointer"
+      style={{ backgroundColor: safeAccentColor }}
     >
       {downloaded ? (
         <>
@@ -54,3 +60,5 @@ export function DownloadLeadReportButton({
     </button>
   );
 }
+
+export default DownloadLeadReportButton;

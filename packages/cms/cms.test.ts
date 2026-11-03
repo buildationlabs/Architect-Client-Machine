@@ -12,6 +12,7 @@ import {
   faqToSanityDocument,
   sanityDocumentToFaq,
   sanitySchemaDefinitions,
+  zodSchemaDefinitions,
 } from './sanity-schema';
 import {
   SanityCmsAdapter,
@@ -49,6 +50,8 @@ test('packages/cms/sanity-schema.ts validates and round-trips Projects, Services
   assert.equal(validatedProjectDoc._type, 'architecturalProject');
   const mappedProject = sanityDocumentToProject(validatedProjectDoc);
   assert.deepEqual(mappedProject, base.projects[0]);
+  assert.deepEqual(zodSchemaDefinitions.project.parse(sanityProject), base.projects[0]);
+  assert.deepEqual(zodSchemaDefinitions.canonicalProject.parse(base.projects[0]), base.projects[0]);
 
   // Service round-trip
   const sanityService = serviceToSanityDocument(base.services[0], 'demo-architect');
@@ -56,6 +59,8 @@ test('packages/cms/sanity-schema.ts validates and round-trips Projects, Services
   assert.equal(validatedServiceDoc._type, 'architecturalService');
   const mappedService = sanityDocumentToService(validatedServiceDoc);
   assert.deepEqual(mappedService, base.services[0]);
+  assert.deepEqual(zodSchemaDefinitions.service.parse(sanityService), base.services[0]);
+  assert.deepEqual(zodSchemaDefinitions.canonicalService.parse(base.services[0]), base.services[0]);
 
   // FAQ round-trip
   const sanityFaq = faqToSanityDocument(base.faqs[0], 'demo-architect');
@@ -63,6 +68,7 @@ test('packages/cms/sanity-schema.ts validates and round-trips Projects, Services
   assert.equal(validatedFaqDoc._type, 'faqItem');
   const mappedFaq = sanityDocumentToFaq(validatedFaqDoc);
   assert.deepEqual(mappedFaq, base.faqs[0]);
+  assert.deepEqual(zodSchemaDefinitions.faq.parse(sanityFaq), base.faqs[0]);
 
   // Sanity Studio schema definitions
   assert.equal(sanitySchemaDefinitions.length, 3);
