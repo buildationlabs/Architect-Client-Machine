@@ -2,10 +2,8 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import {
-  MessageSquare,
   X,
   Send,
-  Sparkles,
   ArrowUpRight,
   CheckCircle2,
   ShieldCheck,
@@ -16,6 +14,19 @@ import {
   persistLeadToFirestore,
 } from '../../lib/firebase';
 import type { ScoredLeadRecord } from '../integrations/core/schemas';
+
+function WhatsAppIcon({ className = 'h-5 w-5' }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      aria-hidden="true"
+      className={className}
+    >
+      <path d="M12.031 2C6.508 2 2.023 6.485 2.023 12.007c0 1.766.461 3.49 1.337 5.01L2 22l5.122-1.343a9.974 9.974 0 0 0 4.906 1.287h.004c5.522 0 10.007-4.485 10.007-10.007C22.039 6.485 17.554 2 12.031 2Zm5.847 14.132c-.246.693-1.434 1.326-1.988 1.409-.508.076-1.151.108-1.858-.117-.429-.136-.979-.318-1.685-.623-2.965-1.28-4.901-4.267-5.049-4.464-.148-.197-1.206-1.605-1.206-3.061 0-1.456.763-2.172 1.034-2.468.271-.296.591-.37.788-.37.197 0 .394.002.566.01.182.009.426-.069.666.508.246.592.837 2.048.911 2.196.074.148.123.321.025.518-.099.197-.148.321-.296.493-.148.173-.311.386-.444.518-.148.148-.302.309-.13.605.173.296.766 1.264 1.645 2.048 1.13 1.008 2.083 1.32 2.379 1.468.296.148.468.123.641-.074.173-.197.739-.863.936-1.159.197-.296.394-.247.665-.148.271.099 1.725.814 2.02.962.296.148.493.222.567.345.074.123.074.715-.172 1.408Z" />
+    </svg>
+  );
+}
 
 export type GeminiModelOption =
   | 'gemini-3.1-flash-lite'
@@ -244,29 +255,35 @@ export function AiChatWidget({
           type="button"
           onClick={() => setIsOpen(true)}
           aria-label="Open Studio AI Enquiry Assistant"
-          className="group flex items-center gap-3 border border-[#161514] bg-[#161514] px-5 py-3.5 text-xs uppercase tracking-[0.18em] text-[#F7F4EF] shadow-xl transition-all hover:bg-[#8C5A3C]"
+          className="group flex items-center gap-3 rounded-full border border-[#161514] bg-[#161514] px-5 py-3.5 text-xs uppercase tracking-[0.18em] text-[#F7F4EF] shadow-xl transition-all hover:bg-[#8C5A3C]"
         >
-          <Sparkles className="h-4 w-4 text-[#C89D7C]" />
+          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#25D366] text-white shadow-sm transition-transform group-hover:scale-105">
+            <WhatsAppIcon className="h-4 w-4" />
+          </span>
           <span>Ask Studio Assistant</span>
         </button>
       ) : (
         <div
           role="dialog"
           aria-label={`${brandName} AI Enquiry Assistant`}
-          className="flex h-[580px] max-h-[85vh] w-[92vw] max-w-[430px] flex-col border border-[#161514] bg-[#F7F4EF] text-[#161514] shadow-2xl"
+          className="flex h-[580px] max-h-[85vh] w-[92vw] max-w-[430px] flex-col overflow-hidden rounded-2xl border border-[#161514] bg-[#F7F4EF] text-[#161514] shadow-2xl"
         >
           {/* Header */}
           <div className="flex items-center justify-between border-b border-[#161514]/15 bg-[#161514] px-4 py-3.5 text-[#F7F4EF]">
-            <div>
-              <div className="flex items-center gap-2">
-                <Sparkles className="h-3.5 w-3.5 text-[#C89D7C]" />
-                <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#C89D7C]">
-                  PRD §5.3 · Grounded AI Assistant
-                </span>
+            <div className="flex items-center gap-3">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#25D366] text-white shadow-sm">
+                <WhatsAppIcon className="h-4 w-4" />
+              </span>
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#C89D7C]">
+                    Studio Enquiry Assistant
+                  </span>
+                </div>
+                <p className="mt-0.5 font-serif text-base tracking-tight">
+                  {brandName}
+                </p>
               </div>
-              <p className="mt-0.5 font-serif text-base tracking-tight">
-                {brandName}
-              </p>
             </div>
             <button
               type="button"

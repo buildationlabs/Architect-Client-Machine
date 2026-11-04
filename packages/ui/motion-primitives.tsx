@@ -11,6 +11,7 @@ import {
 
 /**
  * 1. Top-of-Viewport Scroll Progress Bar (`useScroll` + `useSpring`)
+ * Responds smoothly to both downward and upward scrolling.
  */
 export function ScrollProgressBar({ accentColor = '#9E3B24' }: { accentColor?: string }) {
   const { scrollYProgress } = useScroll();
@@ -33,17 +34,21 @@ export function ScrollProgressBar({ accentColor = '#9E3B24' }: { accentColor?: s
 }
 
 /**
- * 2. Scroll-Triggered Editorial Reveal (`whileInView` with custom architectural easing)
+ * 2. Bidirectional Scroll-Triggered Editorial Reveal
+ * Uses `viewport={{ once: false, amount: 0.15 }}` so elements animate into position
+ * when scrolling down AND smoothly reverse/replay when scrolling back up.
  */
 export function RevealOnScroll({
   children,
   delay = 0,
-  yOffset = 24,
+  yOffset = 28,
+  direction = 'up',
   className = '',
 }: {
   children: React.ReactNode;
   delay?: number;
   yOffset?: number;
+  direction?: 'up' | 'down' | 'left' | 'right' | 'scale';
   className?: string;
 }) {
   const prefersReducedMotion = useReducedMotion();
@@ -52,13 +57,21 @@ export function RevealOnScroll({
     return <div className={className}>{children}</div>;
   }
 
+  const initialMap = {
+    up: { opacity: 0, y: yOffset, x: 0, scale: 0.985 },
+    down: { opacity: 0, y: -yOffset, x: 0, scale: 0.985 },
+    left: { opacity: 0, x: -yOffset, y: 0, scale: 0.985 },
+    right: { opacity: 0, x: yOffset, y: 0, scale: 0.985 },
+    scale: { opacity: 0, y: 14, x: 0, scale: 0.94 },
+  };
+
   return (
     <motion.div
-      initial={{ opacity: 0, y: yOffset }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.14, margin: '0px 0px -40px 0px' }}
+      initial={initialMap[direction]}
+      whileInView={{ opacity: 1, y: 0, x: 0, scale: 1 }}
+      viewport={{ once: false, amount: 0.14, margin: '-25px 0px -25px 0px' }}
       transition={{
-        duration: 0.65,
+        duration: 0.62,
         delay,
         ease: [0.22, 1, 0.36, 1],
       }}
@@ -70,11 +83,81 @@ export function RevealOnScroll({
 }
 
 /**
- * 3. Scroll-Linked Parallax Architectural Frame (`useScroll` + `useTransform`)
+ * 3. Bidirectional Staggered Container & Item for Cards, Process Steps, and Grids
+ */
+export function BidirectionalStaggerGrid({
+  children,
+  className = '',
+  staggerDelay = 0.08,
+  staggerChildren,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  staggerDelay?: number;
+  staggerChildren?: number;
+}) {
+  const prefersReducedMotion = useReducedMotion();
+  const resolvedStagger = staggerChildren ?? staggerDelay;
+
+  if (prefersReducedMotion) {
+    return <div className={className}>{children}</div>;
+  }
+
+  return (
+    <motion.div
+      initial="hidden"
+      whileInView="visible"
+      viewport={{ once: false, amount: 0.12, margin: '-20px 0px -20px 0px' }}
+      variants={{
+        hidden: { opacity: 0 },
+        visible: {
+          opacity: 1,
+          transition: {
+            staggerChildren: resolvedStagger,
+          },
+        },
+      }}
+      className={className}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+export function BidirectionalStaggerItem({
+  children,
+  className = '',
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <motion.div
+      variants={{
+        hidden: { opacity: 0, y: 26, scale: 0.97 },
+        visible: {
+          opacity: 1,
+          y: 0,
+          scale: 1,
+          transition: {
+            duration: 0.55,
+            ease: [0.22, 1, 0.36, 1],
+          },
+        },
+      }}
+      className={className}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+/**
+ * 4. Scroll-Linked Bidirectional Parallax Architectural Frame (`useScroll` + `useTransform`)
  */
 export function ParallaxFrame({
   children,
-  offset = 18,
+  offset = 22,
   className = '',
 }: {
   children: React.ReactNode;
@@ -89,6 +172,7 @@ export function ParallaxFrame({
   });
 
   const y = useTransform(scrollYProgress, [0, 1], [-offset, offset]);
+  const scale = useTransform(scrollYProgress, [0, 0.5, 1], [0.97, 1.01, 0.97]);
 
   if (prefersReducedMotion) {
     return (
@@ -101,8 +185,8 @@ export function ParallaxFrame({
   return (
     <div ref={ref} className={`overflow-hidden ${className}`}>
       <motion.div
-        style={{ y }}
-        whileHover={{ scale: 1.018 }}
+        style={{ y, scale }}
+        whileHover={{ scale: 1.025 }}
         transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
         className="w-full h-full"
       >
@@ -113,7 +197,7 @@ export function ParallaxFrame({
 }
 
 /**
- * 4. Animated Architectural Capsule Ring for the Hero Display Lockup
+ * 5. Animated Architectural Capsule Ring for the Centered Hero Display Lockup
  */
 export function AnimatedCapsuleRing({
   accentColor = '#9E3B24',
@@ -124,70 +208,81 @@ export function AnimatedCapsuleRing({
 
   return (
     <motion.span
-      initial={prefersReducedMotion ? false : { scaleX: 0.65, opacity: 0 }}
-      animate={{ scaleX: 1, opacity: 1 }}
+      initial={prefersReducedMotion ? false : { scaleX: 0.6, opacity: 0 }}
+      whileInView={{ scaleX: 1, opacity: 1 }}
+      viewport={{ once: false, amount: 0.5 }}
       transition={{
         type: 'spring',
         stiffness: 140,
         damping: 18,
-        delay: 0.15,
       }}
       whileHover={{ scale: 1.06 }}
-      className="inline-block h-[0.68em] w-[1.85em] rounded-full border-[6px] md:border-[8px] align-middle origin-center"
+      className="inline-block h-[0.66em] w-[1.75em] rounded-full border-[5px] md:border-[7px] align-middle origin-center"
       style={{ borderColor: accentColor }}
     />
   );
 }
 
 /**
- * 5. Effortless Section Quick-Jump Navigation Pill Bar
+ * 6. Centered Editorial Section Header with Bidirectional Scroll Reveal
  */
-export function SectionQuickJumpBar({
+export function CenteredSectionHeader({
+  kicker,
+  title,
+  subtitle,
   accentColor = '#9E3B24',
-  borderColor = '#E2DDD3',
+  light = false,
+  as = 'h2',
 }: {
+  kicker?: string;
+  title: string;
+  subtitle?: string;
   accentColor?: string;
-  borderColor?: string;
+  light?: boolean;
+  as?: 'h1' | 'h2';
 }) {
-  const items = [
-    { id: 'overview', label: '01. Overview' },
-    { id: 'capabilities', label: '02. Services' },
-    { id: 'flagship', label: '03. Flagship' },
-    { id: 'portfolio', label: '04. Portfolio' },
-    { id: 'credentials', label: '05. Credentials' },
-    { id: 'faq', label: '06. FAQ' },
-    { id: 'feasibility', label: '07. Studio Desk' },
-  ];
-
-  const handleScrollTo = (id: string) => {
-    const el = document.getElementById(id);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  };
-
+  const HeadingTag = as;
   return (
-    <motion.nav
-      aria-label="Page section quick jump"
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-      className="flex items-center gap-1.5 overflow-x-auto py-2 px-3 rounded-full border bg-white/90 backdrop-blur-md shadow-xs max-w-full"
-      style={{ borderColor }}
-    >
-      <span className="text-[11px] font-mono text-[#57554F] px-2.5 whitespace-nowrap shrink-0">
-        Quick Jump
-      </span>
-      {items.map((item) => (
-        <button
-          key={item.id}
-          type="button"
-          onClick={() => handleScrollTo(item.id)}
-          className="px-3 py-1.5 text-xs font-medium text-[#57554F] hover:text-[#141413] hover:bg-[#F2EFE9] rounded-full transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+    <RevealOnScroll className="max-w-3xl mx-auto text-center space-y-3.5">
+      {kicker && (
+        <div className="inline-flex items-center justify-center gap-2.5">
+          <span
+            aria-hidden="true"
+            className="w-6 h-[1.5px]"
+            style={{ backgroundColor: accentColor }}
+          />
+          <p
+            className="text-xs font-mono tracking-wider uppercase"
+            style={{ color: light ? '#E8A594' : accentColor }}
+          >
+            {kicker}
+          </p>
+          <span
+            aria-hidden="true"
+            className="w-6 h-[1.5px]"
+            style={{ backgroundColor: accentColor }}
+          />
+        </div>
+      )}
+      <HeadingTag
+        className={`font-serif ${
+          as === 'h1'
+            ? 'text-4xl sm:text-5xl md:text-[3.35rem] leading-[1.1]'
+            : 'text-3xl sm:text-4xl md:text-[2.65rem] leading-[1.14]'
+        } font-semibold tracking-tight ${light ? 'text-white' : 'text-[#141413]'}`}
+        style={{ textWrap: 'balance' }}
+      >
+        {title}
+      </HeadingTag>
+      {subtitle && (
+        <p
+          className={`text-sm sm:text-base leading-relaxed max-w-2xl mx-auto ${
+            light ? 'text-[#D5CFC2]' : 'text-[#57554F]'
+          }`}
         >
-          {item.label}
-        </button>
-      ))}
-    </motion.nav>
+          {subtitle}
+        </p>
+      )}
+    </RevealOnScroll>
   );
 }

@@ -5,6 +5,7 @@ import type { CmsMetadataEnvelope } from '../cms/content-model';
 import { AiChatWidget } from './ai-chat-widget';
 import { CookieConsentBanner } from './cookie-consent-banner';
 import { ScrollProgressBar } from './motion-primitives';
+import { Phone, Mail, Clock, MapPin, ArrowUpRight } from 'lucide-react';
 
 export interface SiteShellProps {
   config: ClientConfig;
@@ -24,11 +25,12 @@ export function withClientParam(href: string, clientId: string): string {
 
 export function SiteShell({
   config,
-  isPreviewStaging = false,
   activeClientId,
-  cmsEnvelope,
   children,
 }: SiteShellProps) {
+  const accentColor = config.brand.colors.accent;
+  const borderColor = config.brand.colors.border;
+
   return (
     <div
       className="min-h-screen flex flex-col bg-[#FAF9F5] text-[#141413] antialiased selection:bg-[#9E3B24] selection:text-white"
@@ -37,18 +39,55 @@ export function SiteShell({
         color: config.brand.colors.ink,
       }}
     >
-      <ScrollProgressBar accentColor={config.brand.colors.accent} />
+      <ScrollProgressBar accentColor={accentColor} />
 
-      {/* Top Bar Contract (frontend-design Section 2): Strictly 1 row, 3 zones separated by gap-8 */}
+      {/* Top Architectural Studio Contact Ribbon (Inspired by Reference Header Strip — Genuine Contact Info Only) */}
+      <div className="bg-[#0F1D3A] text-[#E6E4DD] text-xs border-b border-white/10 hidden lg:block">
+        <div className="max-w-[1320px] mx-auto px-6 py-2.5 flex items-center justify-between gap-6">
+          <div className="flex items-center gap-6">
+            <a
+              href={`tel:${config.contact.phone.replace(/\s+/g, '')}`}
+              className="inline-flex items-center gap-2 hover:text-white transition-colors font-mono tabular-nums"
+            >
+              <Phone className="w-3.5 h-3.5" style={{ color: accentColor }} />
+              <span>{config.contact.phone}</span>
+            </a>
+            <span aria-hidden="true" className="text-white/20">|</span>
+            <a
+              href={`mailto:${config.contact.email}`}
+              className="inline-flex items-center gap-2 hover:text-white transition-colors font-mono"
+            >
+              <Mail className="w-3.5 h-3.5" style={{ color: accentColor }} />
+              <span>{config.contact.email}</span>
+            </a>
+          </div>
+
+          <div className="flex items-center gap-6 text-[#C7C4BA]">
+            <span className="inline-flex items-center gap-2">
+              <Clock className="w-3.5 h-3.5" style={{ color: accentColor }} />
+              <span>{config.contact.openingHours}</span>
+            </span>
+            <span aria-hidden="true" className="text-white/20">|</span>
+            <span className="inline-flex items-center gap-2">
+              <MapPin className="w-3.5 h-3.5" style={{ color: accentColor }} />
+              <span>
+                {config.contact.address.street}, {config.contact.address.locality} ({config.contact.address.postcode})
+              </span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* Primary Studio Navigation Header */}
       <header
         className="sticky top-0 z-40 border-b backdrop-blur-md bg-[#FAF9F5]/95"
         style={{
-          borderColor: config.brand.colors.border,
+          borderColor,
           backgroundColor: `${config.brand.colors.canvas}F2`,
         }}
       >
         <div className="max-w-[1320px] mx-auto flex items-center justify-between gap-8 px-6 py-4">
-          {/* Zone 1: Single text element wordmark */}
+          {/* Zone 1: Brand Wordmark */}
           <Link
             href={withClientParam('/', activeClientId)}
             className="font-serif text-xl md:text-2xl font-semibold tracking-tight whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4"
@@ -56,10 +95,10 @@ export function SiteShell({
             {config.brand.logoText}
           </Link>
 
-          {/* Zone 2: 4-5 concise single-line text navigation links */}
+          {/* Zone 2: Clean Editorial Navigation Links */}
           <nav
             aria-label="Primary Navigation"
-            className="hidden md:flex items-center gap-7 text-sm font-medium"
+            className="hidden md:flex items-center gap-8 text-sm font-medium"
           >
             {config.nav.map((item) => (
               <Link
@@ -72,17 +111,18 @@ export function SiteShell({
             ))}
           </nav>
 
-          {/* Zone 3: 1 primary action */}
+          {/* Zone 3: Single Primary Consultation CTA */}
           <div className="flex items-center gap-3 shrink-0">
             <Link
               href={withClientParam(config.primaryCta.href, activeClientId)}
-              className="px-5 py-2.5 rounded-full text-xs md:text-sm font-medium text-white transition-all duration-200 hover:opacity-90 hover:scale-[1.02] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2"
+              className="px-5 py-2.5 rounded-full text-xs md:text-sm font-medium text-white inline-flex items-center gap-2 transition-all duration-200 hover:opacity-95 hover:scale-[1.02] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 shadow-xs"
               style={{
-                backgroundColor: config.brand.colors.accent,
+                backgroundColor: accentColor,
                 color: config.brand.colors.accentContrast,
               }}
             >
-              {config.primaryCta.label}
+              <span>{config.primaryCta.label}</span>
+              <ArrowUpRight className="w-3.5 h-3.5" />
             </Link>
           </div>
         </div>
@@ -91,7 +131,7 @@ export function SiteShell({
         <nav
           aria-label="Mobile Navigation"
           className="flex md:hidden items-center gap-6 overflow-x-auto px-6 py-2.5 border-t text-xs font-medium"
-          style={{ borderColor: config.brand.colors.border }}
+          style={{ borderColor }}
         >
           {config.nav.map((item) => (
             <Link
@@ -105,124 +145,69 @@ export function SiteShell({
         </nav>
       </header>
 
-      {/* Main Content */}
+      {/* Main Content — Completely Free of Internal CMS/Dev Banners */}
       <main id="main-content" className="flex-1">
-        {/* Deployment, Niche & Headless CMS Status Bar (below header fold) */}
-        <div
-          className="border-b text-xs"
-          style={{
-            borderColor: config.brand.colors.border,
-            backgroundColor: config.brand.colors.surface,
-          }}
-        >
-          <div className="max-w-[1320px] mx-auto px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2 text-[#57554F]">
-              <span className="font-medium text-[#141413]">
-                {isPreviewStaging ? 'Preview Draft (Staging)' : 'Live Deployment'}
-              </span>
-              <span aria-hidden="true">·</span>
-              <span>
-                CMS: <strong className="font-mono text-[#141413]">{cmsEnvelope?.provider ?? 'sanity.io'}</strong>
-              </span>
-              <span aria-hidden="true">·</span>
-              <span>
-                Niche: {config.niche === 'architect' ? 'RIBA Architecture' : 'Loft & Extension'}
-              </span>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3">
-              <div
-                className="flex flex-wrap items-center gap-1 p-0.5 rounded-full border bg-white/70"
-                style={{ borderColor: config.brand.colors.border }}
-                role="group"
-                aria-label="Switch Client Niche Configuration"
-              >
-                <Link
-                  href="?client=demo-architect"
-                  className={`px-3 py-1 rounded-full text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                    activeClientId === 'demo-architect'
-                      ? 'bg-[#141413] text-white'
-                      : 'text-[#57554F] hover:text-[#141413]'
-                  }`}
-                >
-                  Architect Niche
-                </Link>
-                <Link
-                  href="?client=demo-loft"
-                  className={`px-3 py-1 rounded-full text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                    activeClientId === 'demo-loft'
-                      ? 'bg-[#141413] text-white'
-                      : 'text-[#57554F] hover:text-[#141413]'
-                  }`}
-                >
-                  Loft Niche
-                </Link>
-              </div>
-              <span aria-hidden="true" className="text-[#57554F]">·</span>
-              <Link
-                href={withClientParam('/admin/cms', activeClientId)}
-                className="font-medium underline underline-offset-4 hover:opacity-80 whitespace-nowrap shrink-0"
-              >
-                Headless CMS Studio
-              </Link>
-              <span aria-hidden="true" className="text-[#57554F]">·</span>
-              <Link
-                href={withClientParam('/admin', activeClientId)}
-                className="font-medium underline underline-offset-4 hover:opacity-80 whitespace-nowrap shrink-0"
-              >
-                CRM Console
-              </Link>
-              <span aria-hidden="true" className="text-[#57554F]">·</span>
-              <Link
-                href={withClientParam('/admin/console', activeClientId)}
-                className="font-medium underline underline-offset-4 hover:opacity-80 whitespace-nowrap shrink-0"
-              >
-                Agency Console
-              </Link>
-            </div>
-          </div>
-        </div>
-
         {children}
       </main>
 
-      {/* Quiet Editorial Footer */}
-      <footer
-        className="border-t mt-20"
-        style={{
-          borderColor: config.brand.colors.border,
-          backgroundColor: config.brand.colors.surface,
-        }}
-      >
+      {/* Deep Architectural Navy & Terracotta Footer (Inspired by Reference Footer) */}
+      <footer className="bg-[#0F1D3A] text-[#E6E4DD] border-t border-white/10 mt-20">
+        {/* Top Terracotta Callout Bar */}
+        <div
+          className="border-b border-white/10"
+          style={{ backgroundColor: accentColor }}
+        >
+          <div className="max-w-[1320px] mx-auto px-6 py-8 flex flex-col md:flex-row items-center justify-between gap-6 text-center md:text-left">
+            <div className="space-y-1">
+              <p className="text-xs font-mono uppercase tracking-wider text-white/85">
+                Complimentary Initial Feasibility &amp; Planning Review
+              </p>
+              <h2 className="font-serif text-2xl md:text-3xl font-semibold text-white">
+                Planning a residential extension, heritage restoration, or bespoke build?
+              </h2>
+            </div>
+            <Link
+              href={withClientParam('/contact', activeClientId)}
+              className="px-6 py-3.5 rounded-full bg-[#0F1D3A] text-white text-xs sm:text-sm font-medium inline-flex items-center gap-2 hover:bg-[#16284F] transition-colors whitespace-nowrap shrink-0 shadow-sm"
+            >
+              <span>{config.primaryCta.label}</span>
+              <ArrowUpRight className="w-4 h-4" />
+            </Link>
+          </div>
+        </div>
+
         <div className="max-w-[1320px] mx-auto px-6 py-16">
-          <div
-            className="grid grid-cols-1 md:grid-cols-12 gap-12 pb-12 border-b"
-            style={{ borderColor: config.brand.colors.border }}
-          >
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-12 pb-12 border-b border-white/10">
+            {/* Column 1: Practice Identity */}
             <div className="md:col-span-5 space-y-4">
-              <p className="font-serif text-2xl font-semibold tracking-tight">
+              <p className="font-serif text-2xl font-semibold tracking-tight text-white">
                 {config.brand.name}
               </p>
-              <p className="text-sm text-[#57554F] max-w-md leading-relaxed">
-                {config.brand.tagline}. Established {config.brand.establishedYear}.{' '}
-                {config.brand.registrationBadge}.
+              <p className="text-sm text-[#C7C4BA] max-w-md leading-relaxed">
+                {config.brand.tagline}. Established {config.brand.establishedYear}. Every commission is led personally by our Founding Principals from feasibility through contract completion.
               </p>
-              <p className="text-xs text-[#57554F]">
-                {config.contact.address.street} · {config.contact.address.locality} ·{' '}
-                {config.contact.address.postcode}
-              </p>
+              <div className="pt-1 space-y-1.5 text-xs text-[#C7C4BA] font-mono">
+                <p>
+                  {config.contact.address.street} · {config.contact.address.locality} ·{' '}
+                  {config.contact.address.postcode}
+                </p>
+                <p className="tabular-nums">
+                  {config.contact.phone} · {config.contact.email}
+                </p>
+              </div>
             </div>
 
+            {/* Column 2: Studio Navigation */}
             <div className="md:col-span-3 space-y-3">
-              <p className="text-xs font-semibold tracking-wide text-[#141413]">
-                Practice &amp; CMS Navigation
+              <p className="text-xs font-semibold uppercase tracking-wider text-white">
+                Studio Navigation
               </p>
-              <ul className="space-y-2 text-sm text-[#57554F]">
+              <ul className="space-y-2.5 text-sm text-[#C7C4BA]">
                 {config.nav.map((item) => (
                   <li key={item.href}>
                     <Link
                       href={withClientParam(item.href, activeClientId)}
-                      className="hover:text-[#141413] transition-colors"
+                      className="hover:text-white transition-colors"
                     >
                       {item.label}
                     </Link>
@@ -231,72 +216,51 @@ export function SiteShell({
                 <li>
                   <Link
                     href={withClientParam('/contact', activeClientId)}
-                    className="hover:text-[#141413] transition-colors"
+                    className="hover:text-white transition-colors"
                   >
-                    Enquire / Feasibility Review
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href={withClientParam('/admin/cms', activeClientId)}
-                    className="hover:text-[#141413] transition-colors"
-                  >
-                    Headless CMS Studio (/admin/cms)
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href={withClientParam('/admin', activeClientId)}
-                    className="hover:text-[#141413] transition-colors"
-                  >
-                    Practice CRM Dashboard (/admin)
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href={withClientParam('/admin/console', activeClientId)}
-                    className="hover:text-[#141413] transition-colors"
-                  >
-                    Buildation Agency Console (/admin/console)
+                    Book a Consultation
                   </Link>
                 </li>
               </ul>
             </div>
 
+            {/* Column 3: Service Catchment & Hours */}
             <div className="md:col-span-4 space-y-3">
-              <p className="text-xs font-semibold tracking-wide text-[#141413]">
-                Direct Studio Desk &amp; Catchment
+              <p className="text-xs font-semibold uppercase tracking-wider text-white">
+                London Boroughs &amp; Studio Hours
               </p>
-              <p className="text-sm text-[#141413] font-mono tabular-nums">
-                {config.contact.phone} · {config.contact.email}
+              <p className="text-xs text-[#C7C4BA] font-mono">
+                {config.contact.openingHours}
               </p>
-              <p className="text-xs text-[#57554F]">{config.contact.openingHours}</p>
-              <p className="text-xs text-[#57554F] leading-relaxed">
+              <p className="text-xs text-[#C7C4BA] leading-relaxed">
                 Active Boroughs: {config.contact.serviceAreas.join(' · ')}
+              </p>
+              <p className="text-xs text-[#C7C4BA] font-mono">
+                Catchment Postcodes: {config.contact.servicePostcodes.join(', ')}
               </p>
             </div>
           </div>
 
-          <div className="pt-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[#57554F]">
+          <div className="pt-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[#9BA3B5]">
             <p>
               © {new Date().getFullYear()} {config.brand.name}. All rights reserved.
             </p>
             <div className="flex flex-wrap items-center gap-4">
               <Link
                 href={withClientParam('/legal', activeClientId)}
-                className="hover:text-[#141413] transition-colors"
+                className="hover:text-white transition-colors"
               >
                 Privacy Policy &amp; GDPR Notice
               </Link>
               <span aria-hidden="true">·</span>
               <Link
                 href={withClientParam('/legal#cookies', activeClientId)}
-                className="hover:text-[#141413] transition-colors"
+                className="hover:text-white transition-colors"
               >
                 Cookie Preferences
               </Link>
               <span aria-hidden="true">·</span>
-              <Link href="/sitemap.xml" className="hover:text-[#141413] transition-colors">
+              <Link href="/sitemap.xml" className="hover:text-white transition-colors">
                 XML Sitemap
               </Link>
             </div>
@@ -306,8 +270,8 @@ export function SiteShell({
 
       <CookieConsentBanner
         brandName={config.brand.name}
-        borderColor={config.brand.colors.border}
-        accentColor={config.brand.colors.accent}
+        borderColor={borderColor}
+        accentColor={accentColor}
       />
 
       {config.features.aiAssistant && (

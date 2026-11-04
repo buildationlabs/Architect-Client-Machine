@@ -4,7 +4,10 @@ import { headlessCmsStore } from '../../packages/cms/cms-service';
 import { SiteShell, withClientParam } from '../../packages/ui/site-shell';
 import { FirebaseCrmPanel } from '../../packages/ui/firebase-crm-panel';
 import { OpportunityOutreachPanel } from '../../packages/ui/opportunity-outreach-panel';
-import { DownloadLeadReportButton } from '../../packages/ui/download-lead-report-button';
+import {
+  LeadVelocityChart,
+  CapturedEnquiriesSection,
+} from '../../packages/ui/admin-enquiries-and-velocity';
 import { RevealOnScroll } from '../../packages/ui/motion-primitives';
 import { architectStore } from '../../packages/integrations/pipeline/enquiry-pipeline';
 import type { ScoredLeadRecord } from '../../packages/integrations/core/schemas';
@@ -56,18 +59,18 @@ export default async function AdminPage({
         {/* Header */}
         <RevealOnScroll>
           <div
-            className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b pb-8"
+            className="flex flex-col items-center text-center gap-6 border-b pb-8"
             style={{ borderColor }}
           >
-            <div className="space-y-2">
-              <p className="text-xs font-mono text-[#57554F]">
+            <div className="space-y-2 max-w-3xl mx-auto">
+              <p className="text-xs font-mono text-[#9E3B24] uppercase tracking-widest">
                 Client CRM, Headless CMS &amp; Buildation V1 Milestone Tracker · /admin
               </p>
-              <h1 className="font-serif text-3xl md:text-4xl font-semibold tracking-tight text-[#141413]">
+              <h1 className="font-serif text-3xl md:text-4xl font-semibold tracking-tight text-[#141413] text-center">
                 {config.brand.name} — Lead Engine &amp; Deployment Console
               </h1>
             </div>
-            <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <div className="flex flex-wrap items-center justify-center gap-3 shrink-0">
               <Link
                 href={withClientParam('/admin/console', clientId)}
                 className="px-4 py-2.5 rounded-full text-xs font-medium border bg-white hover:bg-[#F2EFE9] transition-colors flex items-center gap-2 whitespace-nowrap shrink-0"
@@ -133,7 +136,7 @@ export default async function AdminPage({
           accentColor={accentColor}
         />
 
-        {/* 1. Objective Payment Trigger & Milestone Tracker */}
+        {/* 1. Objective Payment Trigger & Milestone Tracker + Recharts 30-Day Velocity */}
         <RevealOnScroll delay={0.08}>
           <div
             className="border rounded-2xl bg-white p-6 md:p-8 space-y-6 shadow-xs"
@@ -156,163 +159,74 @@ export default async function AdminPage({
             </div>
 
             <div
-              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 border rounded-xl overflow-hidden divide-y sm:divide-y-0 sm:divide-x bg-[#FAF9F5]"
+              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 border rounded-xl overflow-hidden divide-y sm:divide-y-0 sm:divide-x bg-[#FAF9F5]"
               style={{ borderColor }}
             >
-              <div className="p-4 space-y-1" style={{ borderColor }}>
-                <p className="text-xs text-[#57554F]">Qualified Enquiries</p>
-                <p className="font-serif text-3xl font-semibold tabular-nums text-[#141413]">
-                  {qualifiedCount} / {targetCount}
-                </p>
+              <div className="p-4 space-y-1 flex flex-col justify-between" style={{ borderColor }}>
+                <div>
+                  <p className="text-xs text-[#57554F]">Qualified Enquiries</p>
+                  <p className="font-serif text-3xl font-semibold tabular-nums text-[#141413] mt-1">
+                    {qualifiedCount} / {targetCount}
+                  </p>
+                </div>
                 <p className="text-[11px] text-[#57554F]">Objective payment counter</p>
               </div>
 
-              <div className="p-4 space-y-1" style={{ borderColor }}>
-                <p className="text-xs text-[#57554F]">Day Counter (Max 90)</p>
-                <p className="font-serif text-3xl font-semibold tabular-nums text-[#141413]">
-                  Day {config.milestones.dayCounter} / 90
-                </p>
+              {/* Recharts 30-Day Daily Lead Acquisition Velocity Chart right next to Qualified Enquiries */}
+              <div className="sm:col-span-2" style={{ borderColor }}>
+                <LeadVelocityChart
+                  leads={leads}
+                  accentColor={accentColor}
+                  borderColor={borderColor}
+                />
+              </div>
+
+              <div className="p-4 space-y-1 flex flex-col justify-between" style={{ borderColor }}>
+                <div>
+                  <p className="text-xs text-[#57554F]">Day Counter (Max 90)</p>
+                  <p className="font-serif text-3xl font-semibold tabular-nums text-[#141413] mt-1">
+                    Day {config.milestones.dayCounter} / 90
+                  </p>
+                </div>
                 <p className="text-[11px] text-[#57554F]">Launched {config.milestones.launchDate}</p>
               </div>
 
-              <div className="p-4 space-y-1" style={{ borderColor }}>
-                <p className="text-xs text-[#57554F]">Total Leads Captured</p>
-                <p className="font-serif text-3xl font-semibold tabular-nums text-[#141413]">
-                  {leads.length}
-                </p>
+              <div className="p-4 space-y-1 flex flex-col justify-between" style={{ borderColor }}>
+                <div>
+                  <p className="text-xs text-[#57554F]">Total Leads Captured</p>
+                  <p className="font-serif text-3xl font-semibold tabular-nums text-[#141413] mt-1">
+                    {leads.length}
+                  </p>
+                </div>
                 <p className="text-[11px] text-[#57554F]">
                   {leads.length - qualifiedCount} filtered (below threshold / duplicate)
                 </p>
               </div>
 
-              <div className="p-4 space-y-1" style={{ borderColor }}>
-                <p className="text-xs text-[#57554F]">Deposit &amp; Launch</p>
-                <p className="text-sm font-semibold text-[#141413] font-mono tabular-nums">
-                  Paid {config.milestones.depositPaidAt}
+              <div className="p-4 space-y-1 flex flex-col justify-between" style={{ borderColor }}>
+                <div>
+                  <p className="text-xs text-[#57554F]">Auto-Reply SLA</p>
+                  <p className="font-serif text-3xl font-semibold tabular-nums text-[#141413] mt-1">
+                    &lt; 60s
+                  </p>
+                </div>
+                <p className="text-[11px] text-[#57554F]">
+                  Deposit paid {config.milestones.depositPaidAt}
                 </p>
-                <p className="text-[11px] text-[#57554F]">Preview sent {config.milestones.previewSentAt}</p>
-              </div>
-
-              <div className="p-4 space-y-1" style={{ borderColor }}>
-                <p className="text-xs text-[#57554F]">Auto-Reply SLA</p>
-                <p className="font-serif text-3xl font-semibold tabular-nums text-[#141413]">
-                  &lt; 60s
-                </p>
-                <p className="text-[11px] text-[#57554F]">100% within 60-second target</p>
               </div>
             </div>
           </div>
         </RevealOnScroll>
 
-        {/* 2. Captured Enquiries Table with Download Lead Report CSV & 100-Point Score Breakdown */}
+        {/* 2. Captured Enquiries Table with Status Filter Dropdown, Download Lead Report CSV & 100-Point Score Breakdown */}
         <RevealOnScroll delay={0.1}>
-          <div className="space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="space-y-1">
-                <h2 className="font-serif text-2xl font-semibold text-[#141413]">
-                  Captured Project Enquiries &amp; Qualification Breakdown
-                </h2>
-                <p className="text-xs text-[#57554F]">
-                  Transparent 100-point lead scoring breakdown across Budget Fit (25), Service Area (20), Project Scope (15), Timeline (15), Planning Status (10), Phone Verification (10), and Brief Detail (5).
-                </p>
-              </div>
-              <DownloadLeadReportButton
-                leads={leads}
-                clientId={clientId}
-                accentColor={accentColor}
-              />
-            </div>
-
-            <div
-              className="border rounded-2xl bg-white overflow-x-auto shadow-xs"
-              style={{ borderColor }}
-            >
-              <table className="w-full text-left border-collapse text-xs">
-                <thead>
-                  <tr
-                    className="border-b bg-[#FAF9F5] text-[#57554F]"
-                    style={{ borderColor }}
-                  >
-                    <th className="py-3.5 px-4 font-semibold">Client &amp; Contact</th>
-                    <th className="py-3.5 px-4 font-semibold">Project &amp; Postcode</th>
-                    <th className="py-3.5 px-4 font-semibold">Budget &amp; Horizon</th>
-                    <th className="py-3.5 px-4 font-semibold tabular-nums">Score</th>
-                    <th className="py-3.5 px-4 font-semibold">100-Point Score Breakdown</th>
-                    <th className="py-3.5 px-4 font-semibold">Qualification Status</th>
-                    <th className="py-3.5 px-4 font-semibold">Pipeline Stage</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y" style={{ borderColor }}>
-                  {leads.map((lead) => (
-                    <tr key={lead.id} className="hover:bg-[#FAF9F5] transition-colors">
-                      <td className="py-4 px-4 align-top space-y-0.5">
-                        <p className="font-semibold text-[#141413]">{lead.submission.name}</p>
-                        <p className="font-mono text-[#57554F]">{lead.submission.email}</p>
-                        <p className="font-mono text-[#57554F] tabular-nums">{lead.submission.phone}</p>
-                      </td>
-                      <td className="py-4 px-4 align-top space-y-1 max-w-xs">
-                        <p className="font-medium text-[#141413]">
-                          {lead.submission.postcode.toUpperCase()} · {lead.submission.projectType}
-                        </p>
-                        <p className="text-[#57554F] line-clamp-2">{lead.submission.description}</p>
-                      </td>
-                      <td className="py-4 px-4 align-top font-mono tabular-nums text-[#57554F]">
-                        <p className="text-[#141413]">{lead.submission.budgetRange}</p>
-                        <p>{lead.submission.timeline}</p>
-                      </td>
-                      <td className="py-4 px-4 align-top font-mono tabular-nums">
-                        <p className="font-semibold text-base text-[#141413]">{lead.score}/100</p>
-                        <p className="text-[11px] text-[#57554F]">
-                          Threshold: {config.enquiryForm.qualification.threshold}
-                        </p>
-                      </td>
-                      <td className="py-4 px-4 align-top min-w-[260px]">
-                        <div className="space-y-1 font-mono tabular-nums text-[11px]">
-                          {(lead.scoreBreakdown || []).map((sig) => (
-                            <div
-                              key={sig.key}
-                              className="flex items-center justify-between gap-3 border-b border-dashed pb-0.5 last:border-b-0"
-                              style={{ borderColor }}
-                            >
-                              <span
-                                className={
-                                  sig.matched ? 'text-[#141413]' : 'text-[#57554F]'
-                                }
-                              >
-                                {sig.label}
-                              </span>
-                              <span
-                                className={
-                                  sig.awarded > 0
-                                    ? 'font-semibold text-[#166534]'
-                                    : 'text-[#57554F]'
-                                }
-                              >
-                                +{sig.awarded}/{sig.maxPossible}
-                              </span>
-                            </div>
-                          ))}
-                          <div className="pt-1 flex items-center justify-between font-semibold text-[#141413]">
-                            <span>Total (Capped at 100)</span>
-                            <span>{lead.score}/100</span>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="py-4 px-4 align-top space-y-1 max-w-xs">
-                        <p className="font-semibold text-[#141413]">
-                          {lead.qualified ? 'Qualified (Counts toward 10)' : 'Excluded / Unqualified'}
-                        </p>
-                        <p className="text-[#57554F]">{lead.qualificationReason}</p>
-                      </td>
-                      <td className="py-4 px-4 align-top font-mono text-[#141413]">
-                        {lead.status}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
+          <CapturedEnquiriesSection
+            leads={leads}
+            clientId={clientId}
+            accentColor={accentColor}
+            borderColor={borderColor}
+            qualificationThreshold={config.enquiryForm.qualification.threshold}
+          />
         </RevealOnScroll>
 
         {/* 3. Phase 6c–6e: Interactive Opportunity Outreach & Bid Studio */}

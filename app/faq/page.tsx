@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { headlessCmsStore } from '../../packages/cms/cms-service';
 import { SiteShell, withClientParam } from '../../packages/ui/site-shell';
 import { FaqAccordion } from '../../packages/ui/faq-accordion';
+import { RevealOnScroll, CenteredSectionHeader } from '../../packages/ui/motion-primitives';
 import { ArrowRight } from 'lucide-react';
 
 export const dynamic = 'force-dynamic';
@@ -23,49 +24,51 @@ export default async function FaqPage({
       activeClientId={clientId}
       cmsEnvelope={cmsEnvelope}
     >
-      <section className="max-w-[1320px] mx-auto px-6 py-14 md:py-20 space-y-14">
-        <div className="space-y-4 max-w-3xl">
-          <p className="text-xs text-[#57554F] font-mono">
-            Frequently Asked Questions · {config.brand.name} · CMS: {cmsEnvelope.provider}
-          </p>
-          <h1
-            className="font-serif text-4xl md:text-5xl font-semibold tracking-tight text-[#141413]"
-            style={{ textWrap: 'balance' }}
-          >
-            Straightforward answers on fees, planning permissions, and build programmes.
-          </h1>
-          <p className="text-base text-[#57554F] leading-relaxed">
-            Select a topic below or expand any question to see how we structure commissions and protect your budget.
-          </p>
-        </div>
-
-        <FaqAccordion
-          config={config}
-          faqs={content.faqs}
-          showCategoryFilter={true}
+      <section className="max-w-[1100px] mx-auto px-6 py-14 md:py-20 space-y-14">
+        <CenteredSectionHeader
+          as="h1"
+          kicker={`Frequently Asked Questions · ${config.brand.name}`}
+          title="Straightforward Answers on Fees, Planning Permissions & Build Programmes"
+          subtitle="Select a topic below or expand any question to see how we structure commissions and protect your budget."
+          accentColor={config.brand.colors.accent}
         />
 
-        <div
-          className="border bg-white p-8 md:p-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6"
-          style={{ borderColor: config.brand.colors.border }}
-        >
-          <div className="space-y-1">
-            <h2 className="font-serif text-2xl font-semibold text-[#141413]">
-              Have a site-specific question?
-            </h2>
-            <p className="text-sm text-[#57554F]">
-              Share your property postcode and brief for a complimentary initial feasibility response within {config.contact.expectedReplyMinutes} minutes.
-            </p>
-          </div>
-          <Link
-            href={withClientParam('/contact', clientId)}
-            className="px-6 py-3 text-xs font-medium text-white flex items-center gap-2 whitespace-nowrap shrink-0"
-            style={{ backgroundColor: config.brand.colors.accent }}
+        <RevealOnScroll>
+          <div
+            className="rounded-3xl border bg-white p-6 sm:p-10 shadow-xs"
+            style={{ borderColor: config.brand.colors.border }}
           >
-            <span>{config.primaryCta.label}</span>
-            <ArrowRight className="w-4 h-4" />
-          </Link>
-        </div>
+            <FaqAccordion
+              config={config}
+              faqs={content.faqs}
+              showCategoryFilter={true}
+            />
+          </div>
+        </RevealOnScroll>
+
+        <RevealOnScroll>
+          <div
+            className="border rounded-3xl bg-[#0F1D3A] text-white p-8 md:p-12 flex flex-col items-center text-center gap-6 shadow-md"
+            style={{ borderColor: config.brand.colors.border }}
+          >
+            <div className="space-y-2 max-w-xl mx-auto">
+              <h2 className="font-serif text-2xl md:text-3xl font-semibold text-white text-center">
+                Have a Site-Specific Question?
+              </h2>
+              <p className="text-sm text-[#CBD5E1] text-center">
+                Share your property postcode and brief for a complimentary initial feasibility response within {config.contact.expectedReplyMinutes} minutes.
+              </p>
+            </div>
+            <Link
+              href={withClientParam('/contact', clientId)}
+              className="px-7 py-3.5 rounded-full text-xs font-medium text-white flex items-center gap-2 whitespace-nowrap shrink-0"
+              style={{ backgroundColor: config.brand.colors.accent }}
+            >
+              <span>{config.primaryCta.label}</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+        </RevealOnScroll>
       </section>
     </SiteShell>
   );

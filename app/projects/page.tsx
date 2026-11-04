@@ -2,6 +2,7 @@ import React from 'react';
 import { headlessCmsStore } from '../../packages/cms/cms-service';
 import { SiteShell } from '../../packages/ui/site-shell';
 import { ProjectsGrid } from '../../packages/ui/projects-grid';
+import { CenteredSectionHeader } from '../../packages/ui/motion-primitives';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,21 +26,14 @@ export default async function ProjectsIndexPage({
       activeClientId={clientId}
       cmsEnvelope={cmsEnvelope}
     >
-      <section className="max-w-[1320px] mx-auto px-6 py-14 md:py-20 space-y-12">
-        <div className="space-y-4 max-w-3xl">
-          <p className="text-xs text-[#57554F] font-mono">
-            Portfolio Index · {config.brand.name} · CMS: {cmsEnvelope.provider}
-          </p>
-          <h1
-            className="font-serif text-4xl md:text-5xl font-semibold tracking-tight text-[#141413]"
-            style={{ textWrap: 'balance' }}
-          >
-            Selected architectural works and completed residential commissions.
-          </h1>
-          <p className="text-base text-[#57554F] leading-relaxed">
-            Filter our built work by commission type or London borough to explore planning strategies, spatial sections, and delivered cost outcomes.
-          </p>
-        </div>
+      <section className="max-w-[1320px] mx-auto px-6 py-14 md:py-20 space-y-14">
+        <CenteredSectionHeader
+          as="h1"
+          kicker={`Portfolio Archive · ${config.brand.name}`}
+          title="Selected Architectural Works & Completed Commissions"
+          subtitle="Filter our built work by commission type or London borough to explore planning strategies, spatial sections, and delivered cost outcomes."
+          accentColor={config.brand.colors.accent}
+        />
 
         <ProjectsGrid
           config={config}
