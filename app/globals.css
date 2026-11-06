@@ -1,8 +1,137 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-serif: "Cormorant Garamond", Georgia, Cambria, "Times New Roman", Times, serif;
-  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Agbalumo", system-ui, Georgia, serif;
+  --font-sans: "Alumni Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
+
+.agbalumo-regular {
+  font-family: "Agbalumo", system-ui;
+  font-weight: 400;
+  font-style: normal;
+}
+
+.alumni-sans {
+  font-family: "Alumni Sans", sans-serif;
+  font-optical-sizing: auto;
+  font-style: normal;
+}
+
+/* Ensure all headlines and font-serif attention elements render in authentic Agbalumo 400 */
+h1,
+h2,
+h3,
+.font-serif {
+  font-family: "Agbalumo", system-ui;
+  font-weight: 400;
+  font-style: normal;
+  letter-spacing: -0.01em;
+}
+
+/* Enhance Alumni Sans readability and proportion */
+body {
+  font-family: "Alumni Sans", sans-serif;
+  font-optical-sizing: auto;
+  font-weight: 500;
+  letter-spacing: 0.015em;
+}
+
+/* ============================================================================
+   TACTILE ARCHITECTURAL SURFACES & SCULPTED CURVE ROUNDEDNESS
+   Transforms flat "paper" boxes into dimensional, textured, living surfaces
+   ============================================================================ */
+
+.arch-tactile-card {
+  position: relative;
+  border-radius: 2rem;
+  border: 1px solid rgba(20, 20, 19, 0.11);
+  background-color: #fbf9f4;
+  background-image:
+    radial-gradient(120% 110% at 12% 0%, rgba(255, 255, 255, 0.96) 0%, rgba(250, 247, 240, 0.88) 54%, rgba(238, 231, 218, 0.92) 100%),
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E");
+  box-shadow:
+    0 24px 52px -16px rgba(15, 29, 58, 0.14),
+    0 8px 20px -6px rgba(20, 20, 19, 0.07),
+    inset 0 2px 0 0 rgba(255, 255, 255, 0.95),
+    inset 0 -2px 0 0 rgba(158, 59, 36, 0.08);
+  transition:
+    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.38s ease;
+}
+
+.arch-tactile-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(158, 59, 36, 0.32);
+  box-shadow:
+    0 32px 64px -16px rgba(15, 29, 58, 0.2),
+    0 12px 26px -6px rgba(158, 59, 36, 0.1),
+    inset 0 2px 0 0 rgba(255, 255, 255, 1),
+    inset 0 -2px 0 0 rgba(158, 59, 36, 0.16);
+}
+
+.arch-tactile-shell {
+  position: relative;
+  border-radius: 2.35rem;
+  border: 1px solid rgba(20, 20, 19, 0.12);
+  background-color: #fbf9f4;
+  background-image:
+    radial-gradient(130% 120% at 15% 5%, rgba(255, 255, 255, 0.98) 0%, rgba(247, 243, 234, 0.94) 60%, rgba(236, 229, 215, 0.96) 100%),
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.048'/%3E%3C/svg%3E");
+  box-shadow:
+    0 28px 64px -18px rgba(15, 29, 58, 0.16),
+    0 10px 24px -8px rgba(20, 20, 19, 0.08),
+    inset 0 2px 0 0 rgba(255, 255, 255, 0.95),
+    inset 0 -3px 0 0 rgba(20, 20, 19, 0.06);
+}
+
+.arch-tactile-dark {
+  position: relative;
+  border-radius: 2.25rem;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background-color: #0f1d3a;
+  background-image:
+    radial-gradient(125% 120% at 15% 0%, rgba(255, 255, 255, 0.14) 0%, rgba(15, 29, 58, 0.96) 62%, rgba(9, 17, 36, 1) 100%),
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.06'/%3E%3C/svg%3E");
+  box-shadow:
+    0 28px 60px -14px rgba(9, 17, 36, 0.42),
+    0 10px 22px -6px rgba(9, 17, 36, 0.25),
+    inset 0 1.5px 0 0 rgba(255, 255, 255, 0.24),
+    inset 0 -2px 0 0 rgba(0, 0, 0, 0.35);
+}
+
+.arch-tactile-terracotta {
+  position: relative;
+  border-radius: 2.25rem;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background-color: #9e3b24;
+  background-image:
+    radial-gradient(120% 120% at 18% 0%, rgba(255, 255, 255, 0.2) 0%, rgba(158, 59, 36, 0.96) 62%, rgba(122, 41, 22, 1) 100%),
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.06'/%3E%3C/svg%3E");
+  box-shadow:
+    0 26px 54px -14px rgba(158, 59, 36, 0.38),
+    0 8px 20px -6px rgba(20, 20, 19, 0.2),
+    inset 0 1.5px 0 0 rgba(255, 255, 255, 0.3),
+    inset 0 -2px 0 0 rgba(0, 0, 0, 0.28);
+}
+
+.arch-plate-frame {
+  position: relative;
+  border-radius: 2.35rem;
+  padding: 0.5rem;
+  background: linear-gradient(145deg, #ffffff 0%, #ede7da 100%);
+  border: 1px solid rgba(20, 20, 19, 0.12);
+  box-shadow:
+    0 28px 64px -16px rgba(15, 29, 58, 0.22),
+    0 10px 24px -6px rgba(20, 20, 19, 0.1),
+    inset 0 2px 0 0 rgba(255, 255, 255, 0.95);
+}
+
+.arch-plate-inner {
+  border-radius: 1.9rem;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgba(20, 20, 19, 0.1);
+}
+
 

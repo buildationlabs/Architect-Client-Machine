@@ -55,7 +55,14 @@ export async function POST(req: NextRequest) {
 export async function PATCH(req: NextRequest) {
   try {
     const body = await req.json();
-    const { leadId, status, note, actor, overrideQualification } = body ?? {};
+    const {
+      leadId,
+      status,
+      note,
+      actor,
+      overrideQualification,
+      sendFollowUpEmail,
+    } = body ?? {};
     if (!leadId || typeof leadId !== 'string') {
       return NextResponse.json(
         { ok: false, error: 'leadId is required' },
@@ -68,6 +75,7 @@ export async function PATCH(req: NextRequest) {
       note,
       actor,
       overrideQualification,
+      sendFollowUpEmail: Boolean(sendFollowUpEmail),
     });
 
     if (!updated) {

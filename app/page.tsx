@@ -21,6 +21,11 @@ import {
   Award,
   CheckCircle2,
   Quote,
+  MapPin,
+  Building2,
+  Ruler,
+  Calendar,
+  Sparkles,
 } from 'lucide-react';
 
 export const dynamic = 'force-dynamic';
@@ -51,6 +56,8 @@ export default async function HomePage({
   const isLoft = config.niche === 'loft';
   const accentColor = config.brand.colors.accent;
   const borderColor = config.brand.colors.border;
+  const primaryTestimonial = content.testimonials[0];
+  const secondaryTestimonials = content.testimonials.slice(1);
 
   return (
     <SiteShell
@@ -59,196 +66,206 @@ export default async function HomePage({
       activeClientId={clientId}
       cmsEnvelope={cmsEnvelope}
     >
-      {/* 1. ARCHITECTURAL HERO SECTION — Centred Display Lockup, Headline & Overlapping Plates */}
+      {/* 1. ROUNDED FULL-BLEED HERO CONTAINER WITH DOCKED FEASIBILITY FILTER CARD */}
       <section
         id="overview"
-        className="relative overflow-hidden border-b bg-gradient-to-b from-[#F4F1EA] via-[#FAF9F5] to-[#FAF9F5]"
-        style={{ borderColor }}
+        className="pt-6 md:pt-10 pb-16 md:pb-20 px-4 sm:px-6"
       >
-        {/* Subtle Architectural Grid Lines Background */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-35"
-          style={{
-            backgroundImage:
-              'linear-gradient(to right, rgba(20,20,19,0.05) 1px, transparent 1px), linear-gradient(to bottom, rgba(20,20,19,0.05) 1px, transparent 1px)',
-            backgroundSize: '72px 72px',
-          }}
-        />
-
-        <div className="relative max-w-[1320px] mx-auto px-6 pt-12 md:pt-16 pb-20">
-          {/* Centred Kicker + Architectural Display Lockup */}
-          <RevealOnScroll className="text-center max-w-5xl mx-auto mb-8 md:mb-10">
-            <div className="inline-flex items-center justify-center gap-2.5 mb-4">
-              <span
-                aria-hidden="true"
-                className="w-7 h-[1.5px] rounded-full"
-                style={{ backgroundColor: accentColor }}
-              />
-              <p
-                className="text-xs font-mono uppercase tracking-[0.22em] font-semibold"
-                style={{ color: accentColor }}
-              >
-                {content.hero.kicker}
-              </p>
-              <span
-                aria-hidden="true"
-                className="w-7 h-[1.5px] rounded-full"
-                style={{ backgroundColor: accentColor }}
-              />
-            </div>
-
-            <div
-              aria-hidden="true"
-              className="font-sans font-extrabold tracking-tighter text-[#0F1D3A] uppercase leading-[0.94] select-none flex flex-col items-center justify-center text-center"
-              style={{ fontSize: 'clamp(2.2rem, 5.8vw, 5.2rem)' }}
-            >
-              <div className="flex flex-wrap items-center justify-center gap-x-4">
-                <span>{isLoft ? 'LOFT & EXTENSION' : 'ARCHITECTURAL'}</span>
-              </div>
-              <div className="flex flex-wrap items-center justify-center gap-x-3 md:gap-x-4 mt-1">
-                <span>C</span>
-                <AnimatedCapsuleRing accentColor={accentColor} />
-                <span>{isLoft ? 'NSTRUCTION' : 'NSULTANT'}</span>
-              </div>
-            </div>
-          </RevealOnScroll>
-
-          {/* Centred Primary Hero Headline, Subheadline & CTAs */}
-          <RevealOnScroll
-            delay={0.06}
-            className="text-center max-w-3xl mx-auto space-y-6 mb-12 md:mb-14"
+        <div className="max-w-[1320px] mx-auto">
+          <div
+            className="relative rounded-[32px] overflow-hidden border shadow-[0_28px_64px_-20px_rgba(15,29,58,0.28)] bg-[#0F1D3A]"
+            style={{ borderColor }}
           >
-            <h1
-              className="font-serif text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-tight leading-[1.12] text-[#141413] text-center mx-auto"
-              style={{ textWrap: 'balance' }}
-            >
-              {content.hero.headline}
-            </h1>
-            <p className="text-sm sm:text-base text-[#57554F] leading-relaxed max-w-2xl mx-auto text-center">
-              {content.hero.subheadline}
-            </p>
-
-            <div className="pt-2 flex flex-wrap items-center justify-center gap-4">
-              <Link
-                href={withClientParam('/contact', clientId)}
-                className="px-7 py-3.5 rounded-full text-xs sm:text-sm font-medium text-white flex items-center gap-2.5 transition-all duration-200 hover:opacity-95 hover:scale-[1.02] shadow-sm whitespace-nowrap shrink-0"
-                style={{ backgroundColor: accentColor }}
-              >
-                <span>{content.hero.primaryCtaLabel}</span>
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-
-              <Link
-                href={withClientParam('/projects', clientId)}
-                className="px-6 py-3.5 rounded-full border bg-white text-xs sm:text-sm font-semibold text-[#0F1D3A] hover:bg-[#F2EFE9] transition-colors inline-flex items-center gap-2 whitespace-nowrap shrink-0"
-                style={{ borderColor }}
-              >
-                <span>{content.hero.secondaryCtaLabel}</span>
-                <ArrowUpRight className="w-4 h-4 text-[#9E3B24]" />
-              </Link>
-            </div>
-          </RevealOnScroll>
-
-          {/* Wide Primary Architectural Elevation Plate with Scroll-Linked Parallax */}
-          <RevealOnScroll delay={0.1}>
-            <ParallaxFrame
-              offset={16}
-              className="relative border rounded-3xl bg-[#E8E4DC] shadow-md overflow-hidden"
-            >
-              <div
-                className="h-[290px] sm:h-[390px] md:h-[480px] w-full"
-                style={{ borderColor }}
-              >
+            {/* Full-Bleed Architectural Plate Backdrop */}
+            <div className="absolute inset-0">
+              <ParallaxFrame offset={18} className="w-full h-full">
                 <ArchitecturalPlate
                   plate="home-hero-main"
                   title={content.hero.heroImage.alt}
-                  className="w-full h-full"
+                  className="w-full h-full opacity-55"
                 />
-              </div>
-            </ParallaxFrame>
-          </RevealOnScroll>
+              </ParallaxFrame>
+              <div className="absolute inset-0 bg-gradient-to-b from-[#0F1D3A]/80 via-[#0F1D3A]/65 to-[#0F1D3A]/92" />
+            </div>
 
-          {/* Overlapping Architectural Detail Plate + 3 Numbered Capability Pillars */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-end -mt-12 sm:-mt-20 relative z-10">
-            <RevealOnScroll delay={0.14} className="lg:col-span-4">
-              <div className="relative pr-5 sm:pr-8">
-                <div
-                  className="border-4 border-[#FAF9F5] rounded-3xl bg-white shadow-xl overflow-hidden aspect-[4/3]"
-                >
-                  <ArchitecturalPlate
-                    plate="home-hero-secondary"
-                    title={
-                      secondaryPlateProject?.heroImage.alt ??
-                      content.hero.heroImage.alt
-                    }
-                    className="w-full h-full transition-transform duration-500 hover:scale-[1.03]"
-                  />
-                </div>
-                <Link
-                  href={withClientParam('/contact', clientId)}
-                  aria-label={content.hero.primaryCtaLabel}
-                  className="absolute -top-3 right-0 w-16 h-16 sm:w-20 sm:h-20 rounded-2xl flex items-center justify-center text-white transition-all duration-300 hover:scale-[1.06] shadow-lg"
-                  style={{ backgroundColor: accentColor }}
-                >
-                  <ArrowUpRight className="w-8 h-8 sm:w-9 sm:h-9 stroke-[2.2]" />
-                </Link>
-              </div>
-              <p className="mt-3 text-xs font-mono text-[#57554F] tabular-nums pl-1">
-                {content.hero.heroImage.caption}
-              </p>
-            </RevealOnScroll>
-
-            {/* 3 Numbered Architectural Pillars (Reference Image 1 Hero Strip) */}
-            <BidirectionalStaggerGrid
-              className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 lg:pt-0"
-              staggerChildren={0.08}
-            >
-              {content.about.philosophy.map((pillar, idx) => {
-                const icons = [Compass, Landmark, Layers];
-                const IconComponent = icons[idx % icons.length];
-                return (
-                  <BidirectionalStaggerItem key={pillar.title}>
-                    <div
-                      className="h-full border rounded-2xl bg-white p-6 shadow-sm hover:shadow-md transition-all duration-300 flex flex-col justify-between relative overflow-hidden group"
-                      style={{ borderColor }}
+            {/* Hero Inner Content + Docked White Feasibility Card */}
+            <div className="relative z-10 px-6 sm:px-10 md:px-14 pt-12 md:pt-16 pb-8 md:pb-12 space-y-10">
+              {/* Top Category Pills + Architectural Display Lockup + Centred Headline */}
+              <RevealOnScroll className="max-w-4xl mx-auto text-center space-y-6">
+                {/* Category Pill Tags (matching reference layout) */}
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  {content.services.slice(0, 3).map((srv) => (
+                    <Link
+                      key={srv.id}
+                      href={withClientParam(`/services#${srv.slug}`, clientId)}
+                      className="px-4 py-1.5 rounded-full bg-white/95 text-[#141413] text-xs font-medium shadow-xs hover:bg-white transition-colors"
                     >
+                      {srv.title}
+                    </Link>
+                  ))}
+                  <span
+                    className="px-4 py-1.5 rounded-full text-xs font-mono uppercase tracking-wider text-white border border-white/25"
+                    style={{ backgroundColor: accentColor }}
+                  >
+                    {content.hero.kicker}
+                  </span>
+                </div>
+
+                {/* Compact Agbalumo Architectural Lockup */}
+                <div
+                  aria-hidden="true"
+                  className="agbalumo-regular tracking-tight text-white/95 uppercase leading-[0.98] select-none flex flex-wrap items-center justify-center gap-x-3 text-center drop-shadow-sm"
+                  style={{ fontSize: 'clamp(1.65rem, 3.6vw, 3.1rem)' }}
+                >
+                  <span>{isLoft ? 'LOFT & EXTENSION' : 'ARCHITECTURAL'}</span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span>C</span>
+                    <AnimatedCapsuleRing accentColor={accentColor} />
+                    <span>{isLoft ? 'NSTRUCTION' : 'NSULTANT'}</span>
+                  </span>
+                </div>
+
+                {/* Primary Centred Headline & Subheadline */}
+                <h1
+                  className="agbalumo-regular font-serif text-3xl sm:text-5xl lg:text-[3.4rem] tracking-tight leading-[1.12] text-white text-center mx-auto"
+                  style={{ textWrap: 'balance' }}
+                >
+                  {content.hero.headline}
+                </h1>
+
+                <p className="alumni-sans text-lg sm:text-xl text-white/85 leading-relaxed max-w-2xl mx-auto text-center">
+                  {content.hero.subheadline}
+                </p>
+              </RevealOnScroll>
+
+              {/* Docked White Rounded Feasibility / Project Finder Card */}
+              <RevealOnScroll delay={0.08}>
+                <div
+                  className="bg-white rounded-[24px] p-6 sm:p-8 shadow-[0_24px_48px_-12px_rgba(15,29,58,0.35)] border space-y-5 text-[#141413]"
+                  style={{ borderColor }}
+                >
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <h2 className="font-serif text-xl sm:text-2xl font-semibold text-[#141413] text-center sm:text-left">
+                      Assess Your Commission Feasibility &amp; Scope
+                    </h2>
+                    <span className="text-xs font-mono text-[#57554F] text-center sm:text-right">
+                      {config.brand.registrationBadge} · Response within {config.contact.expectedReplyMinutes} mins
+                    </span>
+                  </div>
+
+                  {/* 4-Column Project Parameter Grid */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div className="space-y-1.5">
+                      <label className="block text-xs font-medium text-[#57554F]">
+                        Looking for (Project Scope)
+                      </label>
                       <div
-                        className="absolute top-0 left-0 right-0 h-1 transition-opacity"
-                        style={{
-                          backgroundColor: idx === 1 ? accentColor : '#0F1D3A',
-                        }}
-                      />
-                      <div className="space-y-3">
-                        <div className="flex items-center justify-between">
-                          <span
-                            className="w-10 h-10 rounded-xl flex items-center justify-center bg-[#FAF9F5] border text-[#9E3B24]"
-                            style={{ borderColor }}
-                          >
-                            <IconComponent className="w-5 h-5" />
-                          </span>
-                          <span className="font-mono text-xs font-semibold text-[#57554F]">
-                            0{idx + 1}
-                          </span>
-                        </div>
-                        <h3 className="font-serif text-lg font-semibold text-[#141413]">
-                          {pillar.title}
-                        </h3>
-                        <p className="text-xs text-[#57554F] leading-relaxed">
-                          {pillar.description}
-                        </p>
+                        className="w-full px-4 py-3 rounded-xl bg-[#F4F2EC] border text-xs font-medium text-[#141413] flex items-center justify-between"
+                        style={{ borderColor }}
+                      >
+                        <span className="truncate">
+                          {content.services[0]?.title ?? 'Full Architectural Service'}
+                        </span>
+                        <Building2 className="w-3.5 h-3.5 text-[#9E3B24] shrink-0" />
                       </div>
                     </div>
-                  </BidirectionalStaggerItem>
-                );
-              })}
-            </BidirectionalStaggerGrid>
+
+                    <div className="space-y-1.5">
+                      <label className="block text-xs font-medium text-[#57554F]">
+                        Construction Budget
+                      </label>
+                      <div
+                        className="w-full px-4 py-3 rounded-xl bg-[#F4F2EC] border text-xs font-mono text-[#141413] flex items-center justify-between"
+                        style={{ borderColor }}
+                      >
+                        <span className="truncate">
+                          {content.services[0]?.typicalBudget ?? '£250k – £1.5m+'}
+                        </span>
+                        <Ruler className="w-3.5 h-3.5 text-[#9E3B24] shrink-0" />
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="block text-xs font-medium text-[#57554F]">
+                        London Borough / Postcode
+                      </label>
+                      <div
+                        className="w-full px-4 py-3 rounded-xl bg-[#F4F2EC] border text-xs font-mono text-[#141413] flex items-center justify-between"
+                        style={{ borderColor }}
+                      >
+                        <span className="truncate">
+                          {config.contact.servicePostcodes.slice(0, 4).join(', ')}
+                        </span>
+                        <MapPin className="w-3.5 h-3.5 text-[#9E3B24] shrink-0" />
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="block text-xs font-medium text-[#57554F]">
+                        Target Timeline &amp; Stage
+                      </label>
+                      <div
+                        className="w-full px-4 py-3 rounded-xl bg-[#F4F2EC] border text-xs font-mono text-[#141413] flex items-center justify-between"
+                        style={{ borderColor }}
+                      >
+                        <span className="truncate">RIBA Stages 0–7 · Immediate</span>
+                        <Calendar className="w-3.5 h-3.5 text-[#9E3B24] shrink-0" />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Bottom Filter Pills + Dark Search/Book CTA Button */}
+                  <div
+                    className="pt-3 border-t flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+                    style={{ borderColor }}
+                  >
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-semibold text-[#141413] mr-1">
+                        Catchment:
+                      </span>
+                      {config.contact.serviceAreas.slice(0, 4).map((area) => (
+                        <Link
+                          key={area}
+                          href={withClientParam('/contact', clientId)}
+                          className="px-3.5 py-1.5 rounded-full border bg-[#FAF9F5] hover:bg-[#F2EFE9] text-xs text-[#4A4842] transition-colors"
+                          style={{ borderColor }}
+                        >
+                          {area}
+                        </Link>
+                      ))}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-3 shrink-0">
+                      <Link
+                        href={withClientParam('/projects', clientId)}
+                        className="px-5 py-3 rounded-full border bg-[#FAF9F5] text-xs font-semibold text-[#141413] hover:bg-[#F2EFE9] transition-colors inline-flex items-center gap-1.5"
+                        style={{ borderColor }}
+                      >
+                        <span>{content.hero.secondaryCtaLabel}</span>
+                        <ArrowUpRight className="w-3.5 h-3.5 text-[#9E3B24]" />
+                      </Link>
+                      <Link
+                        href={withClientParam('/contact', clientId)}
+                        className="px-7 py-3 rounded-full bg-[#141413] hover:bg-[#2B2A28] text-white text-xs sm:text-sm font-semibold transition-all inline-flex items-center gap-2 shadow-sm"
+                      >
+                        <span>{content.hero.primaryCtaLabel}</span>
+                        <ArrowRight className="w-4 h-4" />
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+              </RevealOnScroll>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* 2. ABOUT STUDIO SECTION — Centred Header + Narrative + Asymmetrical Dual Plates */}
-      <section id="about-studio" className="py-20 md:py-24 border-b scroll-mt-20" style={{ borderColor }}>
+      {/* 2. BENTO FEATURE GRID + 4-COLUMN STAT COUNTER STRIP */}
+      <section
+        id="about-studio"
+        className="py-16 md:py-24 border-t border-b scroll-mt-20"
+        style={{ borderColor }}
+      >
         <div className="max-w-[1320px] mx-auto px-6 space-y-14">
           <CenteredSectionHeader
             kicker={`About the Practice · Est. ${config.brand.establishedYear}`}
@@ -257,261 +274,289 @@ export default async function HomePage({
             accentColor={accentColor}
           />
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-            {/* Left Column: Practice Story, Bullet Commitments & Experience Callout */}
-            <RevealOnScroll className="lg:col-span-6 space-y-6">
-              <div className="space-y-4 text-sm sm:text-base text-[#57554F] leading-relaxed">
-                {content.about.narrative.map((para, idx) => (
-                  <p key={idx}>{para}</p>
-                ))}
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-                {content.services.map((srv) => (
-                  <div key={srv.id} className="flex items-center gap-2.5 text-xs font-semibold text-[#141413]">
-                    <CheckCircle2 className="w-4 h-4 shrink-0 text-[#9E3B24]" />
-                    <span>{srv.title}</span>
-                  </div>
-                ))}
-                <div className="flex items-center gap-2.5 text-xs font-semibold text-[#141413]">
-                  <CheckCircle2 className="w-4 h-4 shrink-0 text-[#9E3B24]" />
-                  <span>Principal-Led Planning Advocacy</span>
-                </div>
-              </div>
-
+          {/* 3-Column Bento Grid matching reference layout */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+            {/* Column 1 (Left 5 cols): Large Rounded Architectural Plate + Overlapping Circular Thumbnail Pill */}
+            <RevealOnScroll className="lg:col-span-5">
               <div
-                className="pt-6 border-t flex flex-wrap items-center justify-between gap-6"
+                className="relative h-full min-h-[380px] rounded-[28px] overflow-hidden border bg-[#E8E4DC] shadow-sm group"
                 style={{ borderColor }}
               >
-                <div className="flex items-baseline gap-3">
-                  <span
-                    className="font-serif text-4xl sm:text-5xl font-bold tabular-nums"
-                    style={{ color: '#0F1D3A' }}
-                  >
-                    {new Date().getFullYear() - config.brand.establishedYear}+
-                  </span>
-                  <div className="text-xs text-[#57554F] leading-tight">
-                    <p className="font-semibold text-[#141413]">Years of Practice</p>
-                    <p>Established {config.brand.establishedYear} in London</p>
+                <ArchitecturalPlate
+                  plate="home-about-studio"
+                  title={`${config.brand.name} Studio & Material Library`}
+                  className="w-full h-full transition-transform duration-500 group-hover:scale-[1.03]"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-transparent" />
+
+                <div className="absolute bottom-5 left-5 right-5 flex items-end justify-between gap-4">
+                  <div className="text-white space-y-0.5">
+                    <p className="text-[11px] font-mono uppercase tracking-wider text-white/80">
+                      Est. {config.brand.establishedYear} · London
+                    </p>
+                    <p className="font-serif text-lg font-semibold">
+                      {content.hero.heroImage.caption}
+                    </p>
+                  </div>
+
+                  {/* Overlapping Circular Plate Thumbnails Pill */}
+                  <div className="flex items-center -space-x-2 bg-white/95 backdrop-blur-xs p-1.5 rounded-full shadow-md shrink-0">
+                    {(['home-about-courtyard', 'home-hero-secondary', 'home-services-architecture'] as const).map(
+                      (thumbPlate, i) => (
+                        <div
+                          key={thumbPlate}
+                          className="w-9 h-9 rounded-full overflow-hidden border-2 border-white bg-[#FAF9F5]"
+                          title={`Architectural Plate 0${i + 1}`}
+                        >
+                          <ArchitecturalPlate
+                            plate={thumbPlate}
+                            title={`Studio detail ${i + 1}`}
+                            className="w-full h-full"
+                          />
+                        </div>
+                      )
+                    )}
                   </div>
                 </div>
+              </div>
+            </RevealOnScroll>
 
-                <Link
-                  href={withClientParam('/about', clientId)}
-                  className="inline-flex items-center gap-2.5 px-6 py-3 rounded-full border bg-white text-xs font-semibold text-[#141413] hover:bg-[#F2EFE9] transition-colors"
+            {/* Column 2 (Middle 4 cols): Soft Stone Editorial Card with Centred Copy & Pill Button */}
+            <RevealOnScroll delay={0.07} className="lg:col-span-4 flex flex-col justify-between gap-4">
+              <div
+                className="flex-1 rounded-[28px] bg-[#F4F2EC] border p-8 sm:p-9 flex flex-col items-center justify-center text-center space-y-5"
+                style={{ borderColor }}
+              >
+                <span
+                  className="w-11 h-11 rounded-2xl bg-white border flex items-center justify-center text-[#9E3B24] shadow-2xs"
                   style={{ borderColor }}
                 >
-                  <span>Explore Our Practice</span>
-                  <ArrowRight className="w-4 h-4 text-[#9E3B24]" />
-                </Link>
+                  <Sparkles className="w-5 h-5" />
+                </span>
+                <h3 className="agbalumo-regular font-serif text-2xl sm:text-3xl text-[#141413] leading-snug">
+                  {content.about.philosophy[0]?.title ?? 'Spatial Rigour & Heritage Stewardship'}
+                </h3>
+                <p className="alumni-sans text-base sm:text-lg text-[#4A4842] leading-relaxed">
+                  {content.about.narrative[0]}
+                </p>
+                <p className="alumni-sans text-sm text-[#57554F] leading-relaxed">
+                  {content.about.narrative[1]}
+                </p>
+                <div className="pt-1">
+                  <Link
+                    href={withClientParam('/about', clientId)}
+                    className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-white border text-xs font-semibold text-[#141413] hover:bg-[#141413] hover:text-white transition-colors shadow-2xs"
+                    style={{ borderColor }}
+                  >
+                    <span>Explore Practice</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
               </div>
             </RevealOnScroll>
 
-            {/* Right Column: Asymmetrical Dual Architectural Plates (Reference Image 1 "About Company") */}
-            <RevealOnScroll delay={0.12} className="lg:col-span-6">
-              <div className="grid grid-cols-12 gap-5 items-center">
-                <div className="col-span-5">
-                  <div
-                    className="border rounded-2xl bg-white overflow-hidden shadow-sm aspect-[3/4]"
-                    style={{ borderColor }}
-                  >
-                    <ArchitecturalPlate
-                      plate="home-about-courtyard"
-                      title={secondaryPlateProject?.title ?? config.brand.name}
-                      className="w-full h-full"
-                    />
-                  </div>
+            {/* Column 3 (Right 3 cols): Stacked Image + Guide Fee / Commission Card */}
+            <RevealOnScroll delay={0.12} className="lg:col-span-3 flex flex-col justify-between gap-5">
+              <div
+                className="flex-1 rounded-[28px] bg-[#F4F2EC] border p-4 flex flex-col justify-between space-y-4"
+                style={{ borderColor }}
+              >
+                <div className="aspect-[4/3] w-full rounded-[20px] overflow-hidden border bg-white" style={{ borderColor }}>
+                  <ArchitecturalPlate
+                    plate="home-about-courtyard"
+                    title={secondaryPlateProject?.title ?? config.brand.name}
+                    className="w-full h-full"
+                  />
                 </div>
-                <div className="col-span-7 -mt-6">
-                  <div
-                    className="border rounded-3xl bg-white overflow-hidden shadow-lg aspect-[4/5]"
-                    style={{ borderColor }}
+
+                <div className="px-2 pb-2 text-center space-y-3">
+                  <p className="text-xs font-mono uppercase tracking-wider text-[#9E3B24]">
+                    {new Date().getFullYear() - config.brand.establishedYear}+ Years Practice
+                  </p>
+                  <p className="font-serif text-lg font-semibold text-[#141413]">
+                    Commissions from {content.services[0]?.typicalBudget ?? '£250k – £2.5m+'}
+                  </p>
+                  <Link
+                    href={withClientParam('/projects', clientId)}
+                    className="w-full py-3 px-5 rounded-full bg-[#141413] text-white text-xs font-semibold hover:bg-[#2B2A28] transition-colors inline-flex items-center justify-center gap-2"
                   >
-                    <ArchitecturalPlate
-                      plate="home-about-studio"
-                      title={`${config.brand.name} Studio & Material Library`}
-                      className="w-full h-full"
-                    />
-                  </div>
+                    <span>Inspect Projects</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
                 </div>
               </div>
             </RevealOnScroll>
           </div>
-        </div>
-      </section>
 
-      {/* 3. SERVICES SECTION ("What We Do") — Centred Header + Interactive Numbered Rows with Inline Plates */}
-      <section
-        id="capabilities"
-        className="py-20 md:py-24 bg-[#F4F1EA]/70 border-b scroll-mt-20"
-        style={{ borderColor }}
-      >
-        <div className="max-w-[1320px] mx-auto px-6 space-y-14">
-          <CenteredSectionHeader
-            kicker={`Our Services · ${config.brand.name}`}
-            title="What We Do — Architectural Consulting & Full-Stage Delivery"
-            subtitle="Every commission is led by a Principal Architect with structured feasibility, planning policy advocacy, and itemised cost governance."
-            accentColor={accentColor}
-          />
-
-          <div className="border-t border-b divide-y bg-white rounded-3xl overflow-hidden shadow-xs border" style={{ borderColor }}>
-            {content.services.map((service, idx) => {
-              const plateKey = SERVICE_PLATE_KEYS[idx % SERVICE_PLATE_KEYS.length];
+          {/* 3 Architectural Philosophy Pillars Row */}
+          <BidirectionalStaggerGrid
+            className="grid grid-cols-1 md:grid-cols-3 gap-6"
+            staggerChildren={0.07}
+          >
+            {content.about.philosophy.map((pillar, idx) => {
+              const icons = [Compass, Landmark, Layers];
+              const IconComponent = icons[idx % icons.length];
               return (
-                <RevealOnScroll key={service.id} delay={idx * 0.06}>
+                <BidirectionalStaggerItem key={pillar.title}>
                   <div
-                    className="p-6 sm:p-8 lg:p-10 transition-colors duration-300 hover:bg-[#FAF9F5] grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center group"
+                    className="rounded-3xl border bg-white p-7 flex flex-col justify-between h-full shadow-2xs"
                     style={{ borderColor }}
                   >
-                    {/* Service Number + Title */}
-                    <div className="lg:col-span-4 space-y-1.5">
-                      <span
-                        className="text-xs font-mono font-semibold tracking-wider uppercase"
-                        style={{ color: idx === 0 ? accentColor : '#57554F' }}
-                      >
-                        {service.number}. · {service.typicalTimeline}
-                      </span>
-                      <h3 className="font-serif text-2xl sm:text-3xl font-semibold text-[#0F1D3A] group-hover:text-[#9E3B24] transition-colors">
-                        {service.title}
-                      </h3>
-                      <p className="text-xs font-mono text-[#57554F] tabular-nums">
-                        Guide Capex: {service.typicalBudget}
-                      </p>
-                    </div>
-
-                    {/* Description + Deliverables */}
-                    <div className="lg:col-span-5 space-y-3">
-                      <p className="text-sm text-[#57554F] leading-relaxed">
-                        {service.summary}
-                      </p>
-                      <p className="text-xs text-[#141413] font-mono">
-                        Deliverables: {service.deliverables.slice(0, 4).join(' · ')}
-                      </p>
-                    </div>
-
-                    {/* Inline Architectural Plate Preview + Arrow CTA (Reference Image 1 "What We Do") */}
-                    <div className="lg:col-span-3 flex items-center justify-between lg:justify-end gap-5">
-                      <div
-                        className="w-36 sm:w-44 aspect-[16/10] rounded-xl border overflow-hidden bg-[#FAF9F5] shadow-2xs shrink-0"
-                        style={{ borderColor }}
-                      >
-                        <ArchitecturalPlate
-                          plate={plateKey}
-                          title={service.title}
-                          className="w-full h-full transition-transform duration-500 group-hover:scale-105"
-                        />
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span
+                          className="w-10 h-10 rounded-2xl flex items-center justify-center bg-[#FAF9F5] border text-[#9E3B24]"
+                          style={{ borderColor }}
+                        >
+                          <IconComponent className="w-5 h-5" />
+                        </span>
+                        <span className="font-mono text-xs font-semibold px-2.5 py-1 rounded-full bg-[#F4F2EC] text-[#4A4842]">
+                          0{idx + 1}
+                        </span>
                       </div>
-                      <Link
-                        href={withClientParam(`/services#${service.slug}`, clientId)}
-                        aria-label={`Explore ${service.title}`}
-                        className="w-11 h-11 rounded-full border flex items-center justify-center transition-all duration-300 group-hover:bg-[#9E3B24] group-hover:text-white group-hover:border-[#9E3B24] text-[#0F1D3A] shrink-0"
-                        style={{ borderColor }}
-                      >
-                        <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-0.5" />
-                      </Link>
+                      <h3 className="agbalumo-regular font-serif text-xl text-[#141413]">
+                        {pillar.title}
+                      </h3>
+                      <p className="alumni-sans text-base text-[#4A4842] leading-relaxed">
+                        {pillar.description}
+                      </p>
                     </div>
                   </div>
-                </RevealOnScroll>
+                </BidirectionalStaggerItem>
               );
             })}
-          </div>
+          </BidirectionalStaggerGrid>
+
+          {/* 4-Column Stat Counter Strip with Vertical Dividers (matching reference layout) */}
+          <RevealOnScroll delay={0.1}>
+            <div
+              className="rounded-[28px] border bg-white p-8 sm:p-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x shadow-2xs"
+              style={{ borderColor }}
+            >
+              {content.hero.metrics.map((m) => (
+                <div
+                  key={m.label}
+                  className="py-4 sm:py-0 sm:px-6 first:pt-0 last:pb-0 text-center space-y-1.5"
+                  style={{ borderColor }}
+                >
+                  <p className="agbalumo-regular font-serif text-4xl sm:text-5xl text-[#141413] tracking-tight tabular-nums">
+                    {m.value}
+                  </p>
+                  <p className="font-semibold text-sm text-[#141413]">
+                    {m.label}
+                  </p>
+                  <p className="text-xs text-[#57554F] leading-relaxed">
+                    {m.context}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </RevealOnScroll>
         </div>
       </section>
 
-      {/* 4. FLAGSHIP COMMISSION SPOTLIGHT — Centred Header + Overlapping Architectural Showcase */}
+      {/* 3. SPATIAL CATCHMENT & FLAGSHIP COMMISSION ("Discover Properties / Planning Certainty") */}
       {spotlightProject && (
-        <section id="flagship" className="py-20 md:py-24 border-b scroll-mt-20" style={{ borderColor }}>
-          <div className="max-w-[1320px] mx-auto px-6 space-y-14">
+        <section
+          id="flagship"
+          className="py-16 md:py-24 border-b bg-[#F4F2EC]/60 scroll-mt-20"
+          style={{ borderColor }}
+        >
+          <div className="max-w-[1320px] mx-auto px-6 space-y-12">
             <CenteredSectionHeader
-              kicker="Flagship Commission"
-              title="Landmark Architectural Execution with Verified Planning Outcomes"
-              subtitle="Detailed spatial massing, daylight choreography, and conservation-grade craftsmanship tailored to London properties."
+              kicker="London Catchment & Flagship Commission"
+              title="Discover Architectural Value Across Conservation Boroughs"
+              subtitle="From initial feasibility and conservation area consents to structural basement and loft execution across London."
               accentColor={accentColor}
             />
 
-            <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
-              {/* Large Architectural Elevation Plate */}
-              <RevealOnScroll className="lg:col-span-7" delay={0.06}>
-                <Link
-                  href={withClientParam(`/projects/${spotlightProject.slug}`, clientId)}
-                  className="block border rounded-3xl bg-white overflow-hidden shadow-md group"
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+              {/* Left 6 Columns: Rounded Architectural Map / Elevation Plate with Pin Callout */}
+              <RevealOnScroll className="lg:col-span-6">
+                <div
+                  className="relative rounded-[28px] overflow-hidden border bg-white p-3 shadow-sm"
                   style={{ borderColor }}
                 >
-                  <div className="aspect-[16/11] w-full overflow-hidden">
+                  <Link
+                    href={withClientParam(`/projects/${spotlightProject.slug}`, clientId)}
+                    className="block relative aspect-[16/10] rounded-[22px] overflow-hidden group"
+                  >
                     <ArchitecturalPlate
                       plate={
                         spotlightProject.heroImage.architecturalPlateSvg ??
                         spotlightProject.slug
                       }
                       title={spotlightProject.heroImage.alt}
-                      className="w-full h-full transition-transform duration-500 group-hover:scale-[1.025]"
+                      className="w-full h-full transition-transform duration-500 group-hover:scale-[1.03]"
                     />
-                  </div>
-                </Link>
+                    {/* Location Callout Badge */}
+                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                      <div className="bg-white/95 backdrop-blur-xs border border-black/10 px-4 py-2.5 rounded-2xl shadow-lg flex items-center gap-2.5">
+                        <span
+                          className="w-8 h-8 rounded-full flex items-center justify-center text-white shrink-0"
+                          style={{ backgroundColor: accentColor }}
+                        >
+                          <MapPin className="w-4 h-4" />
+                        </span>
+                        <div className="text-left">
+                          <p className="text-xs font-bold text-[#141413]">
+                            {spotlightProject.title}
+                          </p>
+                          <p className="text-[11px] font-mono text-[#57554F]">
+                            {spotlightProject.location} · {spotlightProject.size}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </Link>
+                </div>
               </RevealOnScroll>
 
-              {/* Right Column: Overlapping Location + Title + Summary + Docked Specification Bar */}
-              <RevealOnScroll className="lg:col-span-5 space-y-6" delay={0.14}>
-                <div className="space-y-3 lg:pl-4">
-                  <p className="text-xs font-mono text-[#9E3B24] uppercase tracking-wider">
-                    {spotlightProject.location} · {spotlightProject.year}
+              {/* Right 6 Columns: Editorial Value Proposition + Catchment Badges + Dark Pill CTA */}
+              <RevealOnScroll delay={0.1} className="lg:col-span-6 space-y-6">
+                <div className="space-y-3">
+                  <p className="text-xs font-mono uppercase tracking-wider text-[#9E3B24]">
+                    {spotlightProject.borough} · {spotlightProject.year} · {spotlightProject.type}
                   </p>
-                  <h3 className="font-serif text-3xl md:text-4xl font-semibold text-[#141413]">
+                  <h3 className="agbalumo-regular font-serif text-3xl sm:text-4xl text-[#141413] leading-tight">
                     {spotlightProject.title}
                   </h3>
-                  <p className="text-sm text-[#57554F] leading-relaxed">
+                  <p className="alumni-sans text-lg text-[#4A4842] leading-relaxed">
                     {spotlightProject.summary}
                   </p>
-                  <p className="text-xs font-semibold text-[#0F1D3A]">
+                  <p className="text-xs font-mono text-[#0F1D3A] bg-white px-4 py-2.5 rounded-2xl border inline-block" style={{ borderColor }}>
                     Verified Impact: {spotlightProject.quantifiedImpact}
                   </p>
                 </div>
 
-                {/* Docked Specification Bar */}
-                <div
-                  className="lg:-ml-24 relative z-10 border rounded-2xl overflow-hidden bg-white shadow-lg flex items-stretch justify-between"
-                  style={{ borderColor }}
-                >
-                  <div
-                    className="flex-1 grid grid-cols-3 divide-x p-4 sm:p-5"
-                    style={{ borderColor }}
-                  >
-                    <div className="pr-3 space-y-0.5">
-                      <p
-                        className="text-xs sm:text-sm font-bold truncate"
-                        style={{ color: accentColor }}
-                      >
-                        {spotlightProject.type}
-                      </p>
-                      <p className="text-[11px] text-[#57554F]">Service</p>
-                    </div>
-                    <div className="px-3 space-y-0.5" style={{ borderColor }}>
-                      <p
-                        className="text-xs sm:text-sm font-bold truncate"
-                        style={{ color: accentColor }}
-                      >
-                        {spotlightProject.borough}
-                      </p>
-                      <p className="text-[11px] text-[#57554F]">Borough</p>
-                    </div>
-                    <div className="pl-3 space-y-0.5" style={{ borderColor }}>
-                      <p
-                        className="text-xs sm:text-sm font-bold font-mono tabular-nums truncate"
-                        style={{ color: accentColor }}
-                      >
-                        {spotlightProject.size}
-                      </p>
-                      <p className="text-[11px] text-[#57554F]">Area</p>
-                    </div>
-                  </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {content.services.map((srv) => (
+                    <span
+                      key={srv.id}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border text-xs font-medium text-[#141413]"
+                      style={{ borderColor }}
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#9E3B24]" />
+                      {srv.title}
+                    </span>
+                  ))}
+                </div>
 
+                <div className="pt-2 flex flex-wrap items-center gap-4">
                   <Link
                     href={withClientParam(`/projects/${spotlightProject.slug}`, clientId)}
-                    aria-label={`View ${spotlightProject.title} dossier`}
-                    className="w-16 sm:w-20 flex items-center justify-center text-white shrink-0 transition-opacity hover:opacity-90"
-                    style={{ backgroundColor: accentColor }}
+                    className="px-7 py-3.5 rounded-full bg-[#141413] text-white text-xs sm:text-sm font-semibold hover:bg-[#2B2A28] transition-all inline-flex items-center gap-2 shadow-sm"
                   >
-                    <ArrowRight className="w-6 h-6" />
+                    <span>Inspect Flagship Case Study</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </Link>
+                  <Link
+                    href={withClientParam('/contact', clientId)}
+                    className="px-6 py-3.5 rounded-full border bg-white text-xs sm:text-sm font-semibold text-[#141413] hover:bg-[#FAF9F5] transition-colors inline-flex items-center gap-2"
+                    style={{ borderColor }}
+                  >
+                    <span>Check Your Postcode</span>
+                    <ArrowUpRight className="w-4 h-4 text-[#9E3B24]" />
                   </Link>
                 </div>
               </RevealOnScroll>
@@ -520,9 +565,13 @@ export default async function HomePage({
         </section>
       )}
 
-      {/* 5. PORTFOLIO SECTION ("Some Projects We Completed") — Centred Header + Staggered Gallery */}
-      <section id="portfolio" className="py-20 md:py-24 border-b scroll-mt-20" style={{ borderColor }}>
-        <div className="max-w-[1320px] mx-auto px-6 space-y-14">
+      {/* 4. PREMIER PORTFOLIO GRID ("Completed Architectural Commissions") — 3-Column Rounded Card Format */}
+      <section
+        id="portfolio"
+        className="py-20 md:py-24 border-b scroll-mt-20"
+        style={{ borderColor }}
+      >
+        <div className="max-w-[1320px] mx-auto px-6 space-y-12">
           <CenteredSectionHeader
             kicker={`Case Studies · ${publishedProjects.length} Built Commissions`}
             title="Completed Architectural Commissions"
@@ -530,80 +579,99 @@ export default async function HomePage({
             accentColor={accentColor}
           />
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
+          <div className="flex items-center justify-center sm:justify-end">
+            <Link
+              href={withClientParam('/projects', clientId)}
+              className="px-6 py-3 rounded-full bg-[#141413] text-white text-xs font-semibold hover:bg-[#2B2A28] transition-colors inline-flex items-center gap-2"
+            >
+              <span>See All Commissions</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
             {publishedProjects.map((project, idx) => (
-              <RevealOnScroll
-                key={project.id}
-                delay={idx * 0.07}
-                className={idx % 2 === 1 ? 'md:mt-10' : ''}
-              >
+              <RevealOnScroll key={project.id} delay={idx * 0.06}>
                 <article
-                  className="border rounded-3xl overflow-hidden bg-white flex flex-col justify-between group shadow-xs transition-all duration-300 hover:shadow-lg"
+                  className="rounded-[28px] border bg-white p-3.5 flex flex-col justify-between h-full shadow-2xs hover:shadow-md transition-all group"
                   style={{ borderColor }}
                 >
-                  <div className="p-6 pb-4 flex items-start justify-between gap-4">
-                    <div className="space-y-1">
-                      <p className="text-[11px] font-mono uppercase tracking-wider text-[#9E3B24]">
-                        {project.type} · {project.budgetBand}
-                      </p>
-                      <h3 className="font-serif text-xl sm:text-2xl font-semibold text-[#141413]">
-                        <Link
-                          href={withClientParam(`/projects/${project.slug}`, clientId)}
-                          className="hover:underline underline-offset-4"
-                        >
+                  <div>
+                    {/* Rounded Image Container with Top-Left Pill Badge */}
+                    <div className="relative aspect-[4/3] rounded-[22px] overflow-hidden border bg-[#FAF9F5]" style={{ borderColor }}>
+                      <Link
+                        href={withClientParam(`/projects/${project.slug}`, clientId)}
+                        className="block w-full h-full"
+                      >
+                        <ArchitecturalPlate
+                          plate={project.heroImage.architecturalPlateSvg ?? project.slug}
+                          title={project.heroImage.alt}
+                          className="w-full h-full transition-transform duration-500 group-hover:scale-[1.04]"
+                        />
+                      </Link>
+                      <span className="absolute top-3.5 left-3.5 px-3.5 py-1.5 rounded-full bg-white/95 backdrop-blur-xs text-[11px] font-semibold text-[#141413] shadow-xs">
+                        {project.type}
+                      </span>
+                    </div>
+
+                    {/* Metadata & Title below image */}
+                    <div className="pt-4 px-2 space-y-2">
+                      <div className="flex items-center gap-3 text-xs font-mono text-[#57554F]">
+                        <span>{project.borough}</span>
+                        <span>·</span>
+                        <span>{project.size}</span>
+                        <span>·</span>
+                        <span>{project.year}</span>
+                      </div>
+
+                      <h3 className="agbalumo-regular font-serif text-xl text-[#141413] group-hover:text-[#9E3B24] transition-colors">
+                        <Link href={withClientParam(`/projects/${project.slug}`, clientId)}>
                           {project.title}
                         </Link>
                       </h3>
+
+                      <p className="text-xs text-[#57554F] line-clamp-2 leading-relaxed">
+                        {project.summary}
+                      </p>
                     </div>
-                    <span className="text-xs font-mono text-[#57554F] whitespace-nowrap shrink-0">
-                      {project.location}
-                    </span>
                   </div>
 
                   <div
-                    className="relative overflow-hidden border-t bg-[#FAF9F5]"
+                    className="mt-4 pt-3 px-2 border-t flex items-center justify-between gap-2 text-xs"
                     style={{ borderColor }}
                   >
-                    <Link
-                      href={withClientParam(`/projects/${project.slug}`, clientId)}
-                      className="block aspect-[16/10]"
-                    >
-                      <ArchitecturalPlate
-                        plate={project.heroImage.architecturalPlateSvg ?? project.slug}
-                        title={project.heroImage.alt}
-                        className="w-full h-full transition-transform duration-500 group-hover:scale-[1.03]"
-                      />
-                    </Link>
+                    <div>
+                      <span className="font-mono font-bold text-[#141413]">
+                        {project.budgetBand}
+                      </span>
+                      <span className="text-[#57554F] ml-2">
+                        {project.location}
+                      </span>
+                    </div>
                     <Link
                       href={withClientParam(`/projects/${project.slug}`, clientId)}
                       aria-label={`Inspect ${project.title}`}
-                      className="absolute bottom-3 right-3 w-12 h-12 rounded-2xl flex items-center justify-center text-white shadow-md transition-transform duration-200 hover:scale-[1.06]"
-                      style={{ backgroundColor: accentColor }}
+                      className="w-8 h-8 rounded-full border flex items-center justify-center text-[#141413] group-hover:bg-[#141413] group-hover:text-white transition-colors shrink-0"
+                      style={{ borderColor }}
                     >
-                      <ArrowRight className="w-5 h-5" />
+                      <ArrowUpRight className="w-4 h-4" />
                     </Link>
                   </div>
                 </article>
               </RevealOnScroll>
             ))}
 
-            {/* Deep Architectural Navy Summary Tile */}
-            <RevealOnScroll
-              delay={0.2}
-              className={publishedProjects.length % 2 === 1 ? 'md:mt-10' : ''}
-            >
-              <div
-                className="border rounded-3xl bg-[#0F1D3A] text-[#FAF9F5] p-8 sm:p-10 flex flex-col justify-between min-h-[340px] shadow-md"
-                style={{ borderColor }}
-              >
+            {/* Complete Archive Summary Tile in the 3-Column Grid */}
+            <RevealOnScroll delay={0.18}>
+              <div className="rounded-[28px] bg-[#0F1D3A] text-[#FAF9F5] p-8 flex flex-col justify-between h-full min-h-[360px] shadow-md">
                 <div className="space-y-4">
-                  <p className="text-xs font-mono uppercase tracking-widest text-[#E88D72]">
+                  <span className="inline-block px-3.5 py-1 rounded-full bg-white/10 text-xs font-mono uppercase tracking-wider text-[#E88D72]">
                     {config.brand.registrationBadge}
-                  </p>
-                  <h3 className="font-serif text-2xl sm:text-3xl font-semibold text-white">
+                  </span>
+                  <h3 className="agbalumo-regular font-serif text-2xl sm:text-3xl text-white">
                     Explore Complete Portfolio Archive
                   </h3>
-                  <p className="text-xs sm:text-sm text-[#CBD5E1] leading-relaxed max-w-md">
+                  <p className="alumni-sans text-base sm:text-lg text-[#CBD5E1] leading-relaxed">
                     Architecture Design, Heritage Conservation, Structural Envelope Coordination, Interior Joinery, and Full Contract Administration across {config.contact.serviceAreas.slice(0, 4).join(', ')}.
                   </p>
                 </div>
@@ -611,10 +679,10 @@ export default async function HomePage({
                 <div className="pt-6 border-t border-white/15 flex items-center justify-between gap-4">
                   <Link
                     href={withClientParam('/projects', clientId)}
-                    className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-white hover:text-[#E88D72] transition-colors"
+                    className="px-5 py-2.5 rounded-full bg-white text-[#141413] text-xs font-semibold hover:bg-[#F4F2EC] transition-colors inline-flex items-center gap-2"
                   >
                     <span>Inspect All Built Works</span>
-                    <ArrowRight className="w-4 h-4" />
+                    <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                   <span className="text-xs font-mono text-[#CBD5E1] tabular-nums">
                     {publishedProjects.length} Case Studies
@@ -626,154 +694,300 @@ export default async function HomePage({
         </div>
       </section>
 
-      {/* 6. HOW WE WORK — 4-Stage Architectural Workflow Progression (Reference Image 1 "How We Work") */}
+      {/* 5. ARCHITECTURAL SERVICES & RIBA WORKFLOW ("What We Do" & "How We Work") */}
       <section
-        id="process"
-        className="py-20 md:py-24 bg-[#F4F1EA]/60 border-b scroll-mt-20"
+        id="capabilities"
+        className="py-20 md:py-24 bg-[#F4F2EC]/65 border-b scroll-mt-20"
         style={{ borderColor }}
       >
-        <div className="max-w-[1320px] mx-auto px-6 space-y-14">
+        <div className="max-w-[1320px] mx-auto px-6 space-y-16">
           <CenteredSectionHeader
-            kicker="Work Flow & Methodology"
-            title="How We Work — From Initial Feasibility to Handover"
-            subtitle="Architectural projects succeed when design ambition, statutory planning strategy, and cost governance move in lockstep."
+            kicker={`Our Services · ${config.brand.name}`}
+            title="What We Do — Architectural Consulting & Full-Stage Delivery"
+            subtitle="Every commission is led by a Principal Architect with structured feasibility, planning policy advocacy, and itemised cost governance."
             accentColor={accentColor}
           />
 
-          <RevealOnScroll delay={0.05}>
-            <div
-              className="border rounded-3xl bg-white overflow-hidden shadow-xs grid grid-cols-1 lg:grid-cols-12 items-center"
-              style={{ borderColor }}
-            >
-              <div className="lg:col-span-7 aspect-[16/9] w-full overflow-hidden">
-                <ArchitecturalPlate
-                  plate="home-process-planning"
-                  title="Architectural 1:50 elevation drawings and natural material sample board"
-                  className="w-full h-full"
-                />
-              </div>
-              <div className="lg:col-span-5 p-8 sm:p-10 space-y-4">
-                <p className="text-xs font-mono uppercase tracking-wider text-[#9E3B24]">
-                  RIBA Stages 0–7 Governance
-                </p>
-                <h3 className="font-serif text-2xl sm:text-3xl font-semibold text-[#141413]">
-                  Measured Drawings, Material Honesty &amp; Itemised Cost Control
-                </h3>
-                <p className="text-xs sm:text-sm text-[#57554F] leading-relaxed">
-                  Every commission is underpinned by 3D point-cloud surveys, physical stone and timber sample boards, and independent quantity surveyor checks before planning submission and contractor tender.
-                </p>
-              </div>
-            </div>
-          </RevealOnScroll>
-
-          <BidirectionalStaggerGrid
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"
-            staggerChildren={0.08}
-          >
-            {content.process.map((stage, idx) => {
-              const isHighlighted = idx === 2;
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {content.services.map((service, idx) => {
+              const plateKey = SERVICE_PLATE_KEYS[idx % SERVICE_PLATE_KEYS.length];
               return (
-                <BidirectionalStaggerItem key={stage.stageNumber}>
+                <RevealOnScroll key={service.id} delay={idx * 0.06}>
                   <div
-                    className={`h-full rounded-2xl bg-white p-7 flex flex-col justify-between border transition-all duration-300 hover:-translate-y-1 hover:shadow-md ${
-                      isHighlighted ? 'border-b-4 border-r-2 shadow-sm' : ''
-                    }`}
-                    style={{
-                      borderColor: isHighlighted ? accentColor : borderColor,
-                    }}
+                    className="rounded-[28px] border bg-white p-6 sm:p-7 flex flex-col justify-between gap-5 h-full shadow-2xs group"
+                    style={{ borderColor }}
                   >
-                    <div className="space-y-4">
-                      <div className="flex items-center justify-between">
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="space-y-1.5">
                         <span
-                          className="w-11 h-11 rounded-xl flex items-center justify-center font-mono text-xs font-bold text-white"
-                          style={{
-                            backgroundColor: isHighlighted ? accentColor : '#0F1D3A',
-                          }}
+                          className="inline-block px-3 py-1 rounded-full bg-[#F4F2EC] text-xs font-mono font-semibold"
+                          style={{ color: idx === 0 ? accentColor : '#4A4842' }}
                         >
-                          {stage.stageNumber}
+                          {service.number}. · {service.typicalTimeline}
                         </span>
-                        <span className="text-[11px] font-mono text-[#57554F] tabular-nums">
-                          {stage.duration}
-                        </span>
-                      </div>
-
-                      <div className="space-y-1">
-                        <p className="text-[11px] font-mono uppercase tracking-wider text-[#9E3B24]">
-                          {stage.subtitle}
-                        </p>
-                        <h3 className="font-serif text-xl font-semibold text-[#141413]">
-                          {stage.title}
+                        <h3 className="agbalumo-regular font-serif text-2xl text-[#141413] group-hover:text-[#9E3B24] transition-colors">
+                          {service.title}
                         </h3>
+                        <p className="text-xs font-mono text-[#57554F]">
+                          Guide Capex: {service.typicalBudget}
+                        </p>
                       </div>
 
-                      <p className="text-xs text-[#57554F] leading-relaxed">
-                        {stage.description}
-                      </p>
+                      <div
+                        className="w-28 sm:w-36 aspect-[16/10] rounded-2xl overflow-hidden border bg-[#FAF9F5] shrink-0"
+                        style={{ borderColor }}
+                      >
+                        <ArchitecturalPlate
+                          plate={plateKey}
+                          title={service.title}
+                          className="w-full h-full transition-transform duration-500 group-hover:scale-105"
+                        />
+                      </div>
                     </div>
+
+                    <p className="alumni-sans text-base sm:text-lg text-[#4A4842] leading-relaxed">
+                      {service.summary}
+                    </p>
 
                     <div
-                      className="mt-6 pt-4 border-t text-[11px] text-[#141413]"
+                      className="pt-4 border-t flex items-center justify-between gap-4"
                       style={{ borderColor }}
                     >
-                      <span className="font-semibold text-[#0F1D3A]">Outcome: </span>
-                      {stage.clientOutcome}
+                      <p className="text-xs font-mono text-[#57554F] truncate">
+                        {service.deliverables.slice(0, 3).join(' · ')}
+                      </p>
+                      <Link
+                        href={withClientParam(`/services#${service.slug}`, clientId)}
+                        aria-label={`Explore ${service.title}`}
+                        className="px-4 py-2 rounded-full bg-[#FAF9F5] border text-xs font-semibold text-[#141413] group-hover:bg-[#141413] group-hover:text-white transition-colors inline-flex items-center gap-1.5 shrink-0"
+                        style={{ borderColor }}
+                      >
+                        <span>Details</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </Link>
                     </div>
                   </div>
-                </BidirectionalStaggerItem>
+                </RevealOnScroll>
               );
             })}
-          </BidirectionalStaggerGrid>
+          </div>
+
+          {/* RIBA 4-Stage Workflow Progression */}
+          <div id="process" className="pt-8 space-y-10 scroll-mt-20">
+            <CenteredSectionHeader
+              kicker="Work Flow & Methodology"
+              title="How We Work — From Initial Feasibility to Handover"
+              subtitle="Architectural projects succeed when design ambition, statutory planning strategy, and cost governance move in lockstep."
+              accentColor={accentColor}
+            />
+
+            <BidirectionalStaggerGrid
+              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"
+              staggerChildren={0.07}
+            >
+              {content.process.map((stage, idx) => {
+                const isHighlighted = idx === 2;
+                return (
+                  <BidirectionalStaggerItem key={stage.stageNumber}>
+                    <div
+                      className={`rounded-[26px] border bg-white h-full p-6 flex flex-col justify-between shadow-2xs ${
+                        isHighlighted ? 'ring-2 ring-[#9E3B24]/35' : ''
+                      }`}
+                      style={{ borderColor }}
+                    >
+                      <div className="space-y-3.5">
+                        <div className="flex items-center justify-between">
+                          <span
+                            className="px-3.5 py-1.5 rounded-full font-mono text-xs font-bold text-white"
+                            style={{
+                              backgroundColor: isHighlighted ? accentColor : '#0F1D3A',
+                            }}
+                          >
+                            {stage.stageNumber}
+                          </span>
+                          <span className="px-2.5 py-1 rounded-full bg-[#F4F2EC] text-[11px] font-mono text-[#4A4842] tabular-nums">
+                            {stage.duration}
+                          </span>
+                        </div>
+                        <div className="space-y-1">
+                          <p className="text-[11px] font-mono uppercase tracking-wider text-[#9E3B24]">
+                            {stage.subtitle}
+                          </p>
+                          <h3 className="agbalumo-regular font-serif text-xl text-[#141413]">
+                            {stage.title}
+                          </h3>
+                        </div>
+                        <p className="alumni-sans text-base text-[#4A4842] leading-relaxed">
+                          {stage.description}
+                        </p>
+                      </div>
+                      <div
+                        className="mt-5 pt-3.5 border-t alumni-sans text-sm text-[#141413]"
+                        style={{ borderColor }}
+                      >
+                        <span className="font-bold text-[#0F1D3A]">Outcome: </span>
+                        {stage.clientOutcome}
+                      </div>
+                    </div>
+                  </BidirectionalStaggerItem>
+                );
+              })}
+            </BidirectionalStaggerGrid>
+          </div>
+        </div>
+      </section>
+
+      {/* 6. FREQUENTLY ASKED QUESTIONS — Accordion with Inline Plate Preview (matching reference layout) */}
+      <section
+        id="faq"
+        className="py-20 md:py-24 border-b scroll-mt-20"
+        style={{ borderColor }}
+      >
+        <div className="max-w-[1120px] mx-auto px-6 space-y-12">
+          <CenteredSectionHeader
+            kicker="Frequently Asked Questions"
+            title="Fees, Planning Policy & Project Timelines Explained Plainly"
+            subtitle="Our chartered architects guide you through planning permissions, party wall awards, and transparent RIBA stage fees."
+            accentColor={accentColor}
+          />
+
+          <RevealOnScroll delay={0.06}>
+            <FaqAccordion
+              config={config}
+              faqs={content.faqs.slice(0, 4)}
+              showCategoryFilter={false}
+            />
+          </RevealOnScroll>
 
           <RevealOnScroll className="text-center">
             <Link
-              href={withClientParam('/process', clientId)}
-              className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-[#0F1D3A] hover:text-[#9E3B24] transition-colors"
+              href={withClientParam('/faq', clientId)}
+              className="agbalumo-regular inline-flex items-center gap-2 text-sm text-[#0F1D3A] underline underline-offset-8 hover:text-[#9E3B24] transition-colors"
             >
-              <span>Inspect Detailed Stage-by-Stage Methodology</span>
+              <span>View Complete Frequently Asked Questions Archive</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
           </RevealOnScroll>
         </div>
       </section>
 
-      {/* 7. TESTIMONIALS, 2x2 NAVY/TERRACOTTA METRICS & ACCREDITATIONS (Reference Image 1 "Some Awesome Feedback") */}
-      <section id="credentials" className="py-20 md:py-24 border-b scroll-mt-20" style={{ borderColor }}>
-        <div className="max-w-[1320px] mx-auto px-6 space-y-16">
+      {/* 7. WHAT OUR CLIENTS SAY ABOUT US — Split Portrait & Quote Card + Accreditations */}
+      <section
+        id="credentials"
+        className="py-20 md:py-24 border-b scroll-mt-20"
+        style={{ borderColor }}
+      >
+        <div className="max-w-[1320px] mx-auto px-6 space-y-14">
           <CenteredSectionHeader
             kicker="Client Endorsements & Chartered Recognition"
-            title="Verified Client Feedback & Practice Track Record"
+            title="What Our Clients Say About Us"
             subtitle="Every commission is measured by planning certainty, strict tender governance, and enduring spatial quality."
             accentColor={accentColor}
           />
 
-          {/* Split Row: Left Testimonials Stack + Right 2x2 Navy/Terracotta Stat Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch">
-            {/* Left 7 Columns: Client Testimonials */}
-            <div className="lg:col-span-7 grid grid-cols-1 gap-6">
-              {content.testimonials.map((t, idx) => (
-                <RevealOnScroll key={t.id} delay={idx * 0.07}>
-                  <blockquote
-                    className="border rounded-2xl bg-white p-6 sm:p-8 flex flex-col justify-between space-y-4 shadow-2xs hover:shadow-md transition-shadow"
+          {/* Featured Split Client Endorsement Card matching reference layout */}
+          {primaryTestimonial && (
+            <RevealOnScroll delay={0.05}>
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-stretch">
+                {/* Left 5 Columns: Rounded Architectural Portrait / Commission Card */}
+                <div
+                  className="lg:col-span-5 rounded-[28px] overflow-hidden border bg-[#0F1D3A] relative min-h-[340px] flex flex-col justify-between p-6 text-white"
+                  style={{ borderColor }}
+                >
+                  <div className="absolute inset-0 opacity-65">
+                    <ArchitecturalPlate
+                      plate="home-hero-secondary"
+                      title={primaryTestimonial.projectTitle}
+                      className="w-full h-full"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#0F1D3A] via-[#0F1D3A]/35 to-transparent" />
+                  </div>
+
+                  <div className="relative z-10 flex items-center justify-between">
+                    <span className="px-3.5 py-1 rounded-full bg-white/90 text-[#141413] text-xs font-mono font-semibold">
+                      Verified Client Review
+                    </span>
+                    <span
+                      className="px-3 py-1 rounded-full text-xs font-mono text-white"
+                      style={{ backgroundColor: accentColor }}
+                    >
+                      {primaryTestimonial.outcomeMetric}
+                    </span>
+                  </div>
+
+                  <div className="relative z-10 space-y-1 pt-24">
+                    <p className="font-serif text-2xl font-semibold text-white">
+                      {primaryTestimonial.clientName}
+                    </p>
+                    <p className="text-xs font-mono text-white/80">
+                      {primaryTestimonial.clientRole} · {primaryTestimonial.projectTitle}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Right 7 Columns: Soft Stone Rounded Quote Card */}
+                <div
+                  className="lg:col-span-7 rounded-[28px] bg-[#F4F2EC] border p-8 sm:p-12 flex flex-col justify-between space-y-6"
+                  style={{ borderColor }}
+                >
+                  <div className="space-y-5">
+                    <span
+                      className="w-12 h-12 rounded-2xl flex items-center justify-center text-white shadow-xs"
+                      style={{ backgroundColor: accentColor }}
+                    >
+                      <Quote className="w-5 h-5" />
+                    </span>
+                    <blockquote className="font-serif text-xl sm:text-2xl lg:text-3xl text-[#141413] leading-relaxed">
+                      “{primaryTestimonial.quote}”
+                    </blockquote>
+                  </div>
+
+                  <div
+                    className="pt-6 border-t flex flex-wrap items-center justify-between gap-4"
                     style={{ borderColor }}
                   >
-                    <div className="flex items-start gap-4">
-                      <span
-                        className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 text-white"
-                        style={{ backgroundColor: idx % 2 === 0 ? '#0F1D3A' : accentColor }}
-                      >
-                        <Quote className="w-4 h-4" />
-                      </span>
-                      <p className="text-sm sm:text-base text-[#141413] leading-relaxed italic">
-                        “{t.quote}”
+                    <div>
+                      <p className="agbalumo-regular font-serif text-lg text-[#141413]">
+                        {primaryTestimonial.clientName}
+                      </p>
+                      <p className="text-xs font-mono text-[#57554F]">
+                        {primaryTestimonial.clientRole} · {primaryTestimonial.projectTitle}
                       </p>
                     </div>
+
+                    <div className="flex items-center gap-2">
+                      <Award className="w-4 h-4 text-[#9E3B24]" />
+                      <span className="text-xs font-mono font-semibold text-[#141413]">
+                        {primaryTestimonial.outcomeMetric}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </RevealOnScroll>
+          )}
+
+          {/* Secondary Testimonials Row */}
+          {secondaryTestimonials.length > 0 && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {secondaryTestimonials.map((t, idx) => (
+                <RevealOnScroll key={t.id} delay={idx * 0.06}>
+                  <blockquote
+                    className="rounded-[24px] border bg-white p-7 flex flex-col justify-between h-full space-y-4 shadow-2xs"
+                    style={{ borderColor }}
+                  >
+                    <p className="alumni-sans text-lg text-[#141413] leading-relaxed italic">
+                      “{t.quote}”
+                    </p>
                     <footer
                       className="pt-4 border-t flex flex-wrap items-center justify-between gap-2"
                       style={{ borderColor }}
                     >
                       <div>
-                        <p className="text-sm font-semibold text-[#141413]">{t.clientName}</p>
-                        <p className="text-xs text-[#57554F]">
+                        <p className="agbalumo-regular font-serif text-base text-[#141413]">
+                          {t.clientName}
+                        </p>
+                        <p className="text-xs font-mono text-[#57554F]">
                           {t.clientRole} · {t.projectTitle}
                         </p>
                       </div>
@@ -788,63 +1002,26 @@ export default async function HomePage({
                 </RevealOnScroll>
               ))}
             </div>
-
-            {/* Right 5 Columns: 2x2 Deep Navy & Terracotta Metrics Matrix (Reference Image 1) */}
-            <RevealOnScroll delay={0.12} className="lg:col-span-5 flex flex-col">
-              <div className="grid grid-cols-2 gap-4 flex-1">
-                {content.hero.metrics.map((m, idx) => {
-                  const isTerracotta = idx === 1 || idx === 2;
-                  return (
-                    <div
-                      key={m.label}
-                      className="rounded-2xl p-6 sm:p-7 flex flex-col justify-between text-center shadow-md transition-transform duration-300 hover:scale-[1.02]"
-                      style={{
-                        backgroundColor: isTerracotta ? accentColor : '#0F1D3A',
-                        color: '#FAF9F5',
-                      }}
-                    >
-                      <div className="mx-auto w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center mb-3">
-                        <Award className="w-5 h-5 text-white" />
-                      </div>
-                      <div className="space-y-1.5">
-                        <p className="font-serif text-3xl sm:text-4xl font-bold tracking-tight tabular-nums text-white">
-                          {m.value}
-                        </p>
-                        <p className="text-xs font-semibold uppercase tracking-wider text-white/95">
-                          {m.label}
-                        </p>
-                        <p className="text-[11px] text-white/75 leading-relaxed">
-                          {m.context}
-                        </p>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </RevealOnScroll>
-          </div>
+          )}
 
           {/* Statutory Accreditations & Practice Charters Bar */}
-          <RevealOnScroll delay={0.15}>
-            <div
-              className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-6 border-t"
-              style={{ borderColor }}
-            >
+          <RevealOnScroll delay={0.1}>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
               {content.about.accreditations.map((acc) => (
                 <div
                   key={acc.code}
-                  className="border rounded-2xl bg-white p-6 flex flex-col justify-between space-y-3 shadow-2xs"
+                  className="rounded-2xl border bg-[#FAF9F5] p-5 space-y-2"
                   style={{ borderColor }}
                 >
-                  <div className="space-y-1">
-                    <p className="text-xs font-mono text-[#9E3B24]">
-                      EST. {config.brand.establishedYear} · {acc.code}
-                    </p>
-                    <h3 className="font-serif text-lg font-semibold text-[#141413]">
-                      {acc.name}
-                    </h3>
-                    <p className="text-xs text-[#57554F] leading-relaxed">{acc.detail}</p>
-                  </div>
+                  <p className="text-xs font-mono text-[#9E3B24]">
+                    EST. {config.brand.establishedYear} · {acc.code}
+                  </p>
+                  <h3 className="agbalumo-regular font-serif text-lg text-[#141413]">
+                    {acc.name}
+                  </h3>
+                  <p className="alumni-sans text-base text-[#4A4842] leading-relaxed">
+                    {acc.detail}
+                  </p>
                 </div>
               ))}
             </div>
@@ -852,10 +1029,10 @@ export default async function HomePage({
         </div>
       </section>
 
-      {/* 8. PRINCIPAL ARCHITECTS TEAM SECTION (Reference Image 1 "Meet Amazing Team") */}
+      {/* 8. PRINCIPAL ARCHITECTS LEADERSHIP SECTION */}
       <section
         id="leadership"
-        className="py-20 md:py-24 bg-[#F4F1EA]/50 border-b scroll-mt-20"
+        className="py-20 md:py-24 bg-[#F4F2EC]/50 border-b scroll-mt-20"
         style={{ borderColor }}
       >
         <div className="max-w-[1320px] mx-auto px-6 space-y-14">
@@ -867,8 +1044,8 @@ export default async function HomePage({
           />
 
           <BidirectionalStaggerGrid
-            className="grid grid-cols-1 md:grid-cols-3 gap-8"
-            staggerChildren={0.09}
+            className="grid grid-cols-1 md:grid-cols-3 gap-7"
+            staggerChildren={0.08}
           >
             {content.about.principals.map((person, idx) => {
               const plateKey = TEAM_BLUEPRINT_KEYS[idx % TEAM_BLUEPRINT_KEYS.length];
@@ -880,12 +1057,11 @@ export default async function HomePage({
               return (
                 <BidirectionalStaggerItem key={person.name}>
                   <article
-                    className="h-full border rounded-3xl bg-white overflow-hidden flex flex-col justify-between shadow-xs hover:shadow-md transition-all duration-300 group"
+                    className="rounded-[28px] border bg-white h-full overflow-hidden p-3.5 flex flex-col justify-between shadow-2xs group"
                     style={{ borderColor }}
                   >
-                    {/* Top Architectural Studio Backdrop + Monogram Portrait Badge */}
                     <div>
-                      <div className="relative h-48 overflow-hidden bg-[#0F1D3A]">
+                      <div className="relative h-48 rounded-[20px] overflow-hidden bg-[#0F1D3A]">
                         <ArchitecturalPlate
                           plate={plateKey}
                           variant="blueprint-only"
@@ -893,9 +1069,9 @@ export default async function HomePage({
                           className="w-full h-full opacity-75 transition-transform duration-500 group-hover:scale-105"
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-[#0F1D3A]/90 via-[#0F1D3A]/30 to-transparent" />
-                        <div className="absolute bottom-4 left-6 right-6 flex items-end justify-between gap-3">
+                        <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between gap-3">
                           <div
-                            className="w-14 h-14 rounded-2xl flex items-center justify-center font-serif text-xl font-bold text-white shadow-md border border-white/25"
+                            className="w-12 h-12 rounded-2xl flex items-center justify-center agbalumo-regular font-serif text-lg text-white shadow-md border border-white/25"
                             style={{ backgroundColor: accentColor }}
                           >
                             {initials}
@@ -906,24 +1082,26 @@ export default async function HomePage({
                         </div>
                       </div>
 
-                      <div className="p-6 sm:p-7 space-y-3">
+                      <div className="p-5 space-y-2.5">
                         <div>
-                          <h3 className="font-serif text-2xl font-semibold text-[#141413]">
+                          <h3 className="agbalumo-regular font-serif text-2xl text-[#141413]">
                             {person.name}
                           </h3>
-                          <p className="text-xs font-medium text-[#9E3B24]">{person.role}</p>
+                          <p className="alumni-sans text-base font-bold text-[#9E3B24]">
+                            {person.role}
+                          </p>
                         </div>
-                        <p className="text-xs sm:text-sm text-[#57554F] leading-relaxed">
+                        <p className="alumni-sans text-base sm:text-lg text-[#4A4842] leading-relaxed">
                           {person.bio}
                         </p>
                       </div>
                     </div>
 
                     <div
-                      className="px-6 sm:px-7 py-4 border-t bg-[#FAF9F5] text-xs text-[#141413]"
+                      className="mx-2 mb-2 px-4 py-3 rounded-2xl border bg-[#FAF9F5] alumni-sans text-sm text-[#141413]"
                       style={{ borderColor }}
                     >
-                      <span className="font-semibold text-[#0F1D3A]">Notable Work: </span>
+                      <span className="font-bold text-[#0F1D3A]">Notable Work: </span>
                       {person.notableWork}
                     </div>
                   </article>
@@ -934,139 +1112,95 @@ export default async function HomePage({
         </div>
       </section>
 
-      {/* 9. FREQUENTLY ASKED QUESTIONS — Centred Header + Accordion */}
-      <section id="faq" className="py-20 md:py-24 border-b scroll-mt-20" style={{ borderColor }}>
-        <div className="max-w-[1040px] mx-auto px-6 space-y-12">
-          <CenteredSectionHeader
-            kicker="Common Questions"
-            title="Fees, Planning Policy & Project Timelines Explained Plainly"
-            subtitle="Every project begins with clarity on budget, statutory permissions, and how our stage fees are structured."
-            accentColor={accentColor}
-          />
-
-          <RevealOnScroll delay={0.08}>
-            <div
-              className="rounded-3xl border bg-white p-6 sm:p-10 shadow-xs"
-              style={{ borderColor }}
-            >
-              <FaqAccordion
-                config={config}
-                faqs={content.faqs.slice(0, 4)}
-                showCategoryFilter={false}
+      {/* 9. FULL-WIDTH ROUNDED DARK ARCHITECTURAL CTA BANNER (matching bottom of reference layout) */}
+      <section id="feasibility" className="py-16 md:py-20 px-4 sm:px-6 scroll-mt-20">
+        <div className="max-w-[1320px] mx-auto space-y-10">
+          <div
+            className="relative rounded-[32px] overflow-hidden border bg-[#0F1D3A] text-white px-6 sm:px-12 py-16 md:py-24 text-center shadow-xl"
+            style={{ borderColor }}
+          >
+            <div className="absolute inset-0 opacity-45">
+              <ArchitecturalPlate
+                plate="home-process-planning"
+                title={config.enquiryForm.headline}
+                className="w-full h-full"
               />
+              <div className="absolute inset-0 bg-gradient-to-b from-[#0F1D3A]/85 via-[#0F1D3A]/75 to-[#0F1D3A]/90" />
             </div>
-          </RevealOnScroll>
 
-          <RevealOnScroll className="text-center">
-            <Link
-              href={withClientParam('/faq', clientId)}
-              className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-[#0F1D3A] underline underline-offset-8 hover:text-[#9E3B24] transition-colors"
-            >
-              <span>View Complete Frequently Asked Questions Archive</span>
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-          </RevealOnScroll>
-        </div>
-      </section>
-
-      {/* 10. ARCHITECTURAL CONSULTATION CALLOUT ("Have A Project In Mind? Let's Talk") */}
-      <section
-        id="feasibility"
-        className="scroll-mt-20 relative overflow-hidden"
-        style={{
-          backgroundColor: '#0F1D3A',
-          color: '#FAF9F5',
-        }}
-      >
-        <div className="max-w-[1320px] mx-auto px-6 py-20 md:py-24 space-y-14">
-          <CenteredSectionHeader
-            kicker="Have A Project In Mind? Let's Talk"
-            title={config.enquiryForm.headline}
-            subtitle={config.enquiryForm.subheading}
-            light={true}
-            accentColor="#E88D72"
-          />
-
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch">
-            {/* Left Column: Direct Studio Office & Client Channels */}
-            <RevealOnScroll className="lg:col-span-7 rounded-3xl border border-white/15 bg-white/5 p-8 sm:p-10 flex flex-col justify-between space-y-8">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 text-xs">
-                <div className="space-y-4">
-                  <div className="space-y-1">
-                    <p className="text-xs font-mono uppercase tracking-wider text-[#E88D72]">
-                      For Private Clients
-                    </p>
-                    <p className="font-mono text-sm text-white">{config.contact.email}</p>
-                    <p className="font-mono text-sm text-[#CBD5E1] tabular-nums">
-                      {config.contact.phone}
-                    </p>
-                  </div>
-                  <div className="space-y-1 pt-2">
-                    <p className="text-xs font-mono uppercase tracking-wider text-[#E88D72]">
-                      For Tenders &amp; Partners
-                    </p>
-                    <p className="font-mono text-sm text-white">
-                      tenders@{config.clientId === 'demo-loft' ? 'kensingtonloft.co.uk' : 'alderandvance.co.uk'}
-                    </p>
-                    <p className="font-mono text-xs text-[#CBD5E1]">
-                      Response SLA: Within {config.contact.expectedReplyMinutes} mins
-                    </p>
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <p className="text-xs font-mono uppercase tracking-wider text-[#E88D72]">
-                    London Studio Office
-                  </p>
-                  <p className="text-sm font-medium text-white">{config.contact.address.street}</p>
-                  <p className="text-sm text-[#CBD5E1]">
-                    {config.contact.address.locality}, {config.contact.address.postcode}
-                  </p>
-                  <p className="font-mono text-xs text-[#CBD5E1] pt-1">
-                    {config.contact.openingHours}
-                  </p>
-                  <p className="text-xs text-[#CBD5E1] pt-1">
-                    Catchment: {config.contact.servicePostcodes.slice(0, 6).join(', ')}
-                  </p>
-                </div>
-              </div>
-
-              <div className="pt-6 border-t border-white/15 flex flex-wrap items-center justify-between gap-4 text-xs text-[#CBD5E1]">
-                <span>{config.brand.registrationBadge}</span>
-                <span>Complimentary Initial Postcode &amp; Planning Constraint Check</span>
+            <RevealOnScroll className="relative z-10 max-w-3xl mx-auto space-y-6">
+              <span className="inline-block px-4 py-1.5 rounded-full bg-white/15 border border-white/20 text-xs font-mono uppercase tracking-widest text-white">
+                Have A Project In Mind? Let&apos;s Talk
+              </span>
+              <h2 className="agbalumo-regular font-serif text-3xl sm:text-5xl text-white leading-tight text-center">
+                {config.enquiryForm.headline}
+              </h2>
+              <p className="alumni-sans text-lg sm:text-xl text-white/85 leading-relaxed max-w-2xl mx-auto text-center">
+                {config.enquiryForm.subheading}
+              </p>
+              <div className="pt-2 flex flex-wrap items-center justify-center gap-4">
+                <Link
+                  href={withClientParam('/contact', clientId)}
+                  className="px-8 py-4 rounded-full bg-white text-[#141413] text-xs sm:text-sm font-semibold hover:bg-[#F4F2EC] transition-all inline-flex items-center gap-2 shadow-lg"
+                >
+                  <span>{config.primaryCta.label}</span>
+                  <ArrowRight className="w-4 h-4 text-[#9E3B24]" />
+                </Link>
+                <Link
+                  href={withClientParam('/projects', clientId)}
+                  className="px-7 py-4 rounded-full border border-white/30 bg-white/10 text-white text-xs sm:text-sm font-semibold hover:bg-white/20 transition-all inline-flex items-center gap-2"
+                >
+                  <span>Inspect Portfolio</span>
+                  <ArrowUpRight className="w-4 h-4" />
+                </Link>
               </div>
             </RevealOnScroll>
+          </div>
 
-            {/* Right Column: Interactive Consultation Card */}
-            <RevealOnScroll className="lg:col-span-5 flex flex-col" delay={0.1}>
-              <div className="relative flex-1 rounded-3xl bg-[#FAF9F5] text-[#141413] p-8 sm:p-10 flex flex-col justify-between overflow-hidden shadow-xl">
-                <div className="space-y-3">
-                  <p className="text-xs font-mono uppercase tracking-wider text-[#9E3B24]">
-                    {config.contact.address.locality} · {config.contact.address.postcode}
-                  </p>
-                  <h3 className="font-serif text-2xl sm:text-3xl font-semibold text-[#0F1D3A]">
-                    Book a Studio Consultation or Site Feasibility Review
-                  </h3>
-                  <p className="text-xs sm:text-sm text-[#57554F] leading-relaxed">
-                    Complete our 4-step architectural brief for an instant feasibility score and direct principal response within {config.contact.expectedReplyMinutes} minutes.
-                  </p>
-                </div>
+          {/* Direct Studio Office & Catchment Strip */}
+          <div
+            className="rounded-[24px] border bg-white p-6 sm:p-8 grid grid-cols-1 md:grid-cols-3 gap-6 text-xs"
+            style={{ borderColor }}
+          >
+            <div className="space-y-1">
+              <p className="font-mono uppercase tracking-wider text-[#9E3B24]">
+                Private Commissions &amp; Feasibility
+              </p>
+              <p className="font-serif text-lg font-semibold text-[#141413]">
+                {config.contact.email}
+              </p>
+              <p className="font-mono text-[#57554F] tabular-nums">
+                {config.contact.phone} · SLA: {config.contact.expectedReplyMinutes} mins
+              </p>
+            </div>
 
-                <div className="pt-8 flex items-center justify-between gap-4">
-                  <Link
-                    href={withClientParam('/contact', clientId)}
-                    className="px-6 py-3.5 rounded-full text-white text-xs sm:text-sm font-semibold hover:opacity-95 transition-opacity inline-flex items-center gap-2 shadow-sm"
-                    style={{ backgroundColor: accentColor }}
-                  >
-                    <span>{config.primaryCta.label}</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </Link>
-                </div>
-              </div>
-            </RevealOnScroll>
+            <div className="space-y-1">
+              <p className="font-mono uppercase tracking-wider text-[#9E3B24]">
+                London Studio Office
+              </p>
+              <p className="font-serif text-lg font-semibold text-[#141413]">
+                {config.contact.address.street}, {config.contact.address.locality}
+              </p>
+              <p className="font-mono text-[#57554F]">
+                {config.contact.address.postcode} · {config.contact.openingHours}
+              </p>
+            </div>
+
+            <div className="space-y-1">
+              <p className="font-mono uppercase tracking-wider text-[#9E3B24]">
+                Core London Postcode Catchment
+              </p>
+              <p className="font-serif text-lg font-semibold text-[#141413]">
+                {config.contact.serviceAreas.slice(0, 3).join(' · ')}
+              </p>
+              <p className="font-mono text-[#57554F]">
+                Postcodes: {config.contact.servicePostcodes.slice(0, 6).join(', ')}
+              </p>
+            </div>
           </div>
         </div>
       </section>
     </SiteShell>
   );
 }
+

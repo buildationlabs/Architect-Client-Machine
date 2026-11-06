@@ -10,6 +10,10 @@ import type {
   ValidationResult,
 } from '../core/schemas';
 import { ProviderRegistry } from '../core/registry';
+import {
+  fetchFromApifyActor,
+  getApifyRuntimeConfig,
+} from './apify-client';
 
 /**
  * Recorded Fixtures for Contract Tests & Local Zero-Secret Execution (Section 17 & 18)
@@ -117,6 +121,20 @@ export const tendersFetchwerkAdapter: OpportunitySource<(typeof RECORDED_FIXTURE
     if (params.simulateFailure) {
       throw new Error('Simulated Apify actor failure on tenders.fetchwerk');
     }
+    const runtime = getApifyRuntimeConfig();
+    const targetActorId =
+      typeof params.actorId === 'string' && params.actorId
+        ? params.actorId
+        : runtime.tendersActorId;
+    if (runtime.configured && targetActorId) {
+      const live = await fetchFromApifyActor<(typeof RECORDED_FIXTURES.tendersFetchwerk)[0]>({
+        actorId: targetActorId,
+        input: params,
+      });
+      if (live.ok && live.items.length > 0) {
+        return live.items;
+      }
+    }
     return RECORDED_FIXTURES.tendersFetchwerk;
   },
   normalise(raw): Opportunity {
@@ -218,6 +236,20 @@ export const planningMemo23Adapter: OpportunitySource<(typeof RECORDED_FIXTURES.
         ...RECORDED_FIXTURES.planningMemo23,
         { uid: '', authority: '', address: '', postcode: '', proposal: '', decisionStatus: '', applicantName: '', agentFirm: '', url: '', receivedDate: '' },
       ];
+    }
+    const runtime = getApifyRuntimeConfig();
+    const targetActorId =
+      typeof params.actorId === 'string' && params.actorId
+        ? params.actorId
+        : runtime.planningActorId;
+    if (runtime.configured && targetActorId) {
+      const live = await fetchFromApifyActor<(typeof RECORDED_FIXTURES.planningMemo23)[0]>({
+        actorId: targetActorId,
+        input: params,
+      });
+      if (live.ok && live.items.length > 0) {
+        return live.items;
+      }
     }
     return RECORDED_FIXTURES.planningMemo23;
   },

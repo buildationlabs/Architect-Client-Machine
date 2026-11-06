@@ -463,5 +463,286 @@ test('Phase 6–8: Opportunity 20/day Outreach Cap, Prospect Preview Generator, 
   assert.ok(csv.includes('100/100'));
 });
 
+test('Apify Lead Engine: Generic Actor Runner, Registry, Per-Run Webhooks, Idempotency, Polling Fallback, 429 Backoff, and Cost Ledger', async () => {
+  const {
+    listRegisteredApifyActors,
+    registerApifyActor,
+    runApifyActor,
+    startApifyActorChain,
+    processApifyWebhookDelivery,
+    pollApifyRunWithFallback,
+    verifyApifyWebhookSignature,
+    withApifyRateLimitRetry,
+    getApifyCostLedgerSummary,
+    getApifyRuntimeConfig,
+  } = await import('../providers/apify-client');
 
+  // 1. Registry covers all 6 core categories (Maps, SERP, Email Verification, People Search, B2B, B2C) + dynamic plug-in
+  const initialActors = listRegisteredApifyActors();
+  const keys = initialActors.map((a) => a.registryKey);
+  assert.ok(keys.includes('maps.scraper'));
+  assert.ok(keys.includes('serp.check'));
+  assert.ok(keys.includes('email.verification'));
+  assert.ok(keys.includes('people.search'));
+  assert.ok(keys.includes('b2b.tenders'));
+  assert.ok(keys.includes('b2c.planning'));
 
+  const customEntry = registerApifyActor({
+    registryKey: 'b2b.architect_awards',
+    actorId: 'custom/riba-awards-scraper',
+    label: 'RIBA Journal Awards Scraper',
+    category: 'b2b',
+    description: 'Scrapes RIBA award shortlists.',
+    defaultMemoryMbytes: 4096,
+    defaultTimeoutSecs: 120,
+    estimatedCostPerRunUsd: 0.04,
+    estimatedCostPerItemUsd: 0.002,
+    personalData: false,
+    defaultInput: { year: 2026 },
+  });
+  assert.equal(customEntry.actorId, 'custom~riba-awards-scraper');
+
+  // 2. 429 Rate-Limit Exponential Backoff & Retry
+  let attempts = 0;
+  const retryOutcome = await withApifyRateLimitRetry(
+    async () => {
+      attempts += 1;
+      if (attempts < 3) {
+        const rateErr = new Error('HTTP 429 Too Many Requests: Rate limit exceeded') as Error & {
+          statusCode?: number;
+        };
+        rateErr.statusCode = 429;
+        throw rateErr;
+      }
+      return 'recovered-on-attempt-3';
+    },
+    { maxRetries: 3, baseDelayMs: 10, maxDelayMs: 50 }
+  );
+  assert.equal(retryOutcome.result, 'recovered-on-attempt-3');
+  assert.equal(retryOutcome.retryCount, 2);
+
+  // 3. Per-Run Webhook Registration & Generic Actor Runner execution
+  const singleRun = await runApifyActor({
+    registryKeyOrActorId: 'maps.scraper',
+    targetLeadCount: 500,
+    mockSdkTransport: async ({ actorId, webhooks }) => {
+      assert.equal(actorId, 'compass~crawler-google-places');
+      assert.equal(webhooks.length, 1);
+      assert.ok(webhooks[0].requestUrl.endsWith('/api/apify/webhook'));
+      assert.ok(webhooks[0].eventTypes.includes('ACTOR.RUN.SUCCEEDED'));
+      return {
+        runId: 'mock-maps-run-1',
+        status: 'SUCCEEDED',
+        datasetId: 'ds-maps-1',
+        items: [{ id: 'm1', title: 'Clerkenwell Estates Ltd', postcode: 'EC1R 0DP' }],
+        usageTotalUsd: 0.145,
+      };
+    },
+  });
+  assert.equal(singleRun.ok, true);
+  assert.equal(singleRun.runRecord.costUsd, 0.145);
+  assert.equal(singleRun.runRecord.memoryMbytes, 4096);
+
+  // 4. Async Webhook Chain (500-Lead Non-Blocking) + Idempotent Webhook Delivery + Next Step Trigger + Polling Fallback
+  let stepCounter = 0;
+  const mockChainTransport = async ({
+    actorId,
+  }: {
+    actorId: string;
+  }) => {
+    stepCounter += 1;
+    return {
+      runId: `mock-chain-run-step-${stepCounter}`,
+      status: 'RUNNING' as const,
+      datasetId: `ds-chain-step-${stepCounter}`,
+      items: [],
+      usageTotalUsd: 0,
+    };
+  };
+
+  const asyncChain = await startApifyActorChain({
+    name: '500-Lead Async Chain Test',
+    steps: [
+      { registryKeyOrActorId: 'maps.scraper' },
+      { registryKeyOrActorId: 'serp.check' },
+      { registryKeyOrActorId: 'email.verification' },
+    ],
+    targetLeadCount: 500,
+    concurrencyLimit: 1, // 16 GB RAM sequential default
+    mode: 'async-webhook',
+    mockSdkTransport: mockChainTransport,
+  });
+
+  // Only Step 0 is launched initially because concurrencyLimit = 1
+  assert.equal(asyncChain.chain.concurrencyLimit, 1);
+  assert.equal(asyncChain.runs.length, 1);
+  const step0RunId = asyncChain.chain.runIdsByStep[0]!;
+  assert.equal(step0RunId, 'mock-chain-run-step-1');
+  assert.equal(asyncChain.chain.runIdsByStep[1], null);
+
+  // Webhook signature check
+  const runtime = getApifyRuntimeConfig();
+  assert.equal(verifyApifyWebhookSignature(runtime.webhookSecret), true);
+  assert.equal(verifyApifyWebhookSignature('wrong-secret'), false);
+
+  // Deliver webhook for Step 0 -> completes Step 0 and triggers Step 1 (`serp.check`)
+  const wh1 = await processApifyWebhookDelivery(
+    {
+      eventId: 'evt-unique-step-0',
+      eventType: 'ACTOR.RUN.SUCCEEDED',
+      resource: {
+        id: step0RunId,
+        status: 'SUCCEEDED',
+        defaultDatasetId: 'ds-chain-step-1',
+        usageTotalUsd: 0.22,
+      },
+      items: [{ id: 'lead-1', title: 'Islington Plot 1', postcode: 'N1 1AA' }],
+    },
+    { mockNextStepTransport: mockChainTransport }
+  );
+  assert.equal(wh1.ok, true);
+  assert.equal(wh1.duplicate, false);
+  assert.equal(wh1.triggeredNextRun?.registryKey, 'serp.check');
+  const step1RunId = wh1.triggeredNextRun!.runId;
+
+  // Duplicate delivery of the exact same webhook is idempotently ignored
+  const wh1Duplicate = await processApifyWebhookDelivery(
+    {
+      eventId: 'evt-unique-step-0',
+      eventType: 'ACTOR.RUN.SUCCEEDED',
+      resource: {
+        id: step0RunId,
+        status: 'SUCCEEDED',
+      },
+    },
+    { mockNextStepTransport: mockChainTransport }
+  );
+  assert.equal(wh1Duplicate.duplicate, true);
+  assert.equal(wh1Duplicate.triggeredNextRun, undefined);
+
+  // Step 1 webhook never arrives -> Polling Fallback reconciles Step 1 and triggers Step 2 (`email.verification`)
+  const polledStep1 = await pollApifyRunWithFallback(step1RunId, {
+    mockPollStatus: 'SUCCEEDED',
+    mockUsageTotalUsd: 0.18,
+    mockItems: [{ id: 'serp-1', title: 'Camden Planning Approval', postcode: 'NW3 1NT' }],
+    mockNextStepTransport: mockChainTransport,
+  });
+  assert.equal(polledStep1.ok, true);
+  assert.equal(polledStep1.runRecord?.resolvedVia, 'polling-fallback');
+  assert.equal(polledStep1.triggeredNextRun?.registryKey, 'email.verification');
+
+  // Complete final Step 2 via webhook -> Chain status transitions to SUCCEEDED
+  const step2RunId = polledStep1.triggeredNextRun!.runId;
+  const wh2 = await processApifyWebhookDelivery({
+    eventId: 'evt-unique-step-2',
+    eventType: 'ACTOR.RUN.SUCCEEDED',
+    resource: {
+      id: step2RunId,
+      status: 'SUCCEEDED',
+      usageTotalUsd: 0.09,
+    },
+    items: [{ id: 'ver-1', email: 'director@camden-estates.co.uk', postcode: 'NW3 1NT' }],
+  });
+  assert.equal(wh2.chain?.status, 'SUCCEEDED');
+  assert.equal(wh2.chain?.completedSteps, 3);
+  assert.equal(wh2.chain?.totalCostUsd, Number((0.22 + 0.18 + 0.09).toFixed(4)));
+
+  // 5. Verify Cost Ledger summary tracks runs, chains, and credit budget
+  const ledger = getApifyCostLedgerSummary();
+  assert.ok(ledger.totalSpendUsd >= 0.635);
+  assert.equal(ledger.accountRamLimitMb, 16384);
+});
+
+test('Lead Status Summary & Captured Enquiries Search Filter: computes pipeline stage progress bars and filters by name, project type, or email', async () => {
+  const {
+    computePipelineStageSummary,
+    filterLeadsByQualificationStatus,
+  } = await import('../core/lead-analytics');
+
+  const leads = architectStore.getLeads('demo-architect');
+  assert.ok(leads.length >= 4);
+
+  // 1. Pipeline Stage Summary computes counts and percentages for all 7 stages
+  const stageSummary = computePipelineStageSummary(leads);
+  assert.equal(stageSummary.length, 7);
+  const totalCounted = stageSummary.reduce((acc, s) => acc + s.count, 0);
+  assert.equal(totalCounted, leads.length);
+
+  const proposalStage = stageSummary.find((s) => s.stage === 'proposal');
+  assert.ok(proposalStage && proposalStage.count >= 1);
+  assert.ok(proposalStage.percentage > 0);
+
+  // 2. Search by client name (case-insensitive)
+  const byName = filterLeadsByQualificationStatus(leads, 'All', 'victoria ashworth');
+  assert.equal(byName.length, 1);
+  assert.equal(byName[0].submission.name, 'Lady Victoria Ashworth');
+
+  // 3. Search by project type (both slug and human-readable spaces)
+  const byProjectSlug = filterLeadsByQualificationStatus(leads, 'All', 'new-build-dwelling');
+  assert.ok(byProjectSlug.some((l) => l.submission.name === 'Marcus Beaumont'));
+
+  const byProjectHuman = filterLeadsByQualificationStatus(leads, 'All', 'residential extension');
+  assert.ok(byProjectHuman.some((l) => l.submission.name.includes('Lennox')));
+
+  // 4. Search by email address
+  const byEmail = filterLeadsByQualificationStatus(leads, 'All', 'dan.miller@example.com');
+  assert.equal(byEmail.length, 1);
+  assert.equal(byEmail[0].submission.name, 'Dan Miller');
+
+  // 5. Combined status filter + search query
+  const excludedAndDan = filterLeadsByQualificationStatus(leads, 'Excluded', 'dan');
+  assert.equal(excludedAndDan.length, 1);
+  const qualifiedAndDan = filterLeadsByQualificationStatus(leads, 'Qualified', 'dan.miller@example.com');
+  assert.equal(qualifiedAndDan.length, 0);
+});
+
+test('Lead Priority Indicator, Priority Sorting & Chronological Lead History Timeline', async () => {
+  const {
+    getLeadPriority,
+    sortLeadsByPriority,
+    buildLeadHistoryTimeline,
+  } = await import('../core/lead-analytics');
+
+  // 1. Visual Priority Tier thresholds (High >= 80, Medium 60-79, Low < 60)
+  assert.equal(getLeadPriority(95), 'High');
+  assert.equal(getLeadPriority(80), 'High');
+  assert.equal(getLeadPriority(79), 'Medium');
+  assert.equal(getLeadPriority(60), 'Medium');
+  assert.equal(getLeadPriority(59), 'Low');
+  assert.equal(getLeadPriority(25), 'Low');
+
+  // 2. Priority sorting (High -> Low and Low -> High)
+  const leads = architectStore.getLeads('demo-architect');
+  const sortedHighFirst = sortLeadsByPriority(leads, 'high-to-low');
+  assert.ok(sortedHighFirst.length >= 4);
+  for (let i = 1; i < sortedHighFirst.length; i++) {
+    assert.ok(
+      sortedHighFirst[i - 1].score >= sortedHighFirst[i].score,
+      'Expected high-to-low sort to order scores descending'
+    );
+  }
+
+  const sortedLowFirst = sortLeadsByPriority(leads, 'low-to-high');
+  for (let i = 1; i < sortedLowFirst.length; i++) {
+    assert.ok(
+      sortedLowFirst[i - 1].score <= sortedLowFirst[i].score,
+      'Expected low-to-high sort to order scores ascending'
+    );
+  }
+
+  // 3. Chronological Lead History Timeline includes automated triggers, email status, and manual notes
+  const victoriaLead = leads.find((l) => l.submission.name.includes('Victoria'));
+  assert.ok(victoriaLead);
+  const timeline = buildLeadHistoryTimeline(victoriaLead);
+  assert.ok(timeline.length >= 5);
+  assert.ok(timeline.some((e) => e.category === 'automated_trigger'));
+  assert.ok(timeline.some((e) => e.category === 'email_status'));
+  assert.ok(timeline.some((e) => e.category === 'manual_note'));
+
+  // Verify chronological ordering
+  for (let i = 1; i < timeline.length; i++) {
+    const prevMs = new Date(timeline[i - 1].timestamp).getTime();
+    const currMs = new Date(timeline[i].timestamp).getTime();
+    assert.ok(prevMs <= currMs, 'Expected Lead History events in chronological order');
+  }
+});

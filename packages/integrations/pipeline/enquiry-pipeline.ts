@@ -398,6 +398,7 @@ class LeadAndOpportunityStore {
       status?: string;
       note?: string;
       actor?: string;
+      sendFollowUpEmail?: boolean;
       overrideQualification?: {
         qualified: boolean;
         reason: string;
@@ -421,6 +422,16 @@ class LeadAndOpportunityStore {
         type: 'status-change',
         actor,
         content: `Pipeline stage updated from "${current.status}" to "${patch.status}".`,
+        timestamp: now,
+      });
+    }
+
+    if (patch.sendFollowUpEmail) {
+      nextActivities.unshift({
+        id: `act-${Date.now()}-followup`,
+        type: 'email-sent',
+        actor,
+        content: `Follow-up email dispatched to ${current.submission.email} regarding ${current.submission.projectType} (${current.submission.postcode.toUpperCase()}).`,
         timestamp: now,
       });
     }

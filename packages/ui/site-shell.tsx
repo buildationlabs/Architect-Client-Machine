@@ -41,13 +41,13 @@ export function SiteShell({
     >
       <ScrollProgressBar accentColor={accentColor} />
 
-      {/* Top Architectural Studio Contact Ribbon (Inspired by Reference Header Strip — Genuine Contact Info Only) */}
-      <div className="bg-[#0F1D3A] text-[#E6E4DD] text-xs border-b border-white/10 hidden lg:block">
+      {/* Top Architectural Studio Contact Ribbon */}
+      <div className="bg-[#0F1D3A] text-[#E6E4DD] text-sm border-b border-white/10 hidden lg:block alumni-sans tracking-wide">
         <div className="max-w-[1320px] mx-auto px-6 py-2.5 flex items-center justify-between gap-6">
           <div className="flex items-center gap-6">
             <a
               href={`tel:${config.contact.phone.replace(/\s+/g, '')}`}
-              className="inline-flex items-center gap-2 hover:text-white transition-colors font-mono tabular-nums"
+              className="inline-flex items-center gap-2 hover:text-white transition-colors font-mono text-xs tabular-nums"
             >
               <Phone className="w-3.5 h-3.5" style={{ color: accentColor }} />
               <span>{config.contact.phone}</span>
@@ -55,14 +55,14 @@ export function SiteShell({
             <span aria-hidden="true" className="text-white/20">|</span>
             <a
               href={`mailto:${config.contact.email}`}
-              className="inline-flex items-center gap-2 hover:text-white transition-colors font-mono"
+              className="inline-flex items-center gap-2 hover:text-white transition-colors font-mono text-xs"
             >
               <Mail className="w-3.5 h-3.5" style={{ color: accentColor }} />
               <span>{config.contact.email}</span>
             </a>
           </div>
 
-          <div className="flex items-center gap-6 text-[#C7C4BA]">
+          <div className="flex items-center gap-6 text-[#C7C4BA] text-sm">
             <span className="inline-flex items-center gap-2">
               <Clock className="w-3.5 h-3.5" style={{ color: accentColor }} />
               <span>{config.contact.openingHours}</span>
@@ -78,33 +78,30 @@ export function SiteShell({
         </div>
       </div>
 
-      {/* Primary Studio Navigation Header */}
-      <header
-        className="sticky top-0 z-40 border-b backdrop-blur-md bg-[#FAF9F5]/95"
-        style={{
-          borderColor,
-          backgroundColor: `${config.brand.colors.canvas}F2`,
-        }}
-      >
-        <div className="max-w-[1320px] mx-auto flex items-center justify-between gap-8 px-6 py-4">
-          {/* Zone 1: Brand Wordmark */}
+      {/* Primary Studio Navigation Header — Sculpted Tactile Capsule Bar */}
+      <header className="sticky top-0 z-40 px-4 sm:px-6 pt-3 pb-2 backdrop-blur-md bg-[#FAF9F5]/80">
+        <div
+          className="max-w-[1320px] mx-auto rounded-full border bg-[#FBF9F4]/95 px-6 py-3.5 flex items-center justify-between gap-8 shadow-[0_16px_38px_-14px_rgba(15,29,58,0.14),inset_0_1.5px_0_0_rgba(255,255,255,0.95)]"
+          style={{ borderColor }}
+        >
+          {/* Zone 1: Brand Wordmark in Agbalumo */}
           <Link
             href={withClientParam('/', activeClientId)}
-            className="font-serif text-xl md:text-2xl font-semibold tracking-tight whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4"
+            className="agbalumo-regular font-serif text-2xl md:text-[1.75rem] tracking-tight text-[#0F1D3A] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4"
           >
             {config.brand.logoText}
           </Link>
 
-          {/* Zone 2: Clean Editorial Navigation Links */}
+          {/* Zone 2: Clean Editorial Navigation Links in Alumni Sans */}
           <nav
             aria-label="Primary Navigation"
-            className="hidden md:flex items-center gap-8 text-sm font-medium"
+            className="hidden md:flex items-center gap-2 bg-[#F2EFE8]/90 px-3 py-1.5 rounded-full border border-black/5 alumni-sans text-lg font-semibold tracking-wide"
           >
             {config.nav.map((item) => (
               <Link
                 key={item.href}
                 href={withClientParam(item.href, activeClientId)}
-                className="text-[#57554F] hover:text-[#141413] underline-offset-8 hover:underline transition-colors whitespace-nowrap shrink-0 py-1"
+                className="px-4 py-1 rounded-full text-[#4A4842] hover:text-[#141413] hover:bg-white hover:shadow-2xs transition-all whitespace-nowrap shrink-0"
               >
                 {item.label}
               </Link>
@@ -115,14 +112,14 @@ export function SiteShell({
           <div className="flex items-center gap-3 shrink-0">
             <Link
               href={withClientParam(config.primaryCta.href, activeClientId)}
-              className="px-5 py-2.5 rounded-full text-xs md:text-sm font-medium text-white inline-flex items-center gap-2 transition-all duration-200 hover:opacity-95 hover:scale-[1.02] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 shadow-xs"
+              className="agbalumo-regular px-6 py-2.5 rounded-full text-xs md:text-sm text-white inline-flex items-center gap-2 transition-all duration-300 hover:scale-[1.03] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 shadow-[0_10px_24px_-6px_rgba(158,59,36,0.45),inset_0_1px_0_0_rgba(255,255,255,0.35)]"
               style={{
                 backgroundColor: accentColor,
                 color: config.brand.colors.accentContrast,
               }}
             >
               <span>{config.primaryCta.label}</span>
-              <ArrowUpRight className="w-3.5 h-3.5" />
+              <ArrowUpRight className="w-4 h-4" />
             </Link>
           </div>
         </div>
@@ -130,14 +127,14 @@ export function SiteShell({
         {/* Mobile Secondary Scrollable Nav Bar */}
         <nav
           aria-label="Mobile Navigation"
-          className="flex md:hidden items-center gap-6 overflow-x-auto px-6 py-2.5 border-t text-xs font-medium"
+          className="flex md:hidden items-center gap-5 overflow-x-auto px-5 py-2 mt-2 rounded-full border bg-[#FBF9F4]/95 text-base font-semibold alumni-sans shadow-xs"
           style={{ borderColor }}
         >
           {config.nav.map((item) => (
             <Link
               key={item.href}
               href={withClientParam(item.href, activeClientId)}
-              className="text-[#57554F] hover:text-[#141413] whitespace-nowrap shrink-0 py-1"
+              className="text-[#57554F] hover:text-[#141413] whitespace-nowrap shrink-0 py-0.5"
             >
               {item.label}
             </Link>
@@ -150,25 +147,25 @@ export function SiteShell({
         {children}
       </main>
 
-      {/* Deep Architectural Navy & Terracotta Footer (Inspired by Reference Footer) */}
+      {/* Deep Architectural Navy & Terracotta Footer */}
       <footer className="bg-[#0F1D3A] text-[#E6E4DD] border-t border-white/10 mt-20">
-        {/* Top Terracotta Callout Bar */}
-        <div
-          className="border-b border-white/10"
-          style={{ backgroundColor: accentColor }}
-        >
-          <div className="max-w-[1320px] mx-auto px-6 py-8 flex flex-col md:flex-row items-center justify-between gap-6 text-center md:text-left">
-            <div className="space-y-1">
-              <p className="text-xs font-mono uppercase tracking-wider text-white/85">
+        {/* Top Sculpted Terracotta Callout Bar */}
+        <div className="max-w-[1320px] mx-auto px-6 -mt-10 relative z-10">
+          <div
+            className="arch-tactile-terracotta px-8 py-8 md:py-10 flex flex-col md:flex-row items-center justify-between gap-6 text-center md:text-left"
+            style={{ backgroundColor: accentColor }}
+          >
+            <div className="space-y-1.5">
+              <p className="text-xs font-mono uppercase tracking-wider text-white/90">
                 Complimentary Initial Feasibility &amp; Planning Review
               </p>
-              <h2 className="font-serif text-2xl md:text-3xl font-semibold text-white">
+              <h2 className="agbalumo-regular font-serif text-2xl md:text-3xl text-white">
                 Planning a residential extension, heritage restoration, or bespoke build?
               </h2>
             </div>
             <Link
               href={withClientParam('/contact', activeClientId)}
-              className="px-6 py-3.5 rounded-full bg-[#0F1D3A] text-white text-xs sm:text-sm font-medium inline-flex items-center gap-2 hover:bg-[#16284F] transition-colors whitespace-nowrap shrink-0 shadow-sm"
+              className="agbalumo-regular px-7 py-4 rounded-full bg-[#0F1D3A] text-white text-xs sm:text-sm inline-flex items-center gap-2.5 hover:bg-[#16284F] transition-all hover:scale-[1.03] whitespace-nowrap shrink-0 shadow-[0_14px_30px_-8px_rgba(9,17,36,0.5),inset_0_1px_0_0_rgba(255,255,255,0.2)]"
             >
               <span>{config.primaryCta.label}</span>
               <ArrowUpRight className="w-4 h-4" />
@@ -180,10 +177,10 @@ export function SiteShell({
           <div className="grid grid-cols-1 md:grid-cols-12 gap-12 pb-12 border-b border-white/10">
             {/* Column 1: Practice Identity */}
             <div className="md:col-span-5 space-y-4">
-              <p className="font-serif text-2xl font-semibold tracking-tight text-white">
+              <p className="agbalumo-regular font-serif text-2xl md:text-3xl tracking-tight text-white">
                 {config.brand.name}
               </p>
-              <p className="text-sm text-[#C7C4BA] max-w-md leading-relaxed">
+              <p className="text-base text-[#C7C4BA] max-w-md leading-relaxed alumni-sans">
                 {config.brand.tagline}. Established {config.brand.establishedYear}. Every commission is led personally by our Founding Principals from feasibility through contract completion.
               </p>
               <div className="pt-1 space-y-1.5 text-xs text-[#C7C4BA] font-mono">

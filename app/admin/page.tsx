@@ -6,10 +6,13 @@ import { FirebaseCrmPanel } from '../../packages/ui/firebase-crm-panel';
 import { OpportunityOutreachPanel } from '../../packages/ui/opportunity-outreach-panel';
 import {
   LeadVelocityChart,
+  LeadStatusSummaryWidget,
   CapturedEnquiriesSection,
 } from '../../packages/ui/admin-enquiries-and-velocity';
+import { DownloadLeadReportButton } from '../../packages/ui/download-lead-report-button';
 import { RevealOnScroll } from '../../packages/ui/motion-primitives';
 import { architectStore } from '../../packages/integrations/pipeline/enquiry-pipeline';
+import { getApifyRuntimeConfig } from '../../packages/integrations/providers/apify-client';
 import type { ScoredLeadRecord } from '../../packages/integrations/core/schemas';
 import { Database, ArrowRight, Building2 } from 'lucide-react';
 
@@ -38,6 +41,7 @@ export default async function AdminPage({
   const outreachQuota = architectStore.getOutreachQuotaStatus();
   const runner = architectStore.getRunner();
   const registry = architectStore.getRegistry();
+  const apifyConfig = getApifyRuntimeConfig();
 
   const accentColor: string = config?.brand?.colors?.accent || '#9E3B24';
   const borderColor: string = config?.brand?.colors?.border || '#E2DDD3';
@@ -87,6 +91,13 @@ export default async function AdminPage({
                 <Database className="w-3.5 h-3.5 text-[#9E3B24]" />
                 <span>Open Headless CMS Studio ({cmsEnvelope.provider})</span>
               </Link>
+              <DownloadLeadReportButton
+                leads={leads}
+                clientId={clientId}
+                accentColor="#141413"
+                label="Export Lead Database (CSV)"
+                testId="admin-header-export-csv-btn"
+              />
               <Link
                 href={withClientParam('/contact', clientId)}
                 className="px-5 py-2.5 rounded-full text-xs font-medium text-white transition-opacity hover:opacity-90 whitespace-nowrap shrink-0"
@@ -218,7 +229,17 @@ export default async function AdminPage({
           </div>
         </RevealOnScroll>
 
-        {/* 2. Captured Enquiries Table with Status Filter Dropdown, Download Lead Report CSV & 100-Point Score Breakdown */}
+        {/* 1b. Lead Status Summary Widget with Pipeline Stage Progress Bars */}
+        <RevealOnScroll delay={0.09}>
+          <LeadStatusSummaryWidget
+            leads={leads}
+            pipelineStages={config.pipeline}
+            accentColor={accentColor}
+            borderColor={borderColor}
+          />
+        </RevealOnScroll>
+
+        {/* 2. Captured Enquiries Table with Search Bar, Status Filter Dropdown, Download Lead Report CSV & 100-Point Score Breakdown */}
         <RevealOnScroll delay={0.1}>
           <CapturedEnquiriesSection
             leads={leads}
@@ -243,9 +264,18 @@ export default async function AdminPage({
         {/* 4. Ports & Adapters Health Monitor */}
         <RevealOnScroll delay={0.12}>
           <div className="space-y-4">
-            <h2 className="font-serif text-2xl font-semibold text-[#141413]">
-              Registered Ports &amp; Adapters Catalogue ({registry.listAllAdapters().length} Providers)
-            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="font-serif text-2xl font-semibold text-[#141413]">
+                Registered Ports &amp; Adapters Catalogue ({registry.listAllAdapters().length} Providers)
+              </h2>
+              <div
+                className="px-3.5 py-1.5 rounded-full border bg-white text-xs font-mono text-[#141413]"
+                style={{ borderColor }}
+              >
+                Apify Account: {apifyConfig.userId} ·{' '}
+                {apifyConfig.configured ? 'API Token Active (/api/apify)' : 'Fixture Fallback Mode'}
+              </div>
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {registry.listAllAdapters().map((adapter) => (
                 <div

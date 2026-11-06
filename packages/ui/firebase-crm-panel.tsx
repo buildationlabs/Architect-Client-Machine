@@ -13,6 +13,7 @@ import {
 import type { ClientConfig } from '../config/schema';
 import type { ScoredLeadRecord } from '../integrations/core/schemas';
 import { generateLeadAutomationSuite } from '../functions/automations';
+import { DownloadLeadReportButton } from './download-lead-report-button';
 import {
   ShieldCheck,
   LogIn,
@@ -62,10 +63,6 @@ export function FirebaseCrmPanel({
   );
   const [overrideReasonDraft, setOverrideReasonDraft] = useState<string>('');
 
-  useEffect(() => {
-    setLocalLeads(initialLeads);
-  }, [initialLeads]);
-
   // 1. Listen to Firebase Auth state before attaching Firestore listeners
   useEffect(() => {
     const unsubscribeAuth = onAuthStateChanged(auth, (user) => {
@@ -78,7 +75,6 @@ export function FirebaseCrmPanel({
   // 2. Attach real-time Firestore listener ONLY when Auth is ready and user is signed in
   useEffect(() => {
     if (!isAuthReady || !currentUser) {
-      setFirestoreLeads([]);
       return;
     }
 
@@ -276,6 +272,91 @@ export function FirebaseCrmPanel({
     }
   }
 
+  async function handleLeadQuickAction(
+    lead: ScoredLeadRecord & { ownerNotes?: string },
+    action: string
+  ) {
+    if (!action) return;
+    setErrorBanner(null);
+    const actor = currentUser?.email || 'Principal Architect';
+    const clientName = lead.submission?.name || lead.id;
+    const clientEmail = lead.submission?.email || 'client';
+
+    let nextStage: string | undefined;
+    let sendFollowUpEmail = false;
+    let noteText = '';
+    let statusBanner = '';
+
+    switch (action) {
+      case 'mark-contacted':
+        nextStage = 'contacted';
+        noteText = `Quick Action: Marked ${clientName} as Contacted.`;
+        statusBanner = `Marked "${clientName}" as Contacted (Server + Cloud Firestore).`;
+        break;
+      case 'send-followup-email':
+        sendFollowUpEmail = true;
+        if (lead.status === 'new') {
+          nextStage = 'contacted';
+        }
+        noteText = `Quick Action: Dispatched follow-up email to ${clientEmail}.`;
+        statusBanner = `Follow-up email dispatched to ${clientName} (${clientEmail}).`;
+        break;
+      case 'book-consultation':
+        nextStage = 'consultation';
+        noteText = `Quick Action: Moved ${clientName} to Consultation Booked.`;
+        statusBanner = `Updated "${clientName}" to Consultation stage.`;
+        break;
+      case 'send-proposal':
+        nextStage = 'proposal';
+        noteText = `Quick Action: Moved ${clientName} to RIBA Fee Proposal stage.`;
+        statusBanner = `Updated "${clientName}" to Proposal stage.`;
+        break;
+      case 'archive-not-a-fit':
+        nextStage = 'not-a-fit';
+        noteText = `Quick Action: Archived ${clientName} as Not a Fit.`;
+        statusBanner = `Archived "${clientName}" (Not a Fit).`;
+        break;
+      default:
+        return;
+    }
+
+    try {
+      const res = await fetch('/api/enquiries', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          leadId: lead.id,
+          status: nextStage,
+          note: noteText,
+          sendFollowUpEmail,
+          actor,
+        }),
+      });
+      const data = await res.json();
+      const updatedRecord: ScoredLeadRecord =
+        data.ok && data.lead
+          ? data.lead
+          : {
+              ...lead,
+              status: nextStage ?? lead.status,
+              updatedAt: new Date().toISOString(),
+            };
+
+      setLocalLeads((prev) =>
+        prev.map((item) =>
+          item.id === lead.id
+            ? { ...updatedRecord, ownerNotes: lead.ownerNotes }
+            : item
+        )
+      );
+
+      await persistLeadToFirestore(updatedRecord, lead.ownerNotes);
+      setSyncStatus(statusBanner);
+    } catch {
+      setErrorBanner('Failed to execute lead quick action.');
+    }
+  }
+
   const displayedLeads =
     firestoreLeads.length > 0 ? firestoreLeads : localLeads;
 
@@ -305,6 +386,14 @@ export function FirebaseCrmPanel({
         </div>
 
         <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <DownloadLeadReportButton
+            leads={displayedLeads}
+            clientId={clientId}
+            accentColor="#141413"
+            label="Export Lead Database (CSV)"
+            testId="crm-export-csv-btn"
+          />
+
           <button
             type="button"
             onClick={handleSyncPipelineLeadsToFirestore}
@@ -400,6 +489,7 @@ export function FirebaseCrmPanel({
                 <th className="py-3 px-4 font-semibold tabular-nums">Score</th>
                 <th className="py-3 px-4 font-semibold">Pipeline Stage</th>
                 <th className="py-3 px-4 font-semibold">Principal Notes</th>
+                <th className="py-3 px-4 font-semibold">Quick Actions</th>
                 <th className="py-3 px-4 font-semibold text-right">Dossier</th>
               </tr>
             </thead>
@@ -512,6 +602,28 @@ export function FirebaseCrmPanel({
                           </div>
                         )}
                       </td>
+                      <td className="py-3.5 px-4 align-top">
+                        <select
+                          aria-label={`CRM quick actions for ${name}`}
+                          data-testid={`crm-quick-actions-${lead.id}`}
+                          value=""
+                          onChange={(e) => {
+                            const selected = e.target.value;
+                            void handleLeadQuickAction(lead, selected);
+                          }}
+                          className="border bg-[#FAF9F5] hover:bg-[#F2EFE9] px-2.5 py-1.5 text-xs font-medium text-[#141413] cursor-pointer"
+                          style={{ borderColor }}
+                        >
+                          <option value="" disabled>
+                            Quick Actions...
+                          </option>
+                          <option value="mark-contacted">Mark as Contacted</option>
+                          <option value="send-followup-email">Send Follow-up Email</option>
+                          <option value="book-consultation">Book Consultation</option>
+                          <option value="send-proposal">Move to Proposal</option>
+                          <option value="archive-not-a-fit">Archive (Not a Fit)</option>
+                        </select>
+                      </td>
                       <td className="py-3.5 px-4 align-top text-right">
                         <button
                           type="button"
@@ -532,7 +644,7 @@ export function FirebaseCrmPanel({
 
                     {isExpanded && (
                       <tr className="bg-[#FAF9F5]">
-                        <td colSpan={6} className="p-5 space-y-6">
+                        <td colSpan={7} className="p-5 space-y-6">
                           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                             {/* Column 1: Score Signals Breakdown */}
                             <div

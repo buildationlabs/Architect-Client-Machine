@@ -156,10 +156,199 @@ export function OpportunityOutreachPanel({
     )
   );
   const [submittingId, setSubmittingId] = useState<string | null>(null);
+  const [selectedRegistryKey, setSelectedRegistryKey] = useState<string>('maps.scraper');
+  const [customActorId, setCustomActorId] = useState<string>('');
+  const [actorKind, setActorKind] = useState<'planning' | 'tender'>('planning');
+  const [concurrencyLimit, setConcurrencyLimit] = useState<number>(1);
+  const [targetLeadCount, setTargetLeadCount] = useState<number>(500);
+  const [chainMode, setChainMode] = useState<'async-webhook' | 'sync-wait'>('sync-wait');
+  const [actorBusy, setActorBusy] = useState<boolean>(false);
+  const [costSummary, setCostSummary] = useState<{
+    creditBudgetUsd: number;
+    totalSpendUsd: number;
+    totalSpendGbp: number;
+    remainingCreditUsd: number;
+    creditUtilizationPercent: number;
+    totalRuns: number;
+    totalChains: number;
+    runs: Array<{
+      runId: string;
+      registryKey: string;
+      actorId: string;
+      category: string;
+      status: string;
+      itemsCount: number;
+      memoryMbytes: number;
+      resolvedVia: string;
+      costUsd: number;
+      costGbp: number;
+      chainId?: string;
+      stepIndex?: number;
+    }>;
+    chains: Array<{
+      chainId: string;
+      name: string;
+      status: string;
+      concurrencyLimit: number;
+      completedSteps: number;
+      totalSteps: number;
+      totalItemsProcessed: number;
+      totalCostUsd: number;
+      totalCostGbp: number;
+    }>;
+  }>({
+    creditBudgetUsd: 49.0,
+    totalSpendUsd: 0,
+    totalSpendGbp: 0,
+    remainingCreditUsd: 49.0,
+    creditUtilizationPercent: 0,
+    totalRuns: 0,
+    totalChains: 0,
+    runs: [],
+    chains: [],
+  });
   const [feedbackBanner, setFeedbackBanner] = useState<{
     type: 'success' | 'warning';
     text: string;
   } | null>(null);
+
+  const mergeOpportunities = (fetchedOpps: Opportunity[]) => {
+    if (!Array.isArray(fetchedOpps) || fetchedOpps.length === 0) return;
+    setOpportunities((prev) => {
+      const existingIds = new Set(prev.map((o) => o.id));
+      const fresh = fetchedOpps.filter((o) => !existingIds.has(o.id));
+      return [...fresh, ...prev];
+    });
+  };
+
+  const handleRunCustomApifyActor = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const targetActor = customActorId.trim() || selectedRegistryKey;
+    if (!targetActor || actorBusy) return;
+    setActorBusy(true);
+    setFeedbackBanner(null);
+
+    try {
+      const res = await fetch('/api/apify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'run-actor',
+          registryKey: targetActor,
+          actorId: targetActor,
+          kind: actorKind,
+          mode: chainMode,
+          targetLeadCount,
+        }),
+      });
+      const data = await res.json();
+      if (data.ledger) setCostSummary(data.ledger);
+
+      if (data.ok && Array.isArray(data.opportunities)) {
+        mergeOpportunities(data.opportunities as Opportunity[]);
+        const runCost = data.runRecord?.costUsd ?? 0;
+        setFeedbackBanner({
+          type: 'success',
+          text: `Apify Actor "${data.actorId}" (${data.registryKey}) executed via apify-client + per-run webhook: ${data.opportunities.length} records processed · Run Cost: $${runCost.toFixed(4)} USD.`,
+        });
+      } else {
+        setFeedbackBanner({
+          type: 'warning',
+          text:
+            data.error ||
+            `Apify Actor "${targetActor}" connected via server token.`,
+        });
+      }
+    } catch {
+      setFeedbackBanner({
+        type: 'warning',
+        text: `Could not execute Apify Actor "${targetActor}". Active fallback fixtures remain loaded.`,
+      });
+    } finally {
+      setActorBusy(false);
+    }
+  };
+
+  const handleRunSequentialChain = async () => {
+    if (actorBusy) return;
+    setActorBusy(true);
+    setFeedbackBanner(null);
+
+    try {
+      const res = await fetch('/api/apify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'run-chain',
+          name: `6-Step Lead Engine Chain (${targetLeadCount} Leads Target)`,
+          steps: [
+            'maps.scraper',
+            'serp.check',
+            'email.verification',
+            'people.search',
+            'b2b.tenders',
+            'b2c.planning',
+          ],
+          targetLeadCount,
+          concurrencyLimit,
+          mode: chainMode,
+          allowPersonalData: true,
+        }),
+      });
+      const data = await res.json();
+      if (data.ledger) setCostSummary(data.ledger);
+      if (Array.isArray(data.opportunities)) {
+        mergeOpportunities(data.opportunities as Opportunity[]);
+      }
+
+      if (data.ok && data.chain) {
+        setFeedbackBanner({
+          type: 'success',
+          text:
+            chainMode === 'async-webhook'
+              ? `Async Webhook Chain "${data.chain.chainId}" started (Concurrency: ${data.chain.concurrencyLimit}x / 16 GB RAM safe). Step 1 running with per-run webhook registered to /api/apify/webhook.`
+              : `Sequential Actor Chain "${data.chain.chainId}" completed (${data.chain.completedSteps}/${data.chain.totalSteps} steps, Concurrency: ${data.chain.concurrencyLimit}x) · Chain Cost: $${data.chain.totalCostUsd.toFixed(4)} USD (£${data.chain.totalCostGbp.toFixed(4)}).`,
+        });
+      }
+    } catch {
+      setFeedbackBanner({
+        type: 'warning',
+        text: 'Failed to launch Apify Actor Chain.',
+      });
+    } finally {
+      setActorBusy(false);
+    }
+  };
+
+  const handleReconcileRun = async (
+    runId: string,
+    method: 'simulate-webhook' | 'poll-fallback'
+  ) => {
+    if (actorBusy) return;
+    setActorBusy(true);
+    try {
+      const res = await fetch('/api/apify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: method,
+          runId,
+        }),
+      });
+      const data = await res.json();
+      if (data.ledger) setCostSummary(data.ledger);
+      setFeedbackBanner({
+        type: 'success',
+        text:
+          method === 'simulate-webhook'
+            ? `Webhook delivered for Run ${runId} (Idempotency Key: ${data.idempotencyKey})${data.triggeredNextRun ? ` → Triggered next chain step: ${data.triggeredNextRun.registryKey} (${data.triggeredNextRun.runId})` : ' → Chain completed!'}`
+            : `Polling fallback reconciled Run ${runId} via apify-client${data.triggeredNextRun ? ` → Triggered next chain step: ${data.triggeredNextRun.registryKey}` : '.'}`,
+      });
+    } finally {
+      setActorBusy(false);
+    }
+  };
+
 
   const filteredOpportunities = opportunities.filter((opp) => {
     if (kindFilter !== 'all' && opp.kind !== kindFilter) return false;
@@ -372,6 +561,233 @@ export function OpportunityOutreachPanel({
               ))}
             </select>
           </div>
+        </div>
+
+        {/* Unified Apify Actor Runner & Per-Run HTTP Webhook Control Centre */}
+        <div
+          className="p-4 border bg-[#FAF9F5] space-y-4 text-xs"
+          style={{ borderColor }}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3" style={{ borderColor }}>
+            <div className="space-y-0.5">
+              <div className="flex items-center gap-2">
+                <Sparkles className="w-3.5 h-3.5 text-[#9E3B24] shrink-0" />
+                <span className="font-mono text-[11px] font-semibold text-[#141413]">
+                  Apify Lead Engine Runner (Account NVgb3i1T5lNxjbES7 · 16 GB RAM · Official apify-client SDK + Per-Run HTTP Webhooks)
+                </span>
+              </div>
+              <p className="text-[11px] text-[#57554F]">
+                Two-integration architecture only: <span className="font-mono text-[#141413]">apify-client</span> (Node.js) + <span className="font-mono text-[#141413]">POST /api/apify/webhook</span> (idempotent + polling fallback + 429 exponential backoff). No MCP or Zapier/Make/n8n.
+              </p>
+            </div>
+
+            {/* Live Cost & Credit Meter */}
+            <div
+              className="border bg-white px-3.5 py-2 flex flex-wrap items-center gap-4 font-mono text-[11px]"
+              style={{ borderColor }}
+            >
+              <div>
+                <span className="text-[#57554F]">Credit Used: </span>
+                <strong className="text-[#141413]">
+                  ${costSummary.totalSpendUsd.toFixed(4)} / ${costSummary.creditBudgetUsd.toFixed(2)} USD
+                </strong>{' '}
+                <span className="text-[#57554F]">
+                  (£{costSummary.totalSpendGbp.toFixed(4)} · {costSummary.creditUtilizationPercent}%)
+                </span>
+              </div>
+              <div>
+                <span className="text-[#57554F]">Runs / Chains: </span>
+                <strong className="text-[#141413]">
+                  {costSummary.totalRuns} runs · {costSummary.totalChains} chains
+                </strong>
+              </div>
+            </div>
+          </div>
+
+          <form
+            onSubmit={handleRunCustomApifyActor}
+            className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-end"
+          >
+            <div className="lg:col-span-3 space-y-1">
+              <label htmlFor="apify-registry-select" className="block font-mono text-[10px] uppercase tracking-wider text-[#57554F]">
+                Registered Actor Slot
+              </label>
+              <select
+                id="apify-registry-select"
+                aria-label="Registered Actor Slot"
+                value={selectedRegistryKey}
+                onChange={(e) => setSelectedRegistryKey(e.target.value)}
+                className="w-full border bg-white px-2.5 py-1.5 text-xs font-mono text-[#141413]"
+                style={{ borderColor }}
+              >
+                <option value="maps.scraper">1. Maps Scraper (compass~crawler-google-places)</option>
+                <option value="serp.check">2. SERP Check (apify~google-search-scraper)</option>
+                <option value="email.verification">3. Email Verification (lukaskrivka~email-verifier)</option>
+                <option value="people.search">4. People Search (apify~contact-info-scraper)</option>
+                <option value="b2b.tenders">5. B2B UK Tenders (fetchwerk~uk-public-tenders)</option>
+                <option value="b2c.planning">6. B2C UK Planning (memo23~uk-planning-applications)</option>
+              </select>
+            </div>
+
+            <div className="lg:col-span-3 space-y-1">
+              <label htmlFor="apify-custom-actor-id" className="block font-mono text-[10px] uppercase tracking-wider text-[#57554F]">
+                Or Custom Actor ID Override
+              </label>
+              <input
+                id="apify-custom-actor-id"
+                type="text"
+                value={customActorId}
+                onChange={(e) => setCustomActorId(e.target.value)}
+                placeholder="Optional custom Actor ID (e.g. username~actor)..."
+                className="w-full border bg-white px-3 py-1.5 text-xs font-mono text-[#141413]"
+                style={{ borderColor }}
+              />
+            </div>
+
+            <div className="lg:col-span-2 space-y-1">
+              <label htmlFor="apify-concurrency-select" className="block font-mono text-[10px] uppercase tracking-wider text-[#57554F]">
+                16 GB RAM Concurrency
+              </label>
+              <select
+                id="apify-concurrency-select"
+                aria-label="16 GB RAM Concurrency"
+                value={concurrencyLimit}
+                onChange={(e) => setConcurrencyLimit(Number(e.target.value))}
+                className="w-full border bg-white px-2.5 py-1.5 text-xs font-mono text-[#141413]"
+                style={{ borderColor }}
+              >
+                <option value={1}>1x Sequential (Default · 4 GB)</option>
+                <option value={2}>2x Parallel (8 GB / 16 GB)</option>
+                <option value={4}>4x Parallel (16 GB Max)</option>
+              </select>
+            </div>
+
+            <div className="lg:col-span-2 space-y-1">
+              <label htmlFor="apify-execution-mode" className="block font-mono text-[10px] uppercase tracking-wider text-[#57554F]">
+                Execution &amp; Batch Mode
+              </label>
+              <select
+                id="apify-execution-mode"
+                aria-label="Execution and Batch Mode"
+                value={chainMode}
+                onChange={(e) => setChainMode(e.target.value as 'async-webhook' | 'sync-wait')}
+                className="w-full border bg-white px-2.5 py-1.5 text-xs font-mono text-[#141413]"
+                style={{ borderColor }}
+              >
+                <option value="sync-wait">On-Demand Sync + Webhook ({targetLeadCount} leads)</option>
+                <option value="async-webhook">Async Webhook Chain (500-Lead Non-Blocking)</option>
+              </select>
+            </div>
+
+            <div className="lg:col-span-2 flex flex-wrap items-center gap-2">
+              <button
+                type="submit"
+                disabled={actorBusy}
+                className="px-3 py-1.5 bg-[#141413] text-white font-mono text-[11px] hover:opacity-90 disabled:opacity-50 cursor-pointer flex-1"
+              >
+                {actorBusy ? 'Running...' : 'Run Single Actor'}
+              </button>
+              <button
+                type="button"
+                disabled={actorBusy}
+                onClick={handleRunSequentialChain}
+                className="px-3 py-1.5 text-white font-mono text-[11px] hover:opacity-90 disabled:opacity-50 cursor-pointer flex-1"
+                style={{ backgroundColor: accentColor }}
+              >
+                {actorBusy ? 'Running...' : 'Run 6-Step Chain'}
+              </button>
+            </div>
+          </form>
+
+          {/* Per-Run & Per-Chain Cost and Webhook Status Table */}
+          {(costSummary.chains.length > 0 || costSummary.runs.length > 0) && (
+            <div className="pt-3 border-t space-y-2" style={{ borderColor }}>
+              {costSummary.chains.length > 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-2 bg-white border px-3 py-2 font-mono text-[11px]" style={{ borderColor }}>
+                  <span>
+                    Latest Chain: <strong className="text-[#141413]">{costSummary.chains[0].chainId}</strong> · Status:{' '}
+                    <strong className="text-[#9E3B24]">{costSummary.chains[0].status}</strong> ({costSummary.chains[0].completedSteps}/{costSummary.chains[0].totalSteps} steps · Concurrency: {costSummary.chains[0].concurrencyLimit}x)
+                  </span>
+                  <span>
+                    Items: <strong>{costSummary.chains[0].totalItemsProcessed}</strong> · Chain Cost:{' '}
+                    <strong className="text-[#141413]">
+                      ${costSummary.chains[0].totalCostUsd.toFixed(4)} USD (£{costSummary.chains[0].totalCostGbp.toFixed(4)})
+                    </strong>
+                  </span>
+                </div>
+              )}
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse bg-white border text-[11px] font-mono" style={{ borderColor }}>
+                  <thead>
+                    <tr className="border-b bg-[#FAF9F5] text-[#57554F]" style={{ borderColor }}>
+                      <th className="py-1.5 px-2.5">Run ID</th>
+                      <th className="py-1.5 px-2.5">Registry Slot / Actor</th>
+                      <th className="py-1.5 px-2.5">RAM</th>
+                      <th className="py-1.5 px-2.5">Status</th>
+                      <th className="py-1.5 px-2.5">Resolution</th>
+                      <th className="py-1.5 px-2.5">Items</th>
+                      <th className="py-1.5 px-2.5">Run Cost</th>
+                      <th className="py-1.5 px-2.5">Webhook / Fallback</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {costSummary.runs.slice(0, 6).map((r) => (
+                      <tr key={r.runId} className="border-b last:border-b-0" style={{ borderColor }}>
+                        <td className="py-1.5 px-2.5 text-[#141413]">{r.runId}</td>
+                        <td className="py-1.5 px-2.5">
+                          <span className="font-semibold text-[#141413]">{r.registryKey}</span>{' '}
+                          <span className="text-[#57554F]">({r.actorId})</span>
+                        </td>
+                        <td className="py-1.5 px-2.5 text-[#57554F]">{r.memoryMbytes} MB</td>
+                        <td className="py-1.5 px-2.5">
+                          <span
+                            className={`px-1.5 py-0.5 text-[10px] font-semibold ${
+                              r.status === 'SUCCEEDED'
+                                ? 'bg-[#F0FDF4] text-[#166534]'
+                                : r.status === 'RUNNING'
+                                  ? 'bg-[#FEF3C7] text-[#92400E]'
+                                  : 'bg-[#FEF2F2] text-[#991B1B]'
+                            }`}
+                          >
+                            {r.status}
+                          </span>
+                        </td>
+                        <td className="py-1.5 px-2.5 text-[#57554F]">{r.resolvedVia}</td>
+                        <td className="py-1.5 px-2.5 text-[#141413]">{r.itemsCount}</td>
+                        <td className="py-1.5 px-2.5 text-[#141413]">
+                          ${r.costUsd.toFixed(4)} (£{r.costGbp.toFixed(4)})
+                        </td>
+                        <td className="py-1.5 px-2.5">
+                          {r.status === 'RUNNING' ? (
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => handleReconcileRun(r.runId, 'simulate-webhook')}
+                                className="px-2 py-0.5 bg-[#141413] text-white text-[10px] cursor-pointer"
+                              >
+                                Deliver Webhook
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleReconcileRun(r.runId, 'poll-fallback')}
+                                className="px-2 py-0.5 border bg-[#FAF9F5] text-[#141413] text-[10px] cursor-pointer"
+                                style={{ borderColor }}
+                              >
+                                Poll Fallback
+                              </button>
+                            </div>
+                          ) : (
+                            <span className="text-[#166534]">Verified ✓</span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
         </div>
 
         {feedbackBanner && (

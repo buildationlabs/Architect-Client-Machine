@@ -58,15 +58,17 @@ export function CookieConsentBanner({
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(CONSENT_STORAGE_KEY);
-      if (saved) {
-        setConsent(JSON.parse(saved) as CookieConsentState);
+    queueMicrotask(() => {
+      try {
+        const saved = window.localStorage.getItem(CONSENT_STORAGE_KEY);
+        if (saved) {
+          setConsent(JSON.parse(saved) as CookieConsentState);
+        }
+      } catch {
+        // Ignore storage error
       }
-    } catch {
-      // Ignore storage error
-    }
-    setHydrated(true);
+      setHydrated(true);
+    });
   }, []);
 
   const handleSavePreference = (analytics: boolean) => {

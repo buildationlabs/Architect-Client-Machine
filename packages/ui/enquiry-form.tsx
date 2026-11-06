@@ -58,21 +58,23 @@ export function EnquiryForm({ config }: EnquiryFormProps) {
 
   // Restore saved partial form on mount
   useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(storageKey);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed.projectType) setProjectType(parsed.projectType);
-        if (parsed.description) setDescription(parsed.description);
-        if (parsed.postcode) setPostcode(parsed.postcode);
-        if (parsed.propertyType) setPropertyType(parsed.propertyType);
-        if (parsed.planningStatus) setPlanningStatus(parsed.planningStatus);
-        if (parsed.budgetRange) setBudgetRange(parsed.budgetRange);
-        if (parsed.timeline) setTimeline(parsed.timeline);
+    queueMicrotask(() => {
+      try {
+        const saved = window.localStorage.getItem(storageKey);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed.projectType) setProjectType(parsed.projectType);
+          if (parsed.description) setDescription(parsed.description);
+          if (parsed.postcode) setPostcode(parsed.postcode);
+          if (parsed.propertyType) setPropertyType(parsed.propertyType);
+          if (parsed.planningStatus) setPlanningStatus(parsed.planningStatus);
+          if (parsed.budgetRange) setBudgetRange(parsed.budgetRange);
+          if (parsed.timeline) setTimeline(parsed.timeline);
+        }
+      } catch {
+        // Ignore storage errors
       }
-    } catch {
-      // Ignore storage errors
-    }
+    });
   }, [storageKey]);
 
   const validateCurrentStep = (): boolean => {

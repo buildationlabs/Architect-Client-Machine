@@ -9,12 +9,16 @@ export interface DownloadLeadReportButtonProps {
   leads?: ScoredLeadRecord[];
   clientId?: string;
   accentColor?: string;
+  label?: string;
+  testId?: string;
 }
 
 export function DownloadLeadReportButton({
   leads = [],
   clientId = 'demo-architect',
   accentColor = '#9E3B24',
+  label = 'Download Lead Report',
+  testId = 'download-lead-report-btn',
 }: DownloadLeadReportButtonProps) {
   const [downloaded, setDownloaded] = useState(false);
 
@@ -43,18 +47,19 @@ export function DownloadLeadReportButton({
     <button
       type="button"
       onClick={handleDownloadCsv}
+      data-testid={testId}
       className="px-5 py-2.5 rounded-full text-xs font-medium text-white flex items-center gap-2 transition-all duration-200 hover:opacity-90 hover:scale-[1.02] active:scale-[0.98] shadow-xs whitespace-nowrap shrink-0 cursor-pointer"
       style={{ backgroundColor: safeAccentColor }}
     >
       {downloaded ? (
         <>
           <Check className="w-3.5 h-3.5" />
-          <span>Download Lead Report (CSV Exported)</span>
+          <span>{label} (CSV Exported)</span>
         </>
       ) : (
         <>
           <Download className="w-3.5 h-3.5" />
-          <span>Download Lead Report</span>
+          <span>{label}</span>
         </>
       )}
     </button>
@@ -62,3 +67,4 @@ export function DownloadLeadReportButton({
 }
 
 export default DownloadLeadReportButton;
+

@@ -94,6 +94,7 @@ export function AiChatWidget({
   } | null>(null);
 
   const threadEndRef = useRef<HTMLDivElement | null>(null);
+  const turnCounterRef = useRef<number>(1);
 
   useEffect(() => {
     if (isOpen && messages.length > 1) {
@@ -118,8 +119,9 @@ export function AiChatWidget({
     const textToSend = (promptOverride ?? input).trim();
     if (!textToSend || isLoading) return;
 
+    const nextSeq = turnCounterRef.current++;
     const userTurn: ChatTurn = {
-      id: `turn-u-${Date.now()}`,
+      id: `turn-u-${nextSeq}`,
       role: 'user',
       text: textToSend,
       timestamp: new Date().toLocaleTimeString([], {
@@ -158,8 +160,9 @@ export function AiChatWidget({
           ? data.reply
           : `Thank you for your question. Please share your postcode and project scope or use our consultation form so a Principal at ${brandName} can respond within ${expectedReplyMinutes} minutes.`;
 
+      const assistantSeq = turnCounterRef.current++;
       const assistantTurn: ChatTurn = {
-        id: `turn-m-${Date.now()}`,
+        id: `turn-m-${assistantSeq}`,
         role: 'model',
         text: replyText,
         timestamp: new Date().toLocaleTimeString([], {
@@ -182,10 +185,11 @@ export function AiChatWidget({
         lastAssistantReply: replyText,
       });
     } catch {
+      const errSeq = turnCounterRef.current++;
       setMessages((prev) => [
         ...prev,
         {
-          id: `turn-err-${Date.now()}`,
+          id: `turn-err-${errSeq}`,
           role: 'model',
           text: `Our live assistant encountered a temporary connection issue. You can still convert this conversation directly into a studio enquiry below, and a Principal will reply within ${expectedReplyMinutes} minutes.`,
           timestamp: 'Now',

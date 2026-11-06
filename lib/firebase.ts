@@ -8,6 +8,8 @@ import {
 } from 'firebase/auth';
 import {
   getFirestore,
+  initializeFirestore,
+  setLogLevel,
   doc,
   setDoc,
   getDoc,
@@ -17,15 +19,38 @@ import {
   where,
   limit,
   onSnapshot,
+  type Firestore,
   type Unsubscribe,
 } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
 import type { ScoredLeadRecord, Opportunity } from '../packages/integrations/core/schemas';
 
+// Silence noisy @firebase/firestore WebChannel transport timeout logs in proxied/iframe preview environments
+try {
+  setLogLevel('silent');
+} catch {
+  // Ignore if setLogLevel is unavailable in test mocks
+}
+
 // Initialize Firebase SDK singleton targeting the provisioned Firestore database ID
 const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 export const auth = getAuth(app);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+
+function initFirestoreInstance(): Firestore {
+  try {
+    return initializeFirestore(
+      app,
+      {
+        experimentalAutoDetectLongPolling: true,
+      },
+      firebaseConfig.firestoreDatabaseId
+    );
+  } catch {
+    return getFirestore(app, firebaseConfig.firestoreDatabaseId);
+  }
+}
+
+export const db = initFirestoreInstance();
 export const googleProvider = new GoogleAuthProvider();
 
 export enum OperationType {
@@ -80,32 +105,28 @@ export function handleFirestoreError(
     operationType,
     path,
   };
-  console.error('Firestore Error: ', JSON.stringify(errInfo));
+  console.warn('Firestore Notice: ', JSON.stringify(errInfo));
   throw new Error(JSON.stringify(errInfo));
 }
 
-// Validate connection to Firestore on browser boot
+// On-demand connection check (only when explicitly requested by an authenticated session)
 let connectionChecked = false;
 export async function verifyFirestoreConnection(): Promise<boolean> {
   if (typeof window === 'undefined' || connectionChecked) return true;
+  if (!auth.currentUser) return true;
   connectionChecked = true;
   try {
-    await getDocFromServer(doc(db, 'test', 'connection'));
+    await getDocFromServer(doc(db, 'users', auth.currentUser.uid));
     return true;
   } catch (error) {
     if (
       error instanceof Error &&
       error.message.includes('the client is offline')
     ) {
-      console.error('Please check your Firebase configuration.');
       return false;
     }
     return true;
   }
-}
-
-if (typeof window !== 'undefined') {
-  void verifyFirestoreConnection();
 }
 
 export interface UserProfileRecord {

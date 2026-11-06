@@ -243,41 +243,42 @@ export function CenteredSectionHeader({
 }) {
   const HeadingTag = as;
   return (
-    <RevealOnScroll className="max-w-3xl mx-auto text-center space-y-3.5">
+    <RevealOnScroll className="max-w-3xl mx-auto text-center space-y-4">
       {kicker && (
-        <div className="inline-flex items-center justify-center gap-2.5">
+        <div
+          className={`inline-flex items-center justify-center gap-2.5 px-4 py-1.5 rounded-full border ${
+            light
+              ? 'bg-white/10 border-white/20 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.25)]'
+              : 'bg-[#FBF9F4] border-black/10 shadow-[0_6px_16px_-6px_rgba(15,29,58,0.12),inset_0_1px_0_0_rgba(255,255,255,0.9)]'
+          }`}
+        >
           <span
             aria-hidden="true"
-            className="w-6 h-[1.5px]"
+            className="w-2 h-2 rounded-full"
             style={{ backgroundColor: accentColor }}
           />
           <p
-            className="text-xs font-mono tracking-wider uppercase"
-            style={{ color: light ? '#E8A594' : accentColor }}
+            className="text-xs font-mono tracking-wider uppercase font-semibold"
+            style={{ color: light ? '#F6B8A8' : accentColor }}
           >
             {kicker}
           </p>
-          <span
-            aria-hidden="true"
-            className="w-6 h-[1.5px]"
-            style={{ backgroundColor: accentColor }}
-          />
         </div>
       )}
       <HeadingTag
-        className={`font-serif ${
+        className={`agbalumo-regular font-serif ${
           as === 'h1'
-            ? 'text-4xl sm:text-5xl md:text-[3.35rem] leading-[1.1]'
-            : 'text-3xl sm:text-4xl md:text-[2.65rem] leading-[1.14]'
-        } font-semibold tracking-tight ${light ? 'text-white' : 'text-[#141413]'}`}
+            ? 'text-4xl sm:text-5xl md:text-[3.35rem] leading-[1.12]'
+            : 'text-3xl sm:text-4xl md:text-[2.65rem] leading-[1.16]'
+        } tracking-tight ${light ? 'text-white' : 'text-[#141413]'}`}
         style={{ textWrap: 'balance' }}
       >
         {title}
       </HeadingTag>
       {subtitle && (
         <p
-          className={`text-sm sm:text-base leading-relaxed max-w-2xl mx-auto ${
-            light ? 'text-[#D5CFC2]' : 'text-[#57554F]'
+          className={`alumni-sans text-lg sm:text-xl leading-relaxed max-w-2xl mx-auto ${
+            light ? 'text-[#E0DAD0]' : 'text-[#4A4842]'
           }`}
         >
           {subtitle}
@@ -286,3 +287,4 @@ export function CenteredSectionHeader({
     </RevealOnScroll>
   );
 }
+
