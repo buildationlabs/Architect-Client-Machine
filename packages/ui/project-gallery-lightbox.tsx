@@ -26,24 +26,30 @@ export function ProjectGalleryLightbox({
             className="border bg-white overflow-hidden group"
             style={{ borderColor }}
           >
-            <div className="relative aspect-[16/9]">
+            <div
+              className="relative aspect-[16/9] cursor-pointer"
+              onClick={() => setActiveIndex(idx)}
+            >
               <ArchitecturalPlate
                 plate={img.architecturalPlateSvg ?? 'canonbury'}
                 title={img.alt}
                 className="w-full h-full"
               />
+            </div>
+            <figcaption
+              className="px-5 py-3.5 text-xs text-[#57554F] border-t flex items-center justify-between gap-4"
+              style={{ borderColor }}
+            >
+              <span>{img.caption}</span>
               <button
                 type="button"
                 onClick={() => setActiveIndex(idx)}
                 aria-label={`Inspect high-resolution architectural plate: ${img.caption}`}
-                className="absolute bottom-3 right-3 px-3 py-1.5 bg-[#141413]/90 text-white text-xs font-medium flex items-center gap-1.5 hover:bg-[#141413] transition-colors"
+                className="px-3 py-1.5 rounded-full bg-[#141413] text-white text-xs font-medium inline-flex items-center gap-1.5 hover:bg-[#2B2A28] transition-colors shrink-0"
               >
                 <Maximize2 className="w-3.5 h-3.5" />
-                <span>Inspect Plate</span>
+                <span>Inspect</span>
               </button>
-            </div>
-            <figcaption className="px-5 py-3.5 text-xs text-[#57554F] border-t" style={{ borderColor }}>
-              {img.caption}
             </figcaption>
           </figure>
         ))}

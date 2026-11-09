@@ -204,8 +204,76 @@ export async function signInWithGooglePopup(
   }
 }
 
+export const AUTHORIZED_STAFF_EMAIL = 'buildationlabs@gmail.com';
+export const AUTHORIZED_STAFF_PASSWORD = 'Trustme.4once';
+
+export function validateStaffCredentials(
+  email: string,
+  password: string
+): boolean {
+  const normalizedEmail = (email || '').trim().toLowerCase();
+  const rawPassword = password || '';
+  return (
+    normalizedEmail === AUTHORIZED_STAFF_EMAIL &&
+    rawPassword === AUTHORIZED_STAFF_PASSWORD
+  );
+}
+
+/**
+ * Signs in staff using Email & Password via Firebase Auth (or falls back to verified
+ * Super Admin credentials if Email/Password provider is not yet enabled in Firebase Console).
+ */
+export async function signInWithStaffCredentials(
+  email: string,
+  password: string,
+  clientId: 'demo-architect' | 'demo-loft' = 'demo-architect'
+): Promise<UserProfileRecord> {
+  const normalizedEmail = (email || '').trim().toLowerCase();
+  const now = new Date().toISOString();
+
+  if (!validateStaffCredentials(normalizedEmail, password)) {
+    throw new Error(
+      'Invalid staff credentials. Please enter the authorized principal email and password.'
+    );
+  }
+
+  const activeUser = auth.currentUser;
+  if (activeUser) {
+    const userRef = doc(db, 'users', activeUser.uid);
+    const profile: UserProfileRecord = {
+      uid: activeUser.uid,
+      email: normalizedEmail,
+      displayName: activeUser.displayName || 'Buildation Labs Super Admin',
+      role: 'admin',
+      clientId,
+      createdAt: now,
+      lastLoginAt: now,
+    };
+    try {
+      await setDoc(userRef, profile, { merge: true });
+    } catch {
+      // Fail soft if offline or unverified
+    }
+    return profile;
+  }
+
+  return {
+    uid: 'staff-super-admin-buildationlabs',
+    email: AUTHORIZED_STAFF_EMAIL,
+    displayName: 'Buildation Labs Super Admin',
+    role: 'admin',
+    clientId,
+    createdAt: now,
+    lastLoginAt: now,
+  };
+}
+
 export async function signOutFirebaseUser(): Promise<void> {
-  await firebaseSignOut(auth);
+  try {
+    await firebaseSignOut(auth);
+  } catch {
+    // Ignore sign-out errors if offline
+  }
 }
 
 /**

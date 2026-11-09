@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 export default async function ProjectsIndexPage({
   searchParams,
 }: {
-  searchParams: Promise<{ client?: string }>;
+  searchParams: Promise<{ client?: string; q?: string }>;
 }) {
   const resolvedParams = await searchParams;
   const { clientId, config, content, isPreviewStaging, cmsEnvelope } =
@@ -31,7 +31,7 @@ export default async function ProjectsIndexPage({
           as="h1"
           kicker={`Portfolio Archive · ${config.brand.name}`}
           title="Selected Architectural Works & Completed Commissions"
-          subtitle="Filter our built work by commission type or London borough to explore planning strategies, spatial sections, and delivered cost outcomes."
+          subtitle="Search by project title or London borough in real-time, or filter our built work by architectural style and commission type."
           accentColor={config.brand.colors.accent}
         />
 
@@ -39,6 +39,7 @@ export default async function ProjectsIndexPage({
           config={config}
           projects={publishedProjects}
           activeClientId={clientId}
+          initialSearchQuery={resolvedParams?.q || ''}
         />
       </section>
     </SiteShell>

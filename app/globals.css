@@ -1,40 +1,28 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-serif: "Agbalumo", system-ui, Georgia, serif;
-  --font-sans: "Alumni Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
-.agbalumo-regular {
-  font-family: "Agbalumo", system-ui;
-  font-weight: 400;
-  font-style: normal;
-}
-
-.alumni-sans {
-  font-family: "Alumni Sans", sans-serif;
-  font-optical-sizing: auto;
-  font-style: normal;
-}
-
-/* Ensure all headlines and font-serif attention elements render in authentic Agbalumo 400 */
+/* Editorial Architectural Serif Headlines (Cormorant Garamond) */
 h1,
 h2,
 h3,
 .font-serif {
-  font-family: "Agbalumo", system-ui;
-  font-weight: 400;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-weight: 600;
   font-style: normal;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
 }
 
-/* Enhance Alumni Sans readability and proportion */
+/* Clean Architectural Sans-Serif Body & UI (Plus Jakarta Sans) */
 body {
-  font-family: "Alumni Sans", sans-serif;
+  font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   font-optical-sizing: auto;
-  font-weight: 500;
-  letter-spacing: 0.015em;
+  font-weight: 400;
+  letter-spacing: -0.005em;
 }
 
 /* ============================================================================

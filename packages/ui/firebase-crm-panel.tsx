@@ -14,6 +14,7 @@ import type { ClientConfig } from '../config/schema';
 import type { ScoredLeadRecord } from '../integrations/core/schemas';
 import { generateLeadAutomationSuite } from '../functions/automations';
 import { DownloadLeadReportButton } from './download-lead-report-button';
+import { LeadCrmStatusBadges } from './admin-enquiries-and-velocity';
 import {
   ShieldCheck,
   LogIn,
@@ -548,22 +549,28 @@ export function FirebaseCrmPanel({
                           {lead.qualified ? 'QUALIFIED' : 'EXCLUDED'}
                         </span>
                       </td>
-                      <td className="py-3.5 px-4 align-top">
-                        <select
-                          aria-label={`Pipeline stage for ${name}`}
-                          value={lead.status}
-                          onChange={(e) =>
-                            void handleStageUpdate(lead, e.target.value)
-                          }
-                          className="border bg-white px-2.5 py-1.5 text-xs font-mono text-[#141413]"
-                          style={{ borderColor }}
-                        >
-                          {pipelineStages.map((stage) => (
-                            <option key={stage} value={stage}>
-                              {stage}
-                            </option>
-                          ))}
-                        </select>
+                      <td className="py-3.5 px-4 align-top space-y-2">
+                        <LeadCrmStatusBadges
+                          lead={lead}
+                          testIdPrefix={`crm-status-badge-${lead.id}`}
+                        />
+                        <div>
+                          <select
+                            aria-label={`Pipeline stage for ${name}`}
+                            value={lead.status}
+                            onChange={(e) =>
+                              void handleStageUpdate(lead, e.target.value)
+                            }
+                            className="border bg-white px-2.5 py-1.5 text-xs font-mono text-[#141413]"
+                            style={{ borderColor }}
+                          >
+                            {pipelineStages.map((stage) => (
+                              <option key={stage} value={stage}>
+                                {stage}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
                       </td>
                       <td className="py-3.5 px-4 align-top">
                         {editingLeadId === lead.id ? (

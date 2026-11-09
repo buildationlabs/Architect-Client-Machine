@@ -266,18 +266,123 @@ export function computePipelineStageSummary(
   }));
 }
 
+export interface LeadDateRangeFilter {
+  /** Inclusive start date in YYYY-MM-DD (or ISO timestamp) format */
+  startDate?: string;
+  /** Inclusive end date in YYYY-MM-DD (or ISO timestamp) format */
+  endDate?: string;
+  /** Timezone for bucketing lead.createdAt into YYYY-MM-DD keys (defaults to 'UTC') */
+  timeZone?: string;
+}
+
+function normalizeDateInputKey(
+  rawDate: string | undefined | null,
+  timeZone = 'UTC'
+): string | null {
+  if (!rawDate || typeof rawDate !== 'string') return null;
+  const trimmed = rawDate.trim();
+  if (!trimmed) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    return trimmed;
+  }
+  return toIsoDayKey(trimmed, timeZone);
+}
+
 /**
- * Filters captured project enquiries by status ('All' | 'Qualified' | 'Excluded')
- * and optional search query matching client name, project type, or email address
- * without mutating or deleting any underlying lead records.
+ * Filters leads by an inclusive [startDate, endDate] timeframe based on `lead.createdAt`.
+ * If neither `startDate` nor `endDate` is active, returns a shallow copy of all leads.
+ */
+export function filterLeadsByDateRange(
+  leads: ScoredLeadRecord[] = [],
+  dateRange?: LeadDateRangeFilter
+): ScoredLeadRecord[] {
+  const safeLeads = Array.isArray(leads) ? leads : [];
+  if (!dateRange) {
+    return [...safeLeads];
+  }
+
+  const timeZone = dateRange.timeZone || 'UTC';
+  const startKey = normalizeDateInputKey(dateRange.startDate, timeZone);
+  const endKey = normalizeDateInputKey(dateRange.endDate, timeZone);
+
+  if (!startKey && !endKey) {
+    return [...safeLeads];
+  }
+
+  return safeLeads.filter((lead) => {
+    const leadDayKey = toIsoDayKey(lead?.createdAt, timeZone);
+    if (!leadDayKey) {
+      return false;
+    }
+    if (startKey && leadDayKey < startKey) {
+      return false;
+    }
+    if (endKey && leadDayKey > endKey) {
+      return false;
+    }
+    return true;
+  });
+}
+
+/**
+ * Computes the earliest (`minDate`) and latest (`maxDate`) YYYY-MM-DD keys across a lead list.
+ */
+export function computeLeadDateBounds(
+  leads: ScoredLeadRecord[] = [],
+  timeZone = 'UTC'
+): { minDate: string; maxDate: string } {
+  const safeLeads = Array.isArray(leads) ? leads : [];
+  const dayKeys = safeLeads
+    .map((l) => toIsoDayKey(l?.createdAt, timeZone))
+    .filter((k): k is string => Boolean(k))
+    .sort();
+
+  if (dayKeys.length === 0) {
+    return { minDate: '', maxDate: '' };
+  }
+
+  return {
+    minDate: dayKeys[0],
+    maxDate: dayKeys[dayKeys.length - 1],
+  };
+}
+
+/**
+ * Computes an inclusive [startDate, endDate] range of `days` ending on `anchorDayKey` (YYYY-MM-DD).
+ */
+export function resolveRelativeDateRangePreset(
+  anchorDayKey: string,
+  days: number
+): { startDate: string; endDate: string } {
+  const normalizedAnchor = normalizeDateInputKey(anchorDayKey, 'UTC');
+  if (!normalizedAnchor || days <= 0) {
+    return { startDate: '', endDate: '' };
+  }
+  const [year, month, day] = normalizedAnchor
+    .split('-')
+    .map((n) => Number.parseInt(n, 10));
+  const anchorUtc = Date.UTC(year, month - 1, day, 0, 0, 0, 0);
+  const startUtc = new Date(anchorUtc - Math.max(0, days - 1) * 86400 * 1000);
+  return {
+    startDate: startUtc.toISOString().slice(0, 10),
+    endDate: normalizedAnchor,
+  };
+}
+
+/**
+ * Filters captured project enquiries by status ('All' | 'Qualified' | 'Excluded'),
+ * optional search query matching client name, project type, or email address,
+ * and optional inclusive date range (`startDate` .. `endDate`) without mutating
+ * or deleting any underlying lead records.
  */
 export function filterLeadsByQualificationStatus(
   leads: ScoredLeadRecord[] = [],
   filterStatus: EnquiryFilterStatus = 'All',
-  searchQuery = ''
+  searchQuery = '',
+  dateRange?: LeadDateRangeFilter
 ): ScoredLeadRecord[] {
   const safeLeads = Array.isArray(leads) ? leads : [];
-  let filtered = safeLeads;
+  let filtered = filterLeadsByDateRange(safeLeads, dateRange);
 
   if (filterStatus === 'Qualified') {
     filtered = filtered.filter((lead) => isLeadQualified(lead));
@@ -556,6 +661,418 @@ export function buildLeadHistoryTimeline(lead: ScoredLeadRecord): LeadHistoryEve
     .map(({ sortMs: _unused, ...rest }) => rest);
 }
 
+export type BulkEnquiryAction =
+  | 'mark-contacted'
+  | 'send-followup-email'
+  | 'book-consultation'
+  | 'send-proposal'
+  | 'mark-won'
+  | 'archive-not-a-fit';
 
+export interface BulkActionDescriptor {
+  action: BulkEnquiryAction;
+  label: string;
+  nextStage?: string;
+  sendFollowUpEmail: boolean;
+  activityType: 'status-change' | 'email-sent';
+  summaryVerb: string;
+}
 
+export function resolveBulkActionDescriptor(
+  action: BulkEnquiryAction
+): BulkActionDescriptor {
+  switch (action) {
+    case 'mark-contacted':
+      return {
+        action,
+        label: 'Mark as Contacted',
+        nextStage: 'contacted',
+        sendFollowUpEmail: false,
+        activityType: 'status-change',
+        summaryVerb: 'Marked as Contacted',
+      };
+    case 'send-followup-email':
+      return {
+        action,
+        label: 'Send Follow-up Email',
+        nextStage: undefined,
+        sendFollowUpEmail: true,
+        activityType: 'email-sent',
+        summaryVerb: 'Dispatched follow-up email to',
+      };
+    case 'book-consultation':
+      return {
+        action,
+        label: 'Book Consultation',
+        nextStage: 'consultation',
+        sendFollowUpEmail: false,
+        activityType: 'status-change',
+        summaryVerb: 'Moved to Consultation Booked',
+      };
+    case 'send-proposal':
+      return {
+        action,
+        label: 'Move to Proposal',
+        nextStage: 'proposal',
+        sendFollowUpEmail: false,
+        activityType: 'status-change',
+        summaryVerb: 'Moved to RIBA Fee Proposal',
+      };
+    case 'mark-won':
+      return {
+        action,
+        label: 'Mark Commission Won',
+        nextStage: 'won',
+        sendFollowUpEmail: false,
+        activityType: 'status-change',
+        summaryVerb: 'Marked Commission Won for',
+      };
+    case 'archive-not-a-fit':
+      return {
+        action,
+        label: 'Archive (Not a Fit)',
+        nextStage: 'not-a-fit',
+        sendFollowUpEmail: false,
+        activityType: 'status-change',
+        summaryVerb: 'Archived (Not a Fit)',
+      };
+  }
+}
+
+export interface BulkActionResult {
+  updatedLeadsMap: Record<string, ScoredLeadRecord>;
+  affectedLeadIds: string[];
+  descriptor: BulkActionDescriptor;
+  feedbackMessage: string;
+}
+
+/**
+ * Pure bulk-action application across multiple selected leads.
+ */
+export function applyBulkActionToLeads(
+  leads: ScoredLeadRecord[],
+  selectedIds: string[],
+  action: BulkEnquiryAction,
+  timestampIso: string = new Date().toISOString()
+): BulkActionResult {
+  const descriptor = resolveBulkActionDescriptor(action);
+  const selectedSet = new Set(selectedIds);
+  const updatedLeadsMap: Record<string, ScoredLeadRecord> = {};
+  const affectedLeadIds: string[] = [];
+
+  for (const lead of leads) {
+    if (!selectedSet.has(lead.id)) continue;
+    affectedLeadIds.push(lead.id);
+
+    const clientName = lead.submission?.name || lead.id;
+    const nextStage =
+      descriptor.nextStage ??
+      (action === 'send-followup-email' && lead.status === 'new'
+        ? 'contacted'
+        : lead.status);
+
+    const existingActivities = Array.isArray(lead.activities)
+      ? lead.activities
+      : [];
+    const activityNote = `Bulk Action (${descriptor.label}): ${descriptor.summaryVerb} ${clientName}.`;
+
+    updatedLeadsMap[lead.id] = {
+      ...lead,
+      status: nextStage,
+      updatedAt: timestampIso,
+      activities: [
+        ...existingActivities,
+        {
+          id: `act-bulk-${lead.id}-${timestampIso}`,
+          type: descriptor.activityType,
+          actor: 'Principal Bulk Action',
+          content: activityNote,
+          timestamp: timestampIso,
+        },
+      ],
+    };
+  }
+
+  const count = affectedLeadIds.length;
+  const noun = count === 1 ? 'lead' : 'leads';
+  const feedbackMessage = `Bulk Action: ${descriptor.label} applied to ${count} ${noun}.`;
+
+  return {
+    updatedLeadsMap,
+    affectedLeadIds,
+    descriptor,
+    feedbackMessage,
+  };
+}
+
+export type CrmStatusBadgeKey =
+  | 'new'
+  | 'contacted'
+  | 'qualified'
+  | 'archived'
+  | 'consultation'
+  | 'proposal'
+  | 'won';
+
+export type CrmStatusBadgeLabel =
+  | 'New'
+  | 'Contacted'
+  | 'Qualified'
+  | 'Archived'
+  | 'Consultation'
+  | 'Proposal'
+  | 'Won';
+
+export interface CrmStatusBadgeDescriptor {
+  key: CrmStatusBadgeKey;
+  label: CrmStatusBadgeLabel;
+  bg: string;
+  border: string;
+  text: string;
+  dot: string;
+}
+
+const CRM_STATUS_BADGE_MAP: Record<CrmStatusBadgeKey, CrmStatusBadgeDescriptor> = {
+  new: {
+    key: 'new',
+    label: 'New',
+    bg: '#EFF6FF',
+    border: '#BFDBFE',
+    text: '#1D4ED8',
+    dot: '#2563EB',
+  },
+  contacted: {
+    key: 'contacted',
+    label: 'Contacted',
+    bg: '#FFFBEB',
+    border: '#FDE68A',
+    text: '#B45309',
+    dot: '#D97706',
+  },
+  qualified: {
+    key: 'qualified',
+    label: 'Qualified',
+    bg: '#ECFDF5',
+    border: '#A7F3D0',
+    text: '#047857',
+    dot: '#10B981',
+  },
+  archived: {
+    key: 'archived',
+    label: 'Archived',
+    bg: '#F4F2EC',
+    border: '#D5CFC4',
+    text: '#57554F',
+    dot: '#8C887F',
+  },
+  consultation: {
+    key: 'consultation',
+    label: 'Consultation',
+    bg: '#F5F3FF',
+    border: '#DDD6FE',
+    text: '#6D28D9',
+    dot: '#7C3AED',
+  },
+  proposal: {
+    key: 'proposal',
+    label: 'Proposal',
+    bg: '#FDF2F8',
+    border: '#FBCFE8',
+    text: '#BE185D',
+    dot: '#DB2777',
+  },
+  won: {
+    key: 'won',
+    label: 'Won',
+    bg: '#ECFDF3',
+    border: '#86EFAC',
+    text: '#166534',
+    dot: '#16A34A',
+  },
+};
+
+/**
+ * Resolves the primary CRM status badge ('New', 'Contacted', 'Qualified', 'Archived', etc.)
+ * for an individual lead row based on `lead.status` and `lead.qualified`.
+ */
+export function resolvePrimaryCrmStatusBadge(
+  lead: Pick<ScoredLeadRecord, 'status' | 'qualified'>
+): CrmStatusBadgeDescriptor {
+  const rawStatus = (lead?.status || 'new').trim().toLowerCase();
+
+  if (
+    rawStatus === 'not-a-fit' ||
+    rawStatus === 'lost' ||
+    rawStatus === 'archived'
+  ) {
+    return CRM_STATUS_BADGE_MAP.archived;
+  }
+  if (rawStatus === 'contacted') {
+    return CRM_STATUS_BADGE_MAP.contacted;
+  }
+  if (rawStatus === 'qualified') {
+    return CRM_STATUS_BADGE_MAP.qualified;
+  }
+  if (rawStatus === 'consultation') {
+    return CRM_STATUS_BADGE_MAP.consultation;
+  }
+  if (rawStatus === 'proposal') {
+    return CRM_STATUS_BADGE_MAP.proposal;
+  }
+  if (rawStatus === 'won') {
+    return CRM_STATUS_BADGE_MAP.won;
+  }
+  return CRM_STATUS_BADGE_MAP.new;
+}
+
+/**
+ * Resolves all applicable CRM status badges for a lead row so that both the
+ * pipeline stage ('New', 'Contacted', 'Archived', etc.) and qualification clarity
+ * ('Qualified' vs 'Archived') are immediately visible on every row.
+ */
+export function resolveLeadCrmStatusBadges(
+  lead: Pick<ScoredLeadRecord, 'status' | 'qualified'>
+): CrmStatusBadgeDescriptor[] {
+  const primary = resolvePrimaryCrmStatusBadge(lead);
+  const badges: CrmStatusBadgeDescriptor[] = [primary];
+
+  const isArchived = primary.key === 'archived';
+  if (!isArchived && lead?.qualified && primary.key !== 'qualified') {
+    badges.push(CRM_STATUS_BADGE_MAP.qualified);
+  } else if (!isArchived && !lead?.qualified) {
+    badges.push(CRM_STATUS_BADGE_MAP.archived);
+  }
+
+  return badges;
+}
+
+export type RealtimeActivityEventType = 'lead_submission' | 'system_event';
+
+export interface RealtimeActivityFeedItem {
+  id: string;
+  timestamp: string;
+  formattedTime: string;
+  type: RealtimeActivityEventType;
+  badgeLabel: 'Lead Submission' | 'System Event';
+  title: string;
+  subtitle: string;
+  actor: string;
+  leadId?: string;
+  statusBadge: CrmStatusBadgeDescriptor;
+}
+
+/**
+ * Builds a chronological (newest-first) real-time activity feed combining recent
+ * lead submissions and automated system events (enrichments, scoring, SLA emails, stage updates).
+ */
+export function buildRealtimeActivityFeed(
+  leads: ScoredLeadRecord[] = [],
+  maxItems = 16
+): RealtimeActivityFeedItem[] {
+  const safeLeads = Array.isArray(leads) ? leads : [];
+  const feed: Array<RealtimeActivityFeedItem & { sortMs: number }> = [];
+
+  for (const lead of safeLeads) {
+    if (!lead || typeof lead !== 'object') continue;
+    const baseMs = Date.parse(lead.createdAt);
+    const safeBaseMs = Number.isNaN(baseMs) ? Date.now() : baseMs;
+    const clientName = lead.submission?.name || 'Studio Enquirer';
+    const postcode = (lead.submission?.postcode || 'London').toUpperCase();
+    const projectType = (lead.submission?.projectType || 'project').replace(
+      /[-_]+/g,
+      ' '
+    );
+    const statusBadge = resolvePrimaryCrmStatusBadge(lead);
+
+    // 1. Lead Submission event
+    const submissionTimeIso = new Date(safeBaseMs).toISOString();
+    feed.push({
+      id: `feed-sub-${lead.id}`,
+      timestamp: submissionTimeIso,
+      formattedTime: formatHistoryTimestamp(submissionTimeIso),
+      type: 'lead_submission',
+      badgeLabel: 'Lead Submission',
+      title: `New Enquiry: ${clientName}`,
+      subtitle: `${postcode} · ${projectType} · Budget ${lead.submission?.budgetRange || 'TBC'}`,
+      actor: lead.submission?.email || 'Website Enquiry Form',
+      leadId: lead.id,
+      statusBadge,
+      sortMs: safeBaseMs,
+    });
+
+    // 2. System Event: Deterministic Scoring & Enrichment
+    const scoreTimeMs = safeBaseMs + 8000;
+    const scoreTimeIso = new Date(scoreTimeMs).toISOString();
+    feed.push({
+      id: `feed-sys-score-${lead.id}`,
+      timestamp: scoreTimeIso,
+      formattedTime: formatHistoryTimestamp(scoreTimeIso),
+      type: 'system_event',
+      badgeLabel: 'System Event',
+      title: `Scored ${lead.score}/100 (${getLeadPriority(lead.score)} Priority)`,
+      subtitle: `${clientName} · ${
+        lead.qualified ? 'Qualified for Principal Desk' : 'Archived / Below Threshold'
+      }`,
+      actor: 'scoring.engine · reliability.runner',
+      leadId: lead.id,
+      statusBadge: lead.qualified
+        ? CRM_STATUS_BADGE_MAP.qualified
+        : CRM_STATUS_BADGE_MAP.archived,
+      sortMs: scoreTimeMs,
+    });
+
+    // 3. System Event: Speed-to-Lead Auto-Reply SLA
+    if (lead.autoReplySent) {
+      const emailTimeMs = safeBaseMs + 14000;
+      const emailTimeIso = new Date(emailTimeMs).toISOString();
+      feed.push({
+        id: `feed-sys-email-${lead.id}`,
+        timestamp: emailTimeIso,
+        formattedTime: formatHistoryTimestamp(emailTimeIso),
+        type: 'system_event',
+        badgeLabel: 'System Event',
+        title: `Auto-Reply Dossier Sent (< 60s SLA)`,
+        subtitle: `Dispatched to ${lead.submission?.email || clientName}`,
+        actor: 'email.resend',
+        leadId: lead.id,
+        statusBadge,
+        sortMs: emailTimeMs,
+      });
+    }
+
+    // 4. Recent explicit CRM activities (stage changes, notes, overrides)
+    const activities = Array.isArray(lead.activities) ? lead.activities : [];
+    activities.forEach((act, idx) => {
+      const actMs = Date.parse(act.timestamp || '');
+      const resolvedMs = Number.isNaN(actMs)
+        ? safeBaseMs + 22000 + idx * 1000
+        : actMs;
+      const actIso = new Date(resolvedMs).toISOString();
+
+      feed.push({
+        id: `feed-act-${lead.id}-${act.id || idx}`,
+        timestamp: actIso,
+        formattedTime: formatHistoryTimestamp(actIso),
+        type: 'system_event',
+        badgeLabel: 'System Event',
+        title:
+          act.type === 'status-change'
+            ? `Stage Updated: ${clientName}`
+            : act.type === 'email-sent'
+              ? `Follow-Up Email Sent: ${clientName}`
+              : `CRM Audit Event: ${clientName}`,
+        subtitle: act.content || `Stage: ${lead.status}`,
+        actor: act.actor || 'Principal Architect',
+        leadId: lead.id,
+        statusBadge,
+        sortMs: resolvedMs,
+      });
+    });
+  }
+
+  return feed
+    .sort((a, b) => b.sortMs - a.sortMs)
+    .slice(0, Math.max(1, maxItems))
+    .map(({ sortMs: _unused, ...rest }) => rest);
+}
 

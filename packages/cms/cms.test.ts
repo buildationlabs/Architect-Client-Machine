@@ -176,3 +176,74 @@ test('HeadlessCmsStore supports provider switching and live CRUD for Projects, S
   headlessCmsStore.setActiveProvider('sanity.io');
   headlessCmsStore.resetToSeed('demo-architect');
 });
+
+test('Project Index Filtering: categorizes projects by Architectural Style, Building Type, and Borough with counts', async () => {
+  const {
+    deriveArchitecturalStyle,
+    deriveBuildingType,
+    buildProjectFilterPills,
+    filterProjectsByCriteria,
+  } = await import('../ui/project-filters');
+
+  const projects = loadClientDeployment('demo-architect').content.projects;
+  assert.equal(projects.length, 4);
+
+  // 1. Verify derived Architectural Styles
+  const canonbury = projects.find((p) => p.slug === 'canonbury-courtyard-house')!;
+  const belsize = projects.find((p) => p.slug === 'belsize-park-timber-pavilion')!;
+  const debeauvoir = projects.find((p) => p.slug === 'de-beauvoir-infill-mews')!;
+  const richmond = projects.find((p) => p.slug === 'richmond-green-orangerie')!;
+
+  assert.equal(deriveArchitecturalStyle(canonbury), 'Georgian & Regency Heritage');
+  assert.equal(deriveArchitecturalStyle(richmond), 'Georgian & Regency Heritage');
+  assert.equal(deriveArchitecturalStyle(belsize), 'Contemporary Timber & Brick');
+  assert.equal(deriveArchitecturalStyle(debeauvoir), 'Modernist Courtyard Mews');
+
+  // 2. Verify derived Building Types
+  assert.equal(deriveBuildingType(canonbury), 'Listed Building & Heritage Refurbishment');
+  assert.equal(deriveBuildingType(belsize), 'Full-House Remodel & Architectural Extension');
+  assert.equal(deriveBuildingType(debeauvoir), 'Bespoke New-Build Dwelling');
+
+  // 3. Verify filter pill options and counts
+  const pills = buildProjectFilterPills(projects);
+  assert.equal(pills.architecturalStyles[0].value, 'all');
+  assert.equal(pills.architecturalStyles[0].count, 4);
+
+  const heritageStylePill = pills.architecturalStyles.find(
+    (s) => s.value === 'Georgian & Regency Heritage'
+  );
+  assert.ok(heritageStylePill);
+  assert.equal(heritageStylePill.count, 2);
+
+  // 4. Verify filtering by Architectural Style and Building Type
+  const heritageOnly = filterProjectsByCriteria(projects, {
+    architecturalStyle: 'Georgian & Regency Heritage',
+  });
+  assert.equal(heritageOnly.length, 2);
+
+  const timberOnly = filterProjectsByCriteria(projects, {
+    architecturalStyle: 'Contemporary Timber & Brick',
+  });
+  assert.equal(timberOnly.length, 1);
+  assert.equal(timberOnly[0].slug, 'belsize-park-timber-pavilion');
+
+  const newBuildOnly = filterProjectsByCriteria(projects, {
+    buildingType: 'Bespoke New-Build Dwelling',
+  });
+  assert.equal(newBuildOnly.length, 1);
+  assert.equal(newBuildOnly[0].slug, 'de-beauvoir-infill-mews');
+
+  // 5. Verify real-time searchQuery filtering by project title or borough
+  const byTitleQuery = filterProjectsByCriteria(projects, {
+    searchQuery: 'canonbury courtyard',
+  });
+  assert.equal(byTitleQuery.length, 1);
+  assert.equal(byTitleQuery[0].slug, 'canonbury-courtyard-house');
+
+  const byBoroughQuery = filterProjectsByCriteria(projects, {
+    searchQuery: 'richmond',
+  });
+  assert.equal(byBoroughQuery.length, 1);
+  assert.equal(byBoroughQuery[0].slug, 'richmond-green-orangerie');
+});
+

@@ -266,10 +266,10 @@ export function CenteredSectionHeader({
         </div>
       )}
       <HeadingTag
-        className={`agbalumo-regular font-serif ${
+        className={`font-serif font-semibold ${
           as === 'h1'
-            ? 'text-4xl sm:text-5xl md:text-[3.35rem] leading-[1.12]'
-            : 'text-3xl sm:text-4xl md:text-[2.65rem] leading-[1.16]'
+            ? 'text-4xl sm:text-5xl md:text-[3.5rem] leading-[1.08]'
+            : 'text-3xl sm:text-4xl md:text-[2.75rem] leading-[1.12]'
         } tracking-tight ${light ? 'text-white' : 'text-[#141413]'}`}
         style={{ textWrap: 'balance' }}
       >
@@ -277,8 +277,8 @@ export function CenteredSectionHeader({
       </HeadingTag>
       {subtitle && (
         <p
-          className={`alumni-sans text-lg sm:text-xl leading-relaxed max-w-2xl mx-auto ${
-            light ? 'text-[#E0DAD0]' : 'text-[#4A4842]'
+          className={`text-sm sm:text-base leading-relaxed max-w-2xl mx-auto ${
+            light ? 'text-[#E0DAD0]' : 'text-[#57554F]'
           }`}
         >
           {subtitle}

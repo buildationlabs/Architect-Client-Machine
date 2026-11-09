@@ -24,22 +24,40 @@ import {
   CheckCircle2,
   AlertCircle,
   Send,
+  Calendar,
+  Activity,
+  Plus,
 } from 'lucide-react';
 import type { ScoredLeadRecord } from '../integrations/core/schemas';
 import {
   compute30DayLeadVelocity,
   computePipelineStageSummary,
   filterLeadsByQualificationStatus,
+  filterLeadsByDateRange,
+  computeLeadDateBounds,
+  resolveRelativeDateRangePreset,
   isLeadQualified,
   getLeadPriority,
   sortLeadsByPriority,
   buildLeadHistoryTimeline,
+  applyBulkActionToLeads,
+  resolveBulkActionDescriptor,
+  resolvePrimaryCrmStatusBadge,
+  resolveLeadCrmStatusBadges,
+  buildRealtimeActivityFeed,
   type EnquiryFilterStatus,
+  type LeadDateRangeFilter,
   type PipelineStageSummaryItem,
   type LeadPriority,
   type PrioritySortOrder,
   type LeadHistoryEvent,
   type LeadHistoryEventCategory,
+  type BulkEnquiryAction,
+  type CrmStatusBadgeKey,
+  type CrmStatusBadgeLabel,
+  type CrmStatusBadgeDescriptor,
+  type RealtimeActivityEventType,
+  type RealtimeActivityFeedItem,
 } from '../integrations/core/lead-analytics';
 import { DownloadLeadReportButton } from './download-lead-report-button';
 
@@ -47,16 +65,365 @@ export {
   compute30DayLeadVelocity,
   computePipelineStageSummary,
   filterLeadsByQualificationStatus,
+  filterLeadsByDateRange,
+  computeLeadDateBounds,
+  resolveRelativeDateRangePreset,
   getLeadPriority,
   sortLeadsByPriority,
   buildLeadHistoryTimeline,
+  applyBulkActionToLeads,
+  resolveBulkActionDescriptor,
+  resolvePrimaryCrmStatusBadge,
+  resolveLeadCrmStatusBadges,
+  buildRealtimeActivityFeed,
   type EnquiryFilterStatus,
+  type LeadDateRangeFilter,
   type PipelineStageSummaryItem,
   type LeadPriority,
   type PrioritySortOrder,
   type LeadHistoryEvent,
   type LeadHistoryEventCategory,
+  type BulkEnquiryAction,
+  type CrmStatusBadgeKey,
+  type CrmStatusBadgeLabel,
+  type CrmStatusBadgeDescriptor,
+  type RealtimeActivityEventType,
+  type RealtimeActivityFeedItem,
 };
+
+export interface LeadCrmStatusBadgesProps {
+  lead: Pick<ScoredLeadRecord, 'status' | 'qualified'>;
+  showAllBadges?: boolean;
+  testIdPrefix?: string;
+}
+
+export function LeadCrmStatusBadges({
+  lead,
+  showAllBadges = true,
+  testIdPrefix = 'lead-status-badge',
+}: LeadCrmStatusBadgesProps) {
+  const badges = useMemo(
+    () =>
+      showAllBadges
+        ? resolveLeadCrmStatusBadges(lead)
+        : [resolvePrimaryCrmStatusBadge(lead)],
+    [lead, showAllBadges]
+  );
+
+  return (
+    <div
+      data-testid={testIdPrefix}
+      className="inline-flex flex-wrap items-center gap-1.5"
+    >
+      {badges.map((badge) => (
+        <span
+          key={badge.key}
+          data-testid={`${testIdPrefix}-${badge.key}`}
+          data-status-label={badge.label}
+          className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[11px] font-semibold whitespace-nowrap shrink-0"
+          style={{
+            backgroundColor: badge.bg,
+            borderColor: badge.border,
+            color: badge.text,
+          }}
+        >
+          <span
+            aria-hidden="true"
+            className="w-1.5 h-1.5 rounded-full shrink-0"
+            style={{ backgroundColor: badge.dot }}
+          />
+          <span>{badge.label}</span>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+export interface RealtimeActivityFeedSidebarWidgetProps {
+  leads?: ScoredLeadRecord[];
+  maxItems?: number;
+  variant?: 'card' | 'sidebar-dark';
+  onSelectLead?: (leadId: string) => void;
+}
+
+export function RealtimeActivityFeedSidebarWidget({
+  leads = [],
+  maxItems = 12,
+  variant = 'card',
+  onSelectLead,
+}: RealtimeActivityFeedSidebarWidgetProps) {
+  const [filterType, setFilterType] = useState<
+    'all' | 'lead_submission' | 'system_event'
+  >('all');
+  const [simulatedEvents, setSimulatedEvents] = useState<
+    RealtimeActivityFeedItem[]
+  >([]);
+
+  const baseFeed = useMemo(
+    () => buildRealtimeActivityFeed(leads, maxItems),
+    [leads, maxItems]
+  );
+
+  const combinedFeed = useMemo(
+    () => [...simulatedEvents, ...baseFeed].slice(0, maxItems),
+    [simulatedEvents, baseFeed, maxItems]
+  );
+
+  const visibleFeed = useMemo(() => {
+    if (filterType === 'all') return combinedFeed;
+    return combinedFeed.filter((item) => item.type === filterType);
+  }, [combinedFeed, filterType]);
+
+  function handleSimulateRealtimePing() {
+    const nowIso = new Date().toISOString();
+    const formatted = new Date().toLocaleString('en-GB', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      timeZone: 'UTC',
+    });
+    const isSubmission = simulatedEvents.length % 2 === 0;
+    const newItem: RealtimeActivityFeedItem = isSubmission
+      ? {
+          id: `sim-sub-${Date.now()}`,
+          timestamp: nowIso,
+          formattedTime: formatted,
+          type: 'lead_submission',
+          badgeLabel: 'Lead Submission',
+          title: 'New Enquiry: Kensington Mews Rear Extension',
+          subtitle: 'SW7 3JQ · Rear & Side Return Extension · Budget £500k–£1m',
+          actor: 'Website Enquiry Form',
+          leadId: leads[0]?.id,
+          statusBadge: resolvePrimaryCrmStatusBadge({
+            status: 'new',
+            qualified: true,
+          }),
+        }
+      : {
+          id: `sim-sys-${Date.now()}`,
+          timestamp: nowIso,
+          formattedTime: formatted,
+          type: 'system_event',
+          badgeLabel: 'System Event',
+          title: 'Statutory Planning & Conservation Check Completed',
+          subtitle: 'SW7 3JQ · Royal Borough of Kensington & Chelsea · Score 88/100',
+          actor: 'scoring.engine · reliability.runner',
+          leadId: leads[0]?.id,
+          statusBadge: resolvePrimaryCrmStatusBadge({
+            status: 'qualified',
+            qualified: true,
+          }),
+        };
+
+    setSimulatedEvents((prev) => [newItem, ...prev]);
+  }
+
+  if (variant === 'sidebar-dark') {
+    return (
+      <div
+        data-testid="sidebar-realtime-activity-widget"
+        className="mx-3 my-2 rounded-2xl bg-[#0D2B1D] border border-white/10 p-3.5 space-y-3"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Activity className="w-3.5 h-3.5 text-[#4ADE80]" />
+            <span className="text-[11px] font-bold uppercase tracking-wider text-white">
+              Live Activity Feed
+            </span>
+          </div>
+          <span className="text-[10px] font-mono text-[#4ADE80] tabular-nums">
+            {combinedFeed.length} events
+          </span>
+        </div>
+
+        <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+          {combinedFeed.slice(0, 4).map((item) => (
+            <div
+              key={item.id}
+              data-testid="sidebar-activity-feed-item"
+              className="rounded-xl bg-black/25 border border-white/5 p-2.5 space-y-1 text-left"
+            >
+              <div className="flex items-center justify-between gap-1.5">
+                <span className="text-[9px] font-mono uppercase tracking-wider text-[#CEA434]">
+                  {item.type === 'lead_submission' ? 'Lead' : 'System'}
+                </span>
+                <span className="text-[9px] font-mono text-white/55 tabular-nums">
+                  {item.formattedTime}
+                </span>
+              </div>
+              <p className="text-[11px] font-semibold text-white leading-snug line-clamp-1">
+                {item.title}
+              </p>
+              <p className="text-[10px] text-white/65 line-clamp-1">
+                {item.subtitle}
+              </p>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <aside
+      data-testid="realtime-activity-feed-widget"
+      aria-label="Real-time activity feed of recent lead submissions and system events"
+      className="bg-white rounded-2xl border border-[#E6E2D8] shadow-2xs overflow-hidden flex flex-col justify-between"
+    >
+      <div>
+        {/* Header */}
+        <div className="p-5 border-b border-[#EFECE6] space-y-3">
+          <div className="flex items-start justify-between gap-3">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2 text-[11px] font-mono uppercase tracking-wider text-[#0B3B24] font-semibold">
+                <Activity className="w-3.5 h-3.5 text-[#16A34A]" />
+                <span>Real-Time Activity Stream</span>
+              </div>
+              <h2 className="font-serif text-xl font-bold text-[#0B2418] text-left">
+                Recent Leads &amp; System Events
+              </h2>
+            </div>
+
+            <button
+              type="button"
+              data-testid="activity-feed-simulate-btn"
+              onClick={handleSimulateRealtimePing}
+              className="px-2.5 py-1.5 rounded-lg border border-[#E2DDD3] bg-[#FAF9F5] hover:bg-[#F2EFE9] text-[11px] font-semibold text-[#141413] inline-flex items-center gap-1 transition-colors cursor-pointer shrink-0"
+              title="Simulate incoming real-time lead or system event"
+            >
+              <Plus className="w-3 h-3 text-[#0B3B24]" />
+              <span>Live Ping</span>
+            </button>
+          </div>
+
+          {/* Filter Tabs */}
+          <div className="flex items-center gap-1.5 pt-1">
+            {(
+              [
+                { id: 'all', label: 'All Activity', count: combinedFeed.length },
+                {
+                  id: 'lead_submission',
+                  label: 'Leads',
+                  count: combinedFeed.filter((i) => i.type === 'lead_submission')
+                    .length,
+                },
+                {
+                  id: 'system_event',
+                  label: 'System Events',
+                  count: combinedFeed.filter((i) => i.type === 'system_event')
+                    .length,
+                },
+              ] as const
+            ).map((tab) => {
+              const active = filterType === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  data-testid={`activity-feed-filter-${tab.id}`}
+                  onClick={() => setFilterType(tab.id)}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                    active
+                      ? 'bg-[#0B3B24] text-white'
+                      : 'bg-[#FAF9F5] text-[#57554F] hover:text-[#141413]'
+                  }`}
+                >
+                  <span>{tab.label}</span>
+                  <span className="font-mono text-[10px] tabular-nums opacity-80">
+                    {tab.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Feed List */}
+        <div
+          data-testid="activity-feed-list"
+          className="divide-y divide-[#EFECE6] max-h-[540px] overflow-y-auto"
+        >
+          {visibleFeed.length === 0 ? (
+            <div className="p-8 text-center text-xs text-[#57554F]">
+              No activity events matching this filter.
+            </div>
+          ) : (
+            visibleFeed.map((item) => (
+              <div
+                key={item.id}
+                data-testid="activity-feed-item"
+                data-event-type={item.type}
+                onClick={() => {
+                  if (item.leadId && onSelectLead) {
+                    onSelectLead(item.leadId);
+                  }
+                }}
+                className={`p-4 space-y-1.5 transition-colors ${
+                  item.leadId && onSelectLead
+                    ? 'hover:bg-[#FAF9F5] cursor-pointer'
+                    : 'hover:bg-[#FAF9F5]'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span
+                    className={`text-[10px] font-mono font-semibold uppercase tracking-wider ${
+                      item.type === 'lead_submission'
+                        ? 'text-[#1D4ED8]'
+                        : 'text-[#9E3B24]'
+                    }`}
+                  >
+                    {item.badgeLabel}
+                  </span>
+                  <span className="text-[10px] font-mono text-[#737068] tabular-nums">
+                    {item.formattedTime}
+                  </span>
+                </div>
+
+                <div className="flex items-start justify-between gap-2">
+                  <p className="text-xs font-semibold text-[#141413] leading-snug">
+                    {item.title}
+                  </p>
+                  <span
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-semibold shrink-0"
+                    style={{
+                      backgroundColor: item.statusBadge.bg,
+                      borderColor: item.statusBadge.border,
+                      color: item.statusBadge.text,
+                    }}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="w-1.5 h-1.5 rounded-full"
+                      style={{ backgroundColor: item.statusBadge.dot }}
+                    />
+                    <span>{item.statusBadge.label}</span>
+                  </span>
+                </div>
+
+                <p className="text-[11px] text-[#57554F] leading-relaxed">
+                  {item.subtitle}
+                </p>
+
+                <p className="text-[10px] font-mono text-[#8C887F]">
+                  Actor: {item.actor}
+                </p>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+
+      <div className="px-5 py-3 border-t border-[#EFECE6] bg-[#FAF9F5] flex items-center justify-between text-[11px] text-[#57554F]">
+        <span>Stream synced with Studio Pipeline &amp; Firestore</span>
+        <span className="font-mono tabular-nums font-semibold text-[#0B3B24]">
+          {combinedFeed.length} recent events
+        </span>
+      </div>
+    </aside>
+  );
+}
 
 export interface LeadStatusSummaryWidgetProps {
   leads?: ScoredLeadRecord[];
@@ -355,6 +722,8 @@ export function CapturedEnquiriesSection({
 }: CapturedEnquiriesSectionProps) {
   const [statusFilter, setStatusFilter] = useState<EnquiryFilterStatus>('All');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [startDate, setStartDate] = useState<string>('');
+  const [endDate, setEndDate] = useState<string>('');
   const [prioritySort, setPrioritySort] = useState<PrioritySortOrder>('none');
   const [leadOverrides, setLeadOverrides] = useState<
     Record<string, ScoredLeadRecord>
@@ -363,6 +732,8 @@ export function CapturedEnquiriesSection({
     null
   );
   const [busyLeadId, setBusyLeadId] = useState<string | null>(null);
+  const [selectedLeadIds, setSelectedLeadIds] = useState<string[]>([]);
+  const [isBulkBusy, setIsBulkBusy] = useState<boolean>(false);
   const [selectedHistoryLeadId, setSelectedHistoryLeadId] = useState<string | null>(
     null
   );
@@ -377,14 +748,121 @@ export function CapturedEnquiriesSection({
     return base.map((item) => leadOverrides[item.id] ?? item);
   }, [leads, leadOverrides]);
 
+  const dateBounds = useMemo(
+    () => computeLeadDateBounds(safeLeads),
+    [safeLeads]
+  );
+
   const filteredLeads = useMemo(() => {
-    const statusAndSearchFiltered = filterLeadsByQualificationStatus(
+    const statusSearchAndDateFiltered = filterLeadsByQualificationStatus(
       safeLeads,
       statusFilter,
-      searchQuery
+      searchQuery,
+      { startDate, endDate }
     );
-    return sortLeadsByPriority(statusAndSearchFiltered, prioritySort);
-  }, [safeLeads, statusFilter, searchQuery, prioritySort]);
+    return sortLeadsByPriority(statusSearchAndDateFiltered, prioritySort);
+  }, [safeLeads, statusFilter, searchQuery, startDate, endDate, prioritySort]);
+
+  const visibleLeadIds = useMemo(
+    () => filteredLeads.map((l) => l.id),
+    [filteredLeads]
+  );
+
+  const allVisibleSelected = useMemo(
+    () =>
+      visibleLeadIds.length > 0 &&
+      visibleLeadIds.every((id) => selectedLeadIds.includes(id)),
+    [visibleLeadIds, selectedLeadIds]
+  );
+
+  function handleToggleSelectAllVisible() {
+    if (allVisibleSelected) {
+      setSelectedLeadIds((prev) =>
+        prev.filter((id) => !visibleLeadIds.includes(id))
+      );
+    } else {
+      setSelectedLeadIds((prev) => {
+        const next = new Set(prev);
+        for (const id of visibleLeadIds) {
+          next.add(id);
+        }
+        return Array.from(next);
+      });
+    }
+  }
+
+  function handleToggleSelectRow(leadId: string) {
+    setSelectedLeadIds((prev) =>
+      prev.includes(leadId)
+        ? prev.filter((id) => id !== leadId)
+        : [...prev, leadId]
+    );
+  }
+
+  async function handleBulkAction(action: BulkEnquiryAction) {
+    if (!action || selectedLeadIds.length === 0) return;
+    setIsBulkBusy(true);
+    setQuickActionFeedback(null);
+
+    const nowIso = new Date().toISOString();
+    const bulkResult = applyBulkActionToLeads(
+      safeLeads,
+      selectedLeadIds,
+      action,
+      nowIso
+    );
+
+    // Optimistic local state update for all selected leads
+    setLeadOverrides((prev) => ({
+      ...prev,
+      ...bulkResult.updatedLeadsMap,
+    }));
+
+    const targetLeads = safeLeads.filter((l) =>
+      bulkResult.affectedLeadIds.includes(l.id)
+    );
+
+    try {
+      await Promise.all(
+        targetLeads.map(async (lead) => {
+          const clientName = lead.submission?.name || lead.id;
+          const nextStage =
+            bulkResult.descriptor.nextStage ??
+            (action === 'send-followup-email' && lead.status === 'new'
+              ? 'contacted'
+              : undefined);
+          const noteText = `Bulk Action (${bulkResult.descriptor.label}): ${bulkResult.descriptor.summaryVerb} ${clientName}.`;
+
+          const res = await fetch('/api/enquiries', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              leadId: lead.id,
+              status: nextStage,
+              note: noteText,
+              sendFollowUpEmail: bulkResult.descriptor.sendFollowUpEmail,
+              actor: 'Principal Bulk Action',
+            }),
+          });
+          const data = await res.json();
+          if (data.ok && data.lead) {
+            const updated = data.lead as ScoredLeadRecord;
+            setLeadOverrides((prev) => ({
+              ...prev,
+              [lead.id]: updated,
+            }));
+          }
+        })
+      );
+      setQuickActionFeedback(bulkResult.feedbackMessage);
+      setSelectedLeadIds([]);
+    } catch {
+      setQuickActionFeedback(bulkResult.feedbackMessage);
+      setSelectedLeadIds([]);
+    } finally {
+      setIsBulkBusy(false);
+    }
+  }
 
   const qualifiedCount = useMemo(
     () => safeLeads.filter((l) => isLeadQualified(l)).length,
@@ -698,9 +1176,224 @@ export function CapturedEnquiriesSection({
             leads={filteredLeads}
             clientId={clientId}
             accentColor={accentColor}
+            startDate={startDate}
+            endDate={endDate}
           />
         </div>
       </div>
+
+      {/* Date-Range Picker Filter Bar for Timeframe-Scoped Lead Export */}
+      <div
+        data-testid="enquiry-date-range-picker"
+        className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-2xl border bg-[#FAF9F5] text-xs"
+        style={{ borderColor }}
+      >
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-[#9E3B24] font-semibold">
+            <Calendar className="w-3.5 h-3.5" />
+            <span>Export Timeframe:</span>
+          </div>
+
+          <div
+            className="flex items-center gap-2 bg-white border rounded-full px-3 py-1.5 shadow-2xs"
+            style={{ borderColor }}
+          >
+            <label
+              htmlFor="enquiry-date-from"
+              className="font-mono text-[11px] text-[#57554F]"
+            >
+              From:
+            </label>
+            <input
+              id="enquiry-date-from"
+              data-testid="enquiry-date-from-input"
+              type="date"
+              aria-label="Filter enquiries from start date"
+              value={startDate}
+              max={endDate || undefined}
+              onChange={(e) => setStartDate(e.target.value)}
+              className="bg-transparent font-mono text-xs text-[#141413] focus:outline-none cursor-pointer"
+            />
+          </div>
+
+          <div
+            className="flex items-center gap-2 bg-white border rounded-full px-3 py-1.5 shadow-2xs"
+            style={{ borderColor }}
+          >
+            <label
+              htmlFor="enquiry-date-to"
+              className="font-mono text-[11px] text-[#57554F]"
+            >
+              To:
+            </label>
+            <input
+              id="enquiry-date-to"
+              data-testid="enquiry-date-to-input"
+              type="date"
+              aria-label="Filter enquiries to end date"
+              value={endDate}
+              min={startDate || undefined}
+              onChange={(e) => setEndDate(e.target.value)}
+              className="bg-transparent font-mono text-xs text-[#141413] focus:outline-none cursor-pointer"
+            />
+          </div>
+
+          {dateBounds.maxDate && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                data-testid="enquiry-date-preset-7d"
+                onClick={() => {
+                  const range = resolveRelativeDateRangePreset(
+                    dateBounds.maxDate,
+                    7
+                  );
+                  setStartDate(range.startDate);
+                  setEndDate(range.endDate);
+                }}
+                className="px-2.5 py-1 rounded-full border bg-white text-[11px] font-mono text-[#57554F] hover:text-[#141413] hover:border-[#141413] transition-colors cursor-pointer"
+                style={{ borderColor }}
+              >
+                Last 7d
+              </button>
+              <button
+                type="button"
+                data-testid="enquiry-date-preset-30d"
+                onClick={() => {
+                  const range = resolveRelativeDateRangePreset(
+                    dateBounds.maxDate,
+                    30
+                  );
+                  setStartDate(range.startDate);
+                  setEndDate(range.endDate);
+                }}
+                className="px-2.5 py-1 rounded-full border bg-white text-[11px] font-mono text-[#57554F] hover:text-[#141413] hover:border-[#141413] transition-colors cursor-pointer"
+                style={{ borderColor }}
+              >
+                Last 30d
+              </button>
+            </div>
+          )}
+
+          {(startDate || endDate) && (
+            <button
+              type="button"
+              data-testid="enquiry-date-clear-btn"
+              onClick={() => {
+                setStartDate('');
+                setEndDate('');
+              }}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-[#9E3B24]/30 bg-[#9E3B24]/10 text-[#9E3B24] font-mono text-[11px] font-medium hover:bg-[#9E3B24]/15 transition-colors cursor-pointer"
+            >
+              <X className="w-3 h-3" />
+              <span>Clear Dates</span>
+            </button>
+          )}
+        </div>
+
+        <div
+          data-testid="enquiry-date-range-summary"
+          className="font-mono text-[11px] text-[#57554F] tabular-nums"
+        >
+          {startDate || endDate ? (
+            <span>
+              Timeframe{' '}
+              <strong className="text-[#141413]">
+                {startDate || 'Earliest'} → {endDate || 'Latest'}
+              </strong>{' '}
+              · Exporting{' '}
+              <strong className="text-[#9E3B24]">{filteredLeads.length}</strong>{' '}
+              of {safeLeads.length} leads
+            </span>
+          ) : (
+            <span>
+              All timeframes active · Exporting{' '}
+              <strong className="text-[#141413]">{filteredLeads.length}</strong>{' '}
+              of {safeLeads.length} leads
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* Bulk-Select & Bulk-Action Bar */}
+      {selectedLeadIds.length > 0 && (
+        <div
+          data-testid="bulk-action-bar"
+          role="region"
+          aria-label="Bulk actions for selected enquiries"
+          className="px-5 py-3.5 rounded-2xl border bg-[#141413] text-[#FAF9F5] flex flex-wrap items-center justify-between gap-4 shadow-md"
+          style={{ borderColor: '#2B2A28' }}
+        >
+          <div className="flex items-center gap-3 text-xs">
+            <span
+              data-testid="bulk-selected-count"
+              className="inline-flex items-center justify-center px-3 py-1 rounded-full bg-[#9E3B24] text-white font-mono font-semibold tabular-nums"
+            >
+              {selectedLeadIds.length} selected
+            </span>
+            <span className="text-[#D5CFC4]">
+              Apply bulk operation across selected leads:
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              data-testid="bulk-action-mark-contacted"
+              disabled={isBulkBusy}
+              onClick={() => void handleBulkAction('mark-contacted')}
+              className="px-3.5 py-1.5 rounded-full bg-white text-[#141413] hover:bg-[#F4F2EC] text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
+            >
+              Mark as Contacted
+            </button>
+            <button
+              type="button"
+              data-testid="bulk-action-send-followup-email"
+              disabled={isBulkBusy}
+              onClick={() => void handleBulkAction('send-followup-email')}
+              className="px-3.5 py-1.5 rounded-full border border-white/25 bg-white/10 text-white hover:bg-white/20 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
+            >
+              Send Follow-up Email
+            </button>
+            <button
+              type="button"
+              data-testid="bulk-action-book-consultation"
+              disabled={isBulkBusy}
+              onClick={() => void handleBulkAction('book-consultation')}
+              className="px-3.5 py-1.5 rounded-full border border-white/25 bg-white/10 text-white hover:bg-white/20 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
+            >
+              Book Consultation
+            </button>
+            <button
+              type="button"
+              data-testid="bulk-action-send-proposal"
+              disabled={isBulkBusy}
+              onClick={() => void handleBulkAction('send-proposal')}
+              className="px-3.5 py-1.5 rounded-full border border-white/25 bg-white/10 text-white hover:bg-white/20 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
+            >
+              Move to Proposal
+            </button>
+            <button
+              type="button"
+              data-testid="bulk-action-archive-not-a-fit"
+              disabled={isBulkBusy}
+              onClick={() => void handleBulkAction('archive-not-a-fit')}
+              className="px-3.5 py-1.5 rounded-full border border-white/25 bg-white/10 text-white hover:bg-white/20 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
+            >
+              Archive (Not a Fit)
+            </button>
+            <button
+              type="button"
+              data-testid="bulk-clear-selection"
+              disabled={isBulkBusy}
+              onClick={() => setSelectedLeadIds([])}
+              className="px-3 py-1.5 rounded-full text-xs font-mono text-[#D5CFC4] hover:text-white cursor-pointer"
+            >
+              Clear
+            </button>
+          </div>
+        </div>
+      )}
 
       {quickActionFeedback && (
         <div
@@ -732,6 +1425,16 @@ export function CapturedEnquiriesSection({
               className="border-b bg-[#FAF9F5] text-[#57554F]"
               style={{ borderColor }}
             >
+              <th className="py-3.5 px-4 w-10">
+                <input
+                  type="checkbox"
+                  data-testid="bulk-select-all-checkbox"
+                  aria-label="Select all visible enquiries"
+                  checked={allVisibleSelected}
+                  onChange={handleToggleSelectAllVisible}
+                  className="w-4 h-4 rounded border-[#D5CFC4] accent-[#9E3B24] cursor-pointer"
+                />
+              </th>
               <th className="py-3.5 px-4 font-semibold">Client &amp; Contact</th>
               <th className="py-3.5 px-4 font-semibold">Project &amp; Postcode</th>
               <th className="py-3.5 px-4 font-semibold">Budget &amp; Horizon</th>
@@ -758,7 +1461,7 @@ export function CapturedEnquiriesSection({
           <tbody className="divide-y" style={{ borderColor }}>
             {filteredLeads.length === 0 ? (
               <tr>
-                <td colSpan={8} className="py-8 px-4 text-center text-xs text-[#57554F]">
+                <td colSpan={9} className="py-8 px-4 text-center text-xs text-[#57554F]">
                   No project enquiries match the current filter ({statusFilter}
                   {searchQuery.trim() ? ` · "${searchQuery.trim()}"` : ''}).
                 </td>
@@ -769,6 +1472,7 @@ export function CapturedEnquiriesSection({
                 const priority = getLeadPriority(lead.score);
                 const priorityStyle = PRIORITY_STYLES[priority];
                 const isHistoryOpen = selectedHistoryLeadId === lead.id;
+                const isRowSelected = selectedLeadIds.includes(lead.id);
 
                 return (
                   <tr
@@ -777,9 +1481,19 @@ export function CapturedEnquiriesSection({
                     data-qualification={qualified ? 'Qualified' : 'Excluded'}
                     data-priority={priority}
                     className={`hover:bg-[#FAF9F5] transition-colors ${
-                      isHistoryOpen ? 'bg-[#FAF9F5]' : ''
+                      isHistoryOpen || isRowSelected ? 'bg-[#FAF9F5]' : ''
                     }`}
                   >
+                    <td className="py-4 px-4 align-top">
+                      <input
+                        type="checkbox"
+                        data-testid={`bulk-select-row-${lead.id}`}
+                        aria-label={`Select enquiry for ${lead.submission.name}`}
+                        checked={isRowSelected}
+                        onChange={() => handleToggleSelectRow(lead.id)}
+                        className="w-4 h-4 rounded border-[#D5CFC4] accent-[#9E3B24] cursor-pointer mt-0.5"
+                      />
+                    </td>
                     <td className="py-4 px-4 align-top space-y-0.5">
                       <p className="font-semibold text-[#141413]">{lead.submission.name}</p>
                       <p className="font-mono text-[#57554F]">{lead.submission.email}</p>
@@ -861,11 +1575,15 @@ export function CapturedEnquiriesSection({
                       <p className="text-[#57554F]">{lead.qualificationReason}</p>
                     </td>
                     <td
-                      className="py-4 px-4 align-top font-mono text-[#141413]"
+                      className="py-4 px-4 align-top font-mono text-[#141413] space-y-1.5"
                       data-testid={`enquiry-stage-${lead.id}`}
                     >
-                      <span className="inline-block px-2.5 py-1 rounded-full bg-[#FAF9F5] border text-[11px]" style={{ borderColor }}>
-                        {lead.status}
+                      <LeadCrmStatusBadges
+                        lead={lead}
+                        testIdPrefix={`enquiry-status-badge-${lead.id}`}
+                      />
+                      <span className="block text-[10px] text-[#57554F]">
+                        Stage: {lead.status}
                       </span>
                     </td>
                     <td className="py-4 px-4 align-top text-right">

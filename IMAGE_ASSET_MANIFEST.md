@@ -17,6 +17,17 @@ To replace any image with your own photography:
 
 ---
 
+## Permanent Codebase Rule: Dribbble Architectural Image & Visual Presentation Standard
+
+All photography, plates, and visual cards across the codebase must adhere to the **Dribbble Editorial Architectural Standard**:
+
+1. **Zero Text or Pill Badges on Photography**: Never overlay text labels, category pills, floating text cards, or watermarks directly on top of project or studio photographs (`ArchitecturalPlate`). Let the architectural photography stand unobstructed; place titles, metadata, and actions cleanly below or beside the image frame.
+2. **Zero-Pill Clutter Discipline**: Do not stack rows of decorative pill tags above headlines or inside filter cards. Reserve rounded buttons strictly for primary interactive actions (`Book Consultation`, `Explore Projects`, `Details`).
+3. **Sculpted Rounded Framing & Generous Whitespace**: Frame primary hero banners in `rounded-[32px]` containers and portfolio/editorial plates in `rounded-[24px]` to `rounded-[28px]` frames on the warm alabaster stone canvas (`#FAF9F5` / `#F4F2EC`), maintaining at least 25% open canvas whitespace per viewport.
+4. **Dusk & Natural Daylight Architectural Composition**: Select or generate photography featuring strong one-point or two-point perspective, warm interior tungsten glow against dusk blue-hour skies, and tactile natural materials (Portland stone, London stock brick, bronze mullions, Douglas fir).
+
+---
+
 ## Complete Image Asset Inventory
 
 | Page | Section | Image Filename | Local Path | Source | Replacement Notes |

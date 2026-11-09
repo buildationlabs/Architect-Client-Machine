@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { resolveArchitecturalImage } from '../config/image-manifest';
 
 export interface ArchitecturalPlateProps {
@@ -13,47 +13,101 @@ export interface ArchitecturalPlateProps {
    * renders the studio's technical architectural elevation drawing without stock photography.
    */
   variant?: 'photo-with-fallback' | 'blueprint-only';
+  /**
+   * Optional flag to hold the skeleton loading state (e.g. during preview/testing).
+   */
+  forceSkeleton?: boolean;
 }
 
 /**
  * Renders high-resolution local architectural photography from `/public/images/...`
  * mapped via `/packages/config/image-manifest.ts` (`IMAGE_ASSET_MANIFEST.md`),
- * backed by bespoke vector architectural elevation plates as a zero-latency fallback.
+ * with a warm stone architectural skeleton loading state and bespoke vector fallback.
  */
 export function ArchitecturalPlate({
   plate = 'canonbury',
   title = 'Architectural Study',
   className = '',
   variant = 'photo-with-fallback',
+  forceSkeleton = false,
 }: ArchitecturalPlateProps) {
   const [imgError, setImgError] = useState(false);
+  const [imgLoaded, setImgLoaded] = useState(false);
+  const imgRef = useRef<HTMLImageElement | null>(null);
+
   const key = plate.toLowerCase();
   const asset = resolveArchitecturalImage(plate);
-  const showPhoto = variant === 'photo-with-fallback' && !imgError && Boolean(asset?.localPath);
+  const showPhoto =
+    variant === 'photo-with-fallback' && !imgError && Boolean(asset?.localPath);
+  const isSkeletonVisible = showPhoto && (!imgLoaded || forceSkeleton);
+
+  useEffect(() => {
+    const el = imgRef.current;
+    if (el && el.complete && el.naturalWidth > 0) {
+      const timer = window.setTimeout(() => {
+        setImgLoaded(true);
+      }, 120);
+      return () => window.clearTimeout(timer);
+    }
+  }, [asset.localPath]);
 
   return (
     <div
-      className={`relative overflow-hidden bg-[#1D1B18] text-[#F5F2EB] select-none ${className}`}
+      className={`relative overflow-hidden bg-[#EAE6DD] text-[#F5F2EB] select-none ${className}`}
       role="img"
       aria-label={title || asset.defaultAlt}
+      aria-busy={isSkeletonVisible}
       data-image-asset={asset.filename}
       data-image-path={asset.localPath}
+      data-plate-loaded={imgLoaded && !forceSkeleton ? 'true' : 'false'}
     >
       {showPhoto ? (
         <>
+          {/* Warm Architectural Stone Skeleton Loading State */}
+          <div
+            aria-hidden="true"
+            data-testid="architectural-plate-skeleton"
+            data-skeleton-active={isSkeletonVisible ? 'true' : 'false'}
+            className={`pointer-events-none absolute inset-0 z-10 transition-opacity duration-500 ${
+              isSkeletonVisible ? 'opacity-100' : 'opacity-0'
+            }`}
+          >
+            <div className="w-full h-full bg-[#E8E4DC] animate-pulse relative overflow-hidden">
+              {/* Subtle Architectural Drafting Grid Lines */}
+              <div
+                className="absolute inset-0 opacity-35"
+                style={{
+                  backgroundImage:
+                    'linear-gradient(to right, rgba(20,20,19,0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(20,20,19,0.06) 1px, transparent 1px)',
+                  backgroundSize: '48px 48px',
+                }}
+              />
+              {/* Warm Shimmer Highlight Sweep */}
+              <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/45 to-transparent" />
+            </div>
+          </div>
+
           {/* Local High-Resolution Architectural Photograph */}
           <img
+            ref={imgRef}
             src={asset.localPath}
             alt={title || asset.defaultAlt}
             referrerPolicy="no-referrer"
             loading="lazy"
-            onError={() => setImgError(true)}
-            className="w-full h-full object-cover object-center transition-transform duration-700"
+            onLoad={() => setImgLoaded(true)}
+            onError={() => {
+              setImgError(true);
+              setImgLoaded(false);
+            }}
+            className={`w-full h-full object-cover object-center transition-all duration-700 ${
+              isSkeletonVisible ? 'opacity-0 scale-[1.015]' : 'opacity-100 scale-100'
+            }`}
           />
+
           {/* Subtle Architectural Gradient Scrim for Contrast & Depth */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0F1D3A]/45 via-transparent to-black/10"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0F1D3A]/35 via-transparent to-black/5"
           />
         </>
       ) : (
@@ -92,10 +146,6 @@ function BlueprintSvgFallback({ plateKey }: { plateKey: string }) {
         <rect x="290" y="312" width="215" height="206" fill="url(#warmInterior)" />
         <rect x="520" y="312" width="215" height="206" fill="url(#warmInterior)" />
         <rect x="750" y="312" width="235" height="206" fill="url(#warmInterior)" />
-        <g fill="#D5CFC2" fontFamily="monospace" fontSize="11" opacity="0.75">
-          <text x="90" y="65">DRAWING NO. AV-205-GA-04 · LONGITUDINAL COURTYARD STUDY</text>
-          <text x="90" y="565">FFL +0.00m YORKSTONE TERRACE</text>
-        </g>
       </svg>
     );
   }
@@ -125,9 +175,6 @@ function BlueprintSvgFallback({ plateKey }: { plateKey: string }) {
         />
         <line x1="60" y1="520" x2="1140" y2="520" stroke="#141413" strokeWidth="2.5" />
         <rect x="60" y="520" width="1080" height="90" fill="#DFD9CD" />
-        <g fill="#57554F" fontFamily="monospace" fontSize="11">
-          <text x="80" y="60">DE BEAUVOIR INFILL MEWS · HACKNEY N1 · SAWTOOTH COURTYARD SECTION</text>
-        </g>
       </svg>
     );
   }
@@ -148,9 +195,6 @@ function BlueprintSvgFallback({ plateKey }: { plateKey: string }) {
         />
         <rect x="220" y="250" width="760" height="280" fill="#37332F" stroke="#94A3B8" strokeWidth="1.5" />
         <line x1="80" y1="530" x2="1120" y2="530" stroke="#94A3B8" strokeWidth="2" />
-        <g fill="#CBD5E1" fontFamily="monospace" fontSize="11" opacity="0.8">
-          <text x="90" y="60">ARCHITECTURAL ELEVATION STUDY · WELSH SLATE MANSARD &amp; GLAZED COLONNADE</text>
-        </g>
       </svg>
     );
   }
@@ -166,9 +210,6 @@ function BlueprintSvgFallback({ plateKey }: { plateKey: string }) {
       <rect x="310" y="305" width="740" height="225" fill="#F7F4EE" stroke="#141413" strokeWidth="2" />
       <line x1="70" y1="530" x2="1130" y2="530" stroke="#141413" strokeWidth="2.5" />
       <rect x="70" y="530" width="1060" height="145" fill="#E0D9CB" />
-      <g fill="#57554F" fontFamily="monospace" fontSize="11">
-        <text x="90" y="42">PLATE 01 · CANONBURY SQUARE HOUSE · ISLINGTON CONSERVATION AREA</text>
-      </g>
     </svg>
   );
 }

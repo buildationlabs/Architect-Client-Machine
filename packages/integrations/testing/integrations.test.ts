@@ -746,3 +746,409 @@ test('Lead Priority Indicator, Priority Sorting & Chronological Lead History Tim
     assert.ok(prevMs <= currMs, 'Expected Lead History events in chronological order');
   }
 });
+
+test('Bulk-Select & Bulk-Action Bar: applies Mark as Contacted, Follow-up Email, and Stage updates across multiple leads', async () => {
+  const {
+    applyBulkActionToLeads,
+    resolveBulkActionDescriptor,
+    buildLeadHistoryTimeline,
+  } = await import('../core/lead-analytics');
+
+  const leads = architectStore.getLeads('demo-architect');
+  assert.ok(leads.length >= 3);
+  const selectedIds = [leads[0].id, leads[1].id];
+
+  // 1. Resolve descriptor for mark-contacted
+  const descriptor = resolveBulkActionDescriptor('mark-contacted');
+  assert.equal(descriptor.nextStage, 'contacted');
+  assert.equal(descriptor.label, 'Mark as Contacted');
+
+  // 2. Apply 'mark-contacted' bulk action to two leads
+  const outcome = applyBulkActionToLeads(
+    leads,
+    selectedIds,
+    'mark-contacted',
+    '2026-04-15T12:00:00.000Z'
+  );
+  assert.equal(outcome.affectedLeadIds.length, 2);
+  assert.ok(outcome.feedbackMessage.includes('Mark as Contacted applied to 2 leads'));
+
+  const updatedFirst = outcome.updatedLeadsMap[leads[0].id];
+  const updatedSecond = outcome.updatedLeadsMap[leads[1].id];
+  const untouchedThird = outcome.updatedLeadsMap[leads[2].id];
+
+  assert.equal(updatedFirst?.status, 'contacted');
+  assert.equal(updatedSecond?.status, 'contacted');
+  assert.equal(untouchedThird, undefined);
+
+  // Verify the bulk operation is recorded in the chronological Lead History timeline
+  const historyAfterBulk = buildLeadHistoryTimeline(updatedFirst!);
+  assert.ok(
+    historyAfterBulk.some((item) => item.detail.includes('Bulk Action (Mark as Contacted)')),
+    'Expected bulk action activity to appear in Lead History timeline'
+  );
+});
+
+test('Date-Range Picker Filter & Timeframe-Scoped CSV Export: filters leads inclusively by startDate and endDate', async () => {
+  const {
+    filterLeadsByDateRange,
+    filterLeadsByQualificationStatus,
+    computeLeadDateBounds,
+    resolveRelativeDateRangePreset,
+    toIsoDayKey,
+  } = await import('../core/lead-analytics');
+  const { formatLeadsAsCsv } = await import('../core/lead-csv');
+
+  const leads = architectStore.getLeads('demo-architect');
+  assert.ok(leads.length >= 4);
+
+  // 1. Compute min and max date bounds across leads
+  const bounds = computeLeadDateBounds(leads);
+  assert.ok(/^\d{4}-\d{2}-\d{2}$/.test(bounds.minDate));
+  assert.ok(/^\d{4}-\d{2}-\d{2}$/.test(bounds.maxDate));
+  assert.ok(bounds.minDate <= bounds.maxDate);
+
+  // 2. Empty date range returns all leads
+  const allByEmptyRange = filterLeadsByDateRange(leads, { startDate: '', endDate: '' });
+  assert.equal(allByEmptyRange.length, leads.length);
+
+  // 3. Single-day timeframe (startDate === endDate === bounds.maxDate) returns only leads from that day
+  const latestDayLeads = filterLeadsByDateRange(leads, {
+    startDate: bounds.maxDate,
+    endDate: bounds.maxDate,
+  });
+  assert.ok(latestDayLeads.length >= 1);
+  assert.ok(latestDayLeads.length < leads.length);
+  for (const lead of latestDayLeads) {
+    assert.equal(toIsoDayKey(lead.createdAt), bounds.maxDate);
+  }
+
+  // 4. Relative preset (7-day window ending on maxDate)
+  const preset7d = resolveRelativeDateRangePreset(bounds.maxDate, 7);
+  assert.equal(preset7d.endDate, bounds.maxDate);
+  assert.ok(preset7d.startDate < preset7d.endDate);
+  const last7dLeads = filterLeadsByQualificationStatus(leads, 'All', '', preset7d);
+  assert.ok(last7dLeads.length >= latestDayLeads.length);
+  assert.ok(last7dLeads.length <= leads.length);
+
+  // 5. Exporting filtered leads via formatLeadsAsCsv includes only leads in the selected timeframe
+  const earliestOnlyLeads = filterLeadsByQualificationStatus(leads, 'All', '', {
+    startDate: bounds.minDate,
+    endDate: bounds.minDate,
+  });
+  assert.ok(earliestOnlyLeads.length >= 1);
+  assert.ok(earliestOnlyLeads.length < leads.length);
+
+  const scopedCsv = formatLeadsAsCsv(earliestOnlyLeads, 'demo-architect');
+  const csvRows = scopedCsv.trim().split('\n');
+  // 1 header row + N filtered lead rows
+  assert.equal(csvRows.length, earliestOnlyLeads.length + 1);
+});
+
+test('Admin Staff Login Gate: validates buildationlabs@gmail.com / Trustme.4once credentials', async () => {
+  const {
+    validateStaffCredentials,
+    AUTHORIZED_STAFF_EMAIL,
+    AUTHORIZED_STAFF_PASSWORD,
+  } = await import('../../../lib/firebase');
+
+  assert.equal(
+    validateStaffCredentials(AUTHORIZED_STAFF_EMAIL, AUTHORIZED_STAFF_PASSWORD),
+    true
+  );
+  assert.equal(
+    validateStaffCredentials('  BUILDATIONLABS@GMAIL.COM ', 'Trustme.4once'),
+    true
+  );
+  assert.equal(
+    validateStaffCredentials('buildationlabs@gmail.com', 'wrong-password'),
+    false
+  );
+  assert.equal(
+    validateStaffCredentials('intruder@example.com', 'Trustme.4once'),
+    false
+  );
+});
+
+test('Admin Authentication Guard & Secure Logout: protects /admin routes, redirects unauthenticated users to /admin/login, and validates post-login redirects', async () => {
+  const {
+    isPublicAdminPathname,
+    parseStoredAdminSession,
+    buildAdminLoginRedirectUrl,
+    resolvePostLoginRedirectUrl,
+    evaluateAdminRouteAccess,
+  } = await import('../../ui/admin-auth-helpers');
+
+  // 1. Public login route recognition
+  assert.equal(isPublicAdminPathname('/admin/login'), true);
+  assert.equal(isPublicAdminPathname('/admin/login/'), true);
+  assert.equal(isPublicAdminPathname('/admin'), false);
+  assert.equal(isPublicAdminPathname('/admin/cms'), false);
+  assert.equal(isPublicAdminPathname('/admin/console'), false);
+
+  // 2. Unauthenticated visitor on /admin is denied and redirected to /admin/login
+  const unauthRoot = evaluateAdminRouteAccess({
+    pathname: '/admin',
+    firebaseUserEmail: null,
+    storedSessionJson: null,
+  });
+  assert.equal(unauthRoot.allowed, false);
+  assert.equal(unauthRoot.email, null);
+  assert.equal(unauthRoot.redirectTo, '/admin/login');
+
+  // 3. Unauthenticated visitor on sub-route /admin/cms is redirected with ?next=/admin/cms
+  const unauthSubRoute = evaluateAdminRouteAccess({
+    pathname: '/admin/cms',
+    firebaseUserEmail: null,
+    storedSessionJson: null,
+    clientId: 'demo-loft',
+  });
+  assert.equal(unauthSubRoute.allowed, false);
+  assert.equal(
+    unauthSubRoute.redirectTo,
+    '/admin/login?client=demo-loft&next=%2Fadmin%2Fcms'
+  );
+
+  // 4. Authenticated visitor via Firebase Auth or stored session is granted access
+  const validSessionJson = JSON.stringify({
+    email: 'buildationlabs@gmail.com',
+    role: 'SUPER ADMIN',
+    authenticated: true,
+    loggedInAt: '2026-11-08T12:00:00.000Z',
+  });
+  const parsedSession = parseStoredAdminSession(validSessionJson);
+  assert.ok(parsedSession);
+  assert.equal(parsedSession.email, 'buildationlabs@gmail.com');
+
+  const authAllowed = evaluateAdminRouteAccess({
+    pathname: '/admin',
+    firebaseUserEmail: null,
+    storedSessionJson: validSessionJson,
+  });
+  assert.equal(authAllowed.allowed, true);
+  assert.equal(authAllowed.email, 'buildationlabs@gmail.com');
+  assert.equal(authAllowed.redirectTo, null);
+
+  // 5. After logout (storedSessionJson cleared and firebaseUserEmail null), access is revoked
+  const afterLogout = evaluateAdminRouteAccess({
+    pathname: '/admin',
+    firebaseUserEmail: null,
+    storedSessionJson: null,
+  });
+  assert.equal(afterLogout.allowed, false);
+  assert.equal(afterLogout.redirectTo, '/admin/login');
+
+  // 6. Safe post-login redirect resolution blocks external URLs and loops
+  assert.equal(resolvePostLoginRedirectUrl('/admin/cms', 'demo-architect'), '/admin/cms');
+  assert.equal(resolvePostLoginRedirectUrl('https://evil.example.com', 'demo-architect'), '/admin');
+  assert.equal(resolvePostLoginRedirectUrl('/admin/login', 'demo-architect'), '/admin');
+  assert.equal(buildAdminLoginRedirectUrl('/admin', 'demo-architect'), '/admin/login');
+});
+
+test('Admin Real-Time Activity Feed & CRM Status Badges: maps leads to New, Contacted, Qualified, Archived badges and builds chronological feed', async () => {
+  const {
+    resolvePrimaryCrmStatusBadge,
+    resolveLeadCrmStatusBadges,
+    buildRealtimeActivityFeed,
+  } = await import('../core/lead-analytics');
+  const { architectStore } = await import('../pipeline/enquiry-pipeline');
+
+  // 1. Verify status badge mapping for New, Contacted, Qualified, Archived
+  const newQualifiedBadges = resolveLeadCrmStatusBadges({
+    status: 'new',
+    qualified: true,
+  });
+  assert.deepEqual(
+    newQualifiedBadges.map((b) => b.label),
+    ['New', 'Qualified']
+  );
+
+  const contactedQualifiedBadges = resolveLeadCrmStatusBadges({
+    status: 'contacted',
+    qualified: true,
+  });
+  assert.deepEqual(
+    contactedQualifiedBadges.map((b) => b.label),
+    ['Contacted', 'Qualified']
+  );
+
+  const archivedBadges = resolveLeadCrmStatusBadges({
+    status: 'not-a-fit',
+    qualified: false,
+  });
+  assert.deepEqual(
+    archivedBadges.map((b) => b.label),
+    ['Archived']
+  );
+
+  assert.equal(
+    resolvePrimaryCrmStatusBadge({ status: 'qualified', qualified: true }).label,
+    'Qualified'
+  );
+
+  // 2. Verify buildRealtimeActivityFeed returns newest-first lead_submission and system_event items
+  const leads = architectStore.getLeads('demo-architect');
+  const feed = buildRealtimeActivityFeed(leads, 12);
+  assert.ok(feed.length >= 6);
+  assert.ok(feed.some((item) => item.type === 'lead_submission'));
+  assert.ok(feed.some((item) => item.type === 'system_event'));
+
+  for (let i = 1; i < feed.length; i++) {
+    assert.ok(
+      Date.parse(feed[i - 1].timestamp) >= Date.parse(feed[i].timestamp),
+      'Feed items must be ordered newest-first'
+    );
+  }
+});
+
+test('System Audit Log: records lead status updates, CMS content changes, and failed login attempts with category filtering and CSV export', async () => {
+  const {
+    buildSystemAuditLog,
+    filterSystemAuditEntries,
+    formatSystemAuditAsCsv,
+  } = await import('../core/system-audit');
+  const { architectStore } = await import('../pipeline/enquiry-pipeline');
+
+  const bundle = loadClientDeployment('demo-architect');
+  const leads = architectStore.getLeads('demo-architect');
+  const auditEntries = buildSystemAuditLog({
+    leads,
+    projects: bundle.content.projects,
+    cmsEnvelope: {
+      provider: 'sanity.io',
+      spaceOrProjectId: 'p0k2m9x1',
+      datasetOrEnvironment: 'production',
+      schemaVersion: '1.0.0',
+      lastSyncedAt: new Date().toISOString(),
+    },
+    customEntries: [
+      {
+        id: 'custom-failed-login-1',
+        timestamp: new Date().toISOString(),
+        formattedTime: '08 Nov 2026, 12:00:00',
+        category: 'security_auth',
+        categoryLabel: 'Failed Login / Auth',
+        severity: 'critical',
+        action: 'FAILED_LOGIN_ATTEMPT',
+        title: 'Failed Admin Login Attempt Blocked',
+        description: 'Invalid credentials rejected by Firebase Auth guard.',
+        actor: 'intruder@external-domain.org',
+        targetResource: 'auth:/admin/login',
+        outcome: 'BLOCKED',
+      },
+    ],
+  });
+
+  // 1. Verify all three required audit categories exist
+  const leadStatusEvents = filterSystemAuditEntries(auditEntries, {
+    category: 'lead_status',
+  });
+  const cmsContentEvents = filterSystemAuditEntries(auditEntries, {
+    category: 'cms_content',
+  });
+  const securityAuthEvents = filterSystemAuditEntries(auditEntries, {
+    category: 'security_auth',
+  });
+
+  assert.ok(leadStatusEvents.length >= 2, 'Must record lead status updates');
+  assert.ok(cmsContentEvents.length >= 2, 'Must record CMS content changes');
+  assert.ok(
+    securityAuthEvents.some((e) => e.action === 'FAILED_LOGIN_ATTEMPT'),
+    'Must record failed login attempts'
+  );
+
+  // 2. Verify chronological newest-first ordering
+  for (let i = 1; i < auditEntries.length; i++) {
+    assert.ok(
+      Date.parse(auditEntries[i - 1].timestamp) >= Date.parse(auditEntries[i].timestamp),
+      'System audit entries must be ordered newest-first'
+    );
+  }
+
+  // 3. Verify CSV export includes headers and failed login row
+  const csv = formatSystemAuditAsCsv(auditEntries);
+  assert.ok(csv.includes('"Audit ID","Timestamp (UTC)","Category","Severity","Action Code"'));
+  assert.ok(csv.includes('FAILED_LOGIN_ATTEMPT'));
+
+  // 4. Verify inclusive Date-Range temporal window filtering (startDate & endDate)
+  const { computeAuditDateWindowPreset } = await import('../core/system-audit');
+  const oldestEntry = auditEntries[auditEntries.length - 1];
+  const newestEntry = auditEntries[0];
+  const oldestDate = oldestEntry.timestamp.slice(0, 10);
+  const newestDate = newestEntry.timestamp.slice(0, 10);
+
+  const narrowOldestWindow = filterSystemAuditEntries(auditEntries, {
+    startDate: oldestDate,
+    endDate: oldestDate,
+  });
+  assert.ok(narrowOldestWindow.length >= 1);
+  assert.ok(
+    narrowOldestWindow.every((e) => e.timestamp.slice(0, 10) === oldestDate),
+    'Single-day date window must only include events from that date'
+  );
+
+  const fullWindow = filterSystemAuditEntries(auditEntries, {
+    startDate: oldestDate,
+    endDate: newestDate,
+  });
+  assert.equal(fullWindow.length, auditEntries.length);
+
+  const preset7d = computeAuditDateWindowPreset('7d', newestEntry.timestamp);
+  assert.equal(preset7d.endDate, newestDate);
+  assert.ok(preset7d.startDate < preset7d.endDate);
+
+  // 5. Verify Highlight Anomaly filter (only critical and warning severity events)
+  const { buildSecurityDigestSummary, isSystemAuditAnomaly } = await import(
+    '../core/system-audit'
+  );
+  const anomaliesOnly = filterSystemAuditEntries(auditEntries, {
+    highlightAnomaliesOnly: true,
+  });
+  assert.ok(anomaliesOnly.length >= 3);
+  assert.ok(
+    anomaliesOnly.every(
+      (e) =>
+        isSystemAuditAnomaly(e) &&
+        (e.severity === 'critical' || e.severity === 'warning')
+    ),
+    'Highlight Anomaly mode must only return critical or warning events'
+  );
+
+  // 6. Verify Security Digest summary for selected date range
+  const digest = buildSecurityDigestSummary(auditEntries, {
+    startDate: preset7d.startDate,
+    endDate: preset7d.endDate,
+  });
+  assert.ok(digest.failedLoginCount >= 2, 'Digest must summarize failed login attempts');
+  assert.ok(digest.cmsChangeCount >= 2, 'Digest must summarize CMS content changes');
+  assert.equal(digest.riskPosture, 'ELEVATED');
+  assert.ok(digest.failedLoginActors.length >= 2);
+  assert.ok(digest.cmsModifiedResources.length >= 2);
+
+  // 7. Verify Daily Audit Timeline buckets for Recharts BarChart & filtered CSV filename
+  const { computeSystemAuditDailyTimeline, buildAuditCsvFilename } = await import(
+    '../core/system-audit'
+  );
+  const timeline = computeSystemAuditDailyTimeline(auditEntries);
+  assert.ok(timeline.length >= 2, 'Daily timeline must aggregate events across dates');
+  const totalAcrossBuckets = timeline.reduce((sum, b) => sum + b.total, 0);
+  assert.equal(totalAcrossBuckets, auditEntries.length);
+
+  for (let i = 1; i < timeline.length; i++) {
+    assert.ok(
+      timeline[i - 1].date <= timeline[i].date,
+      'Daily timeline buckets must be ordered chronologically ascending for Recharts'
+    );
+  }
+
+  const csvFilename = buildAuditCsvFilename({
+    category: 'security_auth',
+    highlightAnomaliesOnly: true,
+    startDate: '2026-10-28',
+    endDate: '2026-11-04',
+  });
+  assert.equal(
+    csvFilename,
+    'system-audit-log-security-auth-anomalies-2026-10-28-to-2026-11-04.csv'
+  );
+});
