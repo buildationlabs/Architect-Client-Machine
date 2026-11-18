@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import {
-  Sparkles,
+  Zap,
   FileCode2,
   Mail,
   PackageCheck,
@@ -264,8 +264,8 @@ export function AgencyConsoleManager({
         style={{ borderColor }}
       >
         <div className="space-y-1">
-          <p className="text-xs font-mono text-[#9E3B24] flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5" />
+          <p className="text-xs font-mono text-[#5F7547] flex items-center gap-1.5">
+            <Zap className="w-3.5 h-3.5" />
             <span>Phase 6 · Prospect Preview Generator (PRD Section 7.1 — Under 30 Mins)</span>
           </p>
           <h2 className="font-serif text-2xl font-semibold text-[#141413]">

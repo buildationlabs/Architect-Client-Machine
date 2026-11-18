@@ -7,7 +7,7 @@ import {
   CheckCircle2,
   Bookmark,
   Filter,
-  Sparkles,
+  Compass,
   AlertCircle,
 } from 'lucide-react';
 import type { Opportunity } from '../integrations/core/schemas';
@@ -571,7 +571,7 @@ export function OpportunityOutreachPanel({
           <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3" style={{ borderColor }}>
             <div className="space-y-0.5">
               <div className="flex items-center gap-2">
-                <Sparkles className="w-3.5 h-3.5 text-[#9E3B24] shrink-0" />
+                <Compass className="w-3.5 h-3.5 text-[#5F7547] shrink-0" />
                 <span className="font-mono text-[11px] font-semibold text-[#141413]">
                   Apify Lead Engine Runner (Account NVgb3i1T5lNxjbES7 · 16 GB RAM · Official apify-client SDK + Per-Run HTTP Webhooks)
                 </span>
@@ -1069,7 +1069,7 @@ export function OpportunityOutreachPanel({
                     <div className="space-y-3">
                       <div className="flex items-center justify-between text-xs text-[#57554F]">
                         <span className="flex items-center gap-1.5">
-                          <Sparkles className="w-3.5 h-3.5 text-[#9E3B24]" />
+                          <Compass className="w-3.5 h-3.5 text-[#5F7547]" />
                           Structured RIBA / Tender Bid Outline &amp; Case Study Match
                         </span>
                         <span className="font-mono">

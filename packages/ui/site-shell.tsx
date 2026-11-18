@@ -37,7 +37,7 @@ export function SiteShell({
 
   return (
     <div
-      className="min-h-screen flex flex-col bg-[#FAF9F5] text-[#141413] antialiased selection:bg-[#9E3B24] selection:text-white"
+      className="min-h-screen flex flex-col antialiased"
       style={{
         backgroundColor: config.brand.colors.canvas,
         color: config.brand.colors.ink,
@@ -45,6 +45,51 @@ export function SiteShell({
     >
       <ChunkErrorRecovery />
       <ScrollProgressBar accentColor={accentColor} />
+
+      {/* Top Live Sales Switcher Bar (Instant Cold-Call Pitch Switcher) */}
+      <div className="bg-[#0E1C12] text-white text-[11px] font-mono py-1.5 px-4 border-b border-white/10 z-50">
+        <div className="max-w-[1320px] mx-auto flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-[#7E9460]" />
+            <span className="text-white/60">Active Platform Demo:</span>
+            <span className="font-semibold text-white">{config.brand.name}</span>
+            <span className="text-white/40 hidden sm:inline">
+              ({config.niche === 'architect' ? 'RIBA Chartered Studio' : 'Loft & Extension Specialist'})
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <span className="text-white/50 text-[10px] uppercase">Niche:</span>
+            <Link
+              href="?client=demo-architect"
+              className={`px-2.5 py-0.5 rounded-full text-[10px] font-medium transition-all ${
+                activeClientId === 'demo-architect'
+                  ? 'bg-[#63774A] text-white font-semibold shadow-xs'
+                  : 'bg-white/10 text-white/70 hover:bg-white/20'
+              }`}
+            >
+              🏛️ Architecture
+            </Link>
+            <Link
+              href="?client=demo-loft"
+              className={`px-2.5 py-0.5 rounded-full text-[10px] font-medium transition-all ${
+                activeClientId === 'demo-loft'
+                  ? 'bg-[#63774A] text-white font-semibold shadow-xs'
+                  : 'bg-white/10 text-white/70 hover:bg-white/20'
+              }`}
+            >
+              📐 Loft &amp; Build
+            </Link>
+            <span className="text-white/20">|</span>
+            <Link
+              href={withClientParam('/admin', activeClientId)}
+              className="text-[#D4DDC4] hover:text-white transition-colors"
+            >
+              Admin Lead Engine →
+            </Link>
+          </div>
+        </div>
+      </div>
 
       {/* Minimalist Architectural Studio Header (matching reference layout) */}
       <header className="sticky top-0 z-40 px-4 sm:px-6 py-4 backdrop-blur-md bg-[#FAF9F5]/90 border-b border-black/[0.05]">

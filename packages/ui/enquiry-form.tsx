@@ -248,7 +248,7 @@ export function EnquiryForm({ config }: EnquiryFormProps) {
         <div className="space-y-3 border-b pb-6" style={{ borderColor: config.brand.colors.border }}>
           <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-medium text-[#141413]">
             <div className="flex items-center gap-2.5">
-              <CheckCircle2 className="w-5 h-5 text-[#9E3B24] shrink-0" />
+              <CheckCircle2 className="w-5 h-5 text-[#5F7547] shrink-0" />
               <span>Enquiry Received · Reference {submittedLead.id.toUpperCase()}</span>
             </div>
             <span className="font-mono text-xs text-[#57554F]">
@@ -399,7 +399,7 @@ export function EnquiryForm({ config }: EnquiryFormProps) {
                   isCurrent
                     ? 'border-[#141413] text-[#141413] font-medium'
                     : isDone
-                      ? 'border-[#9E3B24] text-[#141413] cursor-pointer'
+                      ? 'border-[#5F7547] text-[#141413] cursor-pointer'
                       : 'border-[#E2DDD4] text-[#57554F] cursor-default'
                 }`}
               >
@@ -421,7 +421,7 @@ export function EnquiryForm({ config }: EnquiryFormProps) {
       {errorMessage && (
         <div
           role="alert"
-          className="p-4 border border-[#9E3B24] bg-[#FAF3F0] text-[#9E3B24] text-sm flex items-start gap-3"
+          className="p-4 border border-[#5F7547] bg-[#F5F8F2] text-[#4C5C39] text-sm flex items-start gap-3"
         >
           <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
           <span>{errorMessage}</span>

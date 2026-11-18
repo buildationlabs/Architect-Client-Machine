@@ -41,7 +41,7 @@ export default async function ContactPage({
               </h2>
 
               <div className="space-y-1 pt-2 border-t" style={{ borderColor: config.brand.colors.border }}>
-                <p className="text-xs font-mono uppercase tracking-wider text-[#9E3B24]">
+                <p className="text-xs font-mono uppercase tracking-wider text-[#5F7547]">
                   Studio Address
                 </p>
                 <p className="text-sm font-medium text-[#141413]">
@@ -54,7 +54,7 @@ export default async function ContactPage({
                 className="pt-4 border-t space-y-1"
                 style={{ borderColor: config.brand.colors.border }}
               >
-                <p className="text-xs font-mono uppercase tracking-wider text-[#9E3B24]">
+                <p className="text-xs font-mono uppercase tracking-wider text-[#5F7547]">
                   Direct Telephone &amp; Email
                 </p>
                 <p className="text-sm font-mono tabular-nums font-semibold text-[#141413]">
@@ -68,7 +68,7 @@ export default async function ContactPage({
                 className="pt-4 border-t space-y-2"
                 style={{ borderColor: config.brand.colors.border }}
               >
-                <p className="text-xs font-mono uppercase tracking-wider text-[#9E3B24]">
+                <p className="text-xs font-mono uppercase tracking-wider text-[#5F7547]">
                   Primary London Service Boroughs
                 </p>
                 <p className="text-xs text-[#57554F] leading-relaxed">

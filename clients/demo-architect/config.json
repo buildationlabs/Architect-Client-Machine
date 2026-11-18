@@ -11,13 +11,13 @@
     "registrationBadge": "RIBA Chartered Practice · ARB Registered",
     "logoText": "Alder & Vance",
     "colors": {
-      "canvas": "#FAF9F5",
-      "surface": "#F2EFE9",
-      "ink": "#141413",
-      "muted": "#57554F",
-      "accent": "#9E3B24",
+      "canvas": "#FBFBF9",
+      "surface": "#F4F3EE",
+      "ink": "#121612",
+      "muted": "#525953",
+      "accent": "#5F7547",
       "accentContrast": "#FFFFFF",
-      "border": "#E2DDD4"
+      "border": "#E5E3DC"
     },
     "fonts": {
       "display": "Cormorant Garamond",

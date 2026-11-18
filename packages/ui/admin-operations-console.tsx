@@ -48,7 +48,7 @@ import {
   ArrowUpRight,
   LayoutGrid,
   Inbox,
-  Sparkles,
+  Target,
   Users,
   Image as ImageIcon,
   BarChart3,
@@ -443,7 +443,7 @@ export function AdminOperationsConsole({
   ]);
 
   const borderColor = config.brand.colors.border || '#E2DDD3';
-  const accentColor = config.brand.colors.accent || '#9E3B24';
+  const accentColor = config.brand.colors.accent || '#5F7547';
 
   // ============================================================================
   // 1. STAFF LOGIN GATE (Matches Reference Image 1: Welcome Back Card)
@@ -667,7 +667,7 @@ export function AdminOperationsConsole({
     {
       id: 'generate-leads',
       label: 'Generate Leads',
-      icon: <Sparkles className="w-4 h-4" />,
+      icon: <Target className="w-4 h-4" />,
       badge: opportunities.length,
     },
     {
@@ -848,7 +848,7 @@ export function AdminOperationsConsole({
                   onClick={() => setActiveSection('generate-leads')}
                   className="px-4 py-2.5 rounded-full border border-[#E2DDD3] bg-white hover:bg-[#F2EFE9] text-xs font-semibold text-[#141413] inline-flex items-center gap-1.5 cursor-pointer"
                 >
-                  <Sparkles className="w-3.5 h-3.5 text-[#CEA434]" />
+                  <Target className="w-3.5 h-3.5 text-[#5F7547]" />
                   <span>Generate Leads</span>
                 </button>
                 <button

@@ -371,7 +371,7 @@ export function RealtimeActivityFeedSidebarWidget({
                     className={`text-[10px] font-mono font-semibold uppercase tracking-wider ${
                       item.type === 'lead_submission'
                         ? 'text-[#1D4ED8]'
-                        : 'text-[#9E3B24]'
+                        : 'text-[#5F7547]'
                     }`}
                   >
                     {item.badgeLabel}
@@ -435,7 +435,7 @@ export interface LeadStatusSummaryWidgetProps {
 export function LeadStatusSummaryWidget({
   leads = [],
   pipelineStages,
-  accentColor = '#9E3B24',
+  accentColor = '#5F7547',
   borderColor = '#E2DDD3',
 }: LeadStatusSummaryWidgetProps) {
   const stageSummary = useMemo(
@@ -459,7 +459,7 @@ export function LeadStatusSummaryWidget({
     >
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-4" style={{ borderColor }}>
         <div className="space-y-1 text-center sm:text-left">
-          <div className="flex items-center justify-center sm:justify-start gap-2 text-xs font-mono text-[#9E3B24] uppercase tracking-wider">
+          <div className="flex items-center justify-center sm:justify-start gap-2 text-xs font-mono text-[#5F7547] uppercase tracking-wider">
             <BarChart3 className="w-3.5 h-3.5" />
             <span>Pipeline Stage Distribution</span>
           </div>
@@ -561,7 +561,7 @@ export interface LeadVelocityChartProps {
 
 export function LeadVelocityChart({
   leads = [],
-  accentColor = '#9E3B24',
+  accentColor = '#5F7547',
   borderColor = '#E2DDD3',
 }: LeadVelocityChartProps) {
   const velocityData = useMemo(() => compute30DayLeadVelocity(leads), [leads]);
@@ -716,7 +716,7 @@ const PRIORITY_STYLES: Record<
 export function CapturedEnquiriesSection({
   leads = [],
   clientId = 'demo-architect',
-  accentColor = '#9E3B24',
+  accentColor = '#5F7547',
   borderColor = '#E2DDD3',
   qualificationThreshold = 60,
 }: CapturedEnquiriesSectionProps) {
@@ -1103,7 +1103,7 @@ export function CapturedEnquiriesSection({
             className="flex items-center gap-2 bg-white border rounded-full px-3.5 py-2 text-xs shadow-2xs min-w-[240px] sm:min-w-[270px]"
             style={{ borderColor }}
           >
-            <Search className="w-3.5 h-3.5 text-[#9E3B24] shrink-0" />
+            <Search className="w-3.5 h-3.5 text-[#5F7547] shrink-0" />
             <input
               id="enquiry-search-input"
               data-testid="enquiry-search-input"
@@ -1130,7 +1130,7 @@ export function CapturedEnquiriesSection({
             className="flex items-center gap-2 bg-white border rounded-full px-3.5 py-2 text-xs shadow-2xs"
             style={{ borderColor }}
           >
-            <Filter className="w-3.5 h-3.5 text-[#9E3B24]" />
+            <Filter className="w-3.5 h-3.5 text-[#5F7547]" />
             <label htmlFor="enquiry-status-filter" className="font-medium text-[#57554F]">
               Status:
             </label>
@@ -1152,7 +1152,7 @@ export function CapturedEnquiriesSection({
             className="flex items-center gap-2 bg-white border rounded-full px-3.5 py-2 text-xs shadow-2xs"
             style={{ borderColor }}
           >
-            <ArrowUpDown className="w-3.5 h-3.5 text-[#9E3B24]" />
+            <ArrowUpDown className="w-3.5 h-3.5 text-[#5F7547]" />
             <label htmlFor="priority-sort-select" className="font-medium text-[#57554F]">
               Priority:
             </label>
@@ -1189,7 +1189,7 @@ export function CapturedEnquiriesSection({
         style={{ borderColor }}
       >
         <div className="flex flex-wrap items-center gap-3">
-          <div className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-[#9E3B24] font-semibold">
+          <div className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-[#5F7547] font-semibold">
             <Calendar className="w-3.5 h-3.5" />
             <span>Export Timeframe:</span>
           </div>
@@ -1283,7 +1283,7 @@ export function CapturedEnquiriesSection({
                 setStartDate('');
                 setEndDate('');
               }}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-[#9E3B24]/30 bg-[#9E3B24]/10 text-[#9E3B24] font-mono text-[11px] font-medium hover:bg-[#9E3B24]/15 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-[#5F7547]/30 bg-[#5F7547]/10 text-[#5F7547] font-mono text-[11px] font-medium hover:bg-[#5F7547]/15 transition-colors cursor-pointer"
             >
               <X className="w-3 h-3" />
               <span>Clear Dates</span>
@@ -1302,7 +1302,7 @@ export function CapturedEnquiriesSection({
                 {startDate || 'Earliest'} → {endDate || 'Latest'}
               </strong>{' '}
               · Exporting{' '}
-              <strong className="text-[#9E3B24]">{filteredLeads.length}</strong>{' '}
+              <strong className="text-[#5F7547]">{filteredLeads.length}</strong>{' '}
               of {safeLeads.length} leads
             </span>
           ) : (
@@ -1327,7 +1327,7 @@ export function CapturedEnquiriesSection({
           <div className="flex items-center gap-3 text-xs">
             <span
               data-testid="bulk-selected-count"
-              className="inline-flex items-center justify-center px-3 py-1 rounded-full bg-[#9E3B24] text-white font-mono font-semibold tabular-nums"
+              className="inline-flex items-center justify-center px-3 py-1 rounded-full bg-[#5F7547] text-white font-mono font-semibold tabular-nums"
             >
               {selectedLeadIds.length} selected
             </span>
@@ -1432,7 +1432,7 @@ export function CapturedEnquiriesSection({
                   aria-label="Select all visible enquiries"
                   checked={allVisibleSelected}
                   onChange={handleToggleSelectAllVisible}
-                  className="w-4 h-4 rounded border-[#D5CFC4] accent-[#9E3B24] cursor-pointer"
+                  className="w-4 h-4 rounded border-[#D5CFC4] accent-[#5F7547] cursor-pointer"
                 />
               </th>
               <th className="py-3.5 px-4 font-semibold">Client &amp; Contact</th>
@@ -1443,11 +1443,11 @@ export function CapturedEnquiriesSection({
                   type="button"
                   data-testid="priority-sort-header"
                   onClick={cyclePrioritySort}
-                  className="inline-flex items-center gap-1.5 font-semibold text-[#141413] hover:text-[#9E3B24] cursor-pointer transition-colors"
+                  className="inline-flex items-center gap-1.5 font-semibold text-[#141413] hover:text-[#5F7547] cursor-pointer transition-colors"
                   title="Click to sort leads by 100-point priority"
                 >
                   <span>Score &amp; Priority</span>
-                  <ArrowUpDown className="w-3.5 h-3.5 text-[#9E3B24]" />
+                  <ArrowUpDown className="w-3.5 h-3.5 text-[#5F7547]" />
                 </button>
               </th>
               <th className="py-3.5 px-4 font-semibold">100-Point Score Breakdown</th>
@@ -1491,7 +1491,7 @@ export function CapturedEnquiriesSection({
                         aria-label={`Select enquiry for ${lead.submission.name}`}
                         checked={isRowSelected}
                         onChange={() => handleToggleSelectRow(lead.id)}
-                        className="w-4 h-4 rounded border-[#D5CFC4] accent-[#9E3B24] cursor-pointer mt-0.5"
+                        className="w-4 h-4 rounded border-[#D5CFC4] accent-[#5F7547] cursor-pointer mt-0.5"
                       />
                     </td>
                     <td className="py-4 px-4 align-top space-y-0.5">
@@ -1659,7 +1659,7 @@ export function CapturedEnquiriesSection({
             >
               <div className="flex items-start justify-between gap-4">
                 <div className="space-y-1">
-                  <div className="flex items-center gap-2 text-[11px] font-mono uppercase tracking-wider text-[#9E3B24]">
+                  <div className="flex items-center gap-2 text-[11px] font-mono uppercase tracking-wider text-[#5F7547]">
                     <History className="w-3.5 h-3.5" />
                     <span>Chronological Interaction Log</span>
                   </div>
@@ -1856,7 +1856,7 @@ export function CapturedEnquiriesSection({
                             {event.statusBadge && (
                               <span className="inline-flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 rounded-md bg-[#FAF9F5] border text-[#141413] shrink-0" style={{ borderColor }}>
                                 {event.statusBadge.includes('Excluded') ? (
-                                  <AlertCircle className="w-3 h-3 text-[#9E3B24]" />
+                                  <AlertCircle className="w-3 h-3 text-[#5F7547]" />
                                 ) : (
                                   <CheckCircle2 className="w-3 h-3 text-[#166534]" />
                                 )}

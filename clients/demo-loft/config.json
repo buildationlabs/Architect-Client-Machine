@@ -11,13 +11,13 @@
     "registrationBadge": "Federation of Master Builders · RIBA Associate Design Team",
     "logoText": "Kensington Loft Studio",
     "colors": {
-      "canvas": "#F8F9FA",
-      "surface": "#EEF0F2",
-      "ink": "#111827",
-      "muted": "#4B5563",
-      "accent": "#1E40AF",
+      "canvas": "#FBFBF9",
+      "surface": "#F3F4EE",
+      "ink": "#111612",
+      "muted": "#4C574E",
+      "accent": "#4D6D45",
       "accentContrast": "#FFFFFF",
-      "border": "#D1D5DB"
+      "border": "#DDE2D8"
     },
     "fonts": {
       "display": "Cormorant Garamond",
