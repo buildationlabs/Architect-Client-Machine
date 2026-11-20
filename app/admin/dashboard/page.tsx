@@ -1,5 +1,6 @@
 import React from 'react';
-import AdminPage from '../page';
+import { FlowdeskAdminShell } from '../../../packages/ui/flowdesk-admin-shell';
+import { FlowdeskDashboardView } from '../../../packages/ui/flowdesk-dashboard-view';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,12 +13,12 @@ export default async function AdminDashboardRoute({
   }>;
 }) {
   const resolvedParams = searchParams ? await searchParams : {};
+  const clientId =
+    resolvedParams?.client === 'demo-loft' ? 'demo-loft' : 'demo-architect';
+
   return (
-    <AdminPage
-      searchParams={Promise.resolve({
-        ...resolvedParams,
-        tab: 'dashboard',
-      })}
-    />
+    <FlowdeskAdminShell clientId={clientId}>
+      <FlowdeskDashboardView clientId={clientId} />
+    </FlowdeskAdminShell>
   );
 }

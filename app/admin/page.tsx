@@ -5,6 +5,8 @@ import {
   type AdminConsoleSectionId,
   type AdminAdapterSummaryItem,
 } from '../../packages/ui/admin-operations-console';
+import { FlowdeskAdminShell } from '../../packages/ui/flowdesk-admin-shell';
+import { FlowdeskDashboardView } from '../../packages/ui/flowdesk-dashboard-view';
 import { architectStore } from '../../packages/integrations/pipeline/enquiry-pipeline';
 import { getApifyRuntimeConfig } from '../../packages/integrations/providers/apify-client';
 import type { ScoredLeadRecord } from '../../packages/integrations/core/schemas';
@@ -29,6 +31,7 @@ export default async function AdminPage({
     client?: string;
     tab?: string;
     autostart?: string;
+    view?: string;
   }>;
 }) {
   const resolvedParams = searchParams ? await searchParams : {};
@@ -64,30 +67,42 @@ export default async function AdminPage({
     }));
 
   const requestedTab = (resolvedParams?.tab || '') as AdminConsoleSectionId;
-  const initialSection: AdminConsoleSectionId = VALID_SECTIONS.includes(
-    requestedTab
-  )
-    ? requestedTab
-    : 'dashboard';
+  const isClassicView =
+    resolvedParams?.view === 'classic' ||
+    (requestedTab && requestedTab !== 'dashboard');
 
-  const autostart = resolvedParams?.autostart === '1';
+  if (isClassicView) {
+    const initialSection: AdminConsoleSectionId = VALID_SECTIONS.includes(
+      requestedTab
+    )
+      ? requestedTab
+      : 'dashboard';
+
+    const autostart = resolvedParams?.autostart === '1';
+
+    return (
+      <AdminOperationsConsole
+        clientId={clientId}
+        config={config}
+        content={content}
+        cmsEnvelope={cmsEnvelope}
+        leads={leads}
+        opportunities={opportunities}
+        outreachQuota={outreachQuota}
+        adapters={adapters}
+        apifyConfig={{
+          userId: apifyConfig.userId,
+          configured: apifyConfig.configured,
+        }}
+        initialSection={initialSection}
+        autostart={autostart}
+      />
+    );
+  }
 
   return (
-    <AdminOperationsConsole
-      clientId={clientId}
-      config={config}
-      content={content}
-      cmsEnvelope={cmsEnvelope}
-      leads={leads}
-      opportunities={opportunities}
-      outreachQuota={outreachQuota}
-      adapters={adapters}
-      apifyConfig={{
-        userId: apifyConfig.userId,
-        configured: apifyConfig.configured,
-      }}
-      initialSection={initialSection}
-      autostart={autostart}
-    />
+    <FlowdeskAdminShell clientId={clientId}>
+      <FlowdeskDashboardView clientId={clientId} />
+    </FlowdeskAdminShell>
   );
 }
