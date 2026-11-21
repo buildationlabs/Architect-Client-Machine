@@ -62,6 +62,12 @@ export function FlowdeskAdminShell({
       icon: Radar,
     },
     {
+      label: 'Property Detective',
+      href: `/admin/lookup?client=${clientId}`,
+      activeMatch: ['/admin/lookup'],
+      icon: Search,
+    },
+    {
       label: 'Analytics & Reports',
       href: `/admin/reports?client=${clientId}`,
       activeMatch: ['/admin/reports'],
