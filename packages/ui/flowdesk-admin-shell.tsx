@@ -379,7 +379,7 @@ export function FlowdeskAdminShell({
                         <span className="text-[10px] font-mono text-[#059669]">Live</span>
                       </div>
                       <p className="text-[#57554F] leading-tight">
-                        10 active public tenders synced via Apify procurement radar.
+                        10 active public tenders synced directly via Find a Tender &amp; Contracts Finder open registers.
                       </p>
                     </div>
 

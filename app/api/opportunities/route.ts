@@ -44,9 +44,8 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json().catch(() => ({}));
     const clientId = req.nextUrl.searchParams.get('client') || body?.clientId || 'demo-architect';
-    const actorId = process.env.APIFY_TENDERS_ACTOR_ID || 'ciel_labs/uk-government-tenders-contracts-finder';
 
-    // 1. Refresh opportunities via pipeline runner
+    // 1. Refresh opportunities via pipeline runner (Direct GOV.UK Procurement & Borough Planning)
     const rawOpportunities = await architectStore.refreshOpportunities(clientId);
     const opportunities = rawOpportunities.map((o) => {
       if (o.kind === 'tender') {
@@ -57,8 +56,8 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       ok: true,
-      message: 'Successfully queried public tenders & local planning registers.',
-      actorId,
+      message: 'Successfully queried official UK public tenders & local planning registers.',
+      source: 'https://www.find-tender.service.gov.uk',
       syncedCount: opportunities.length,
       opportunities,
     });

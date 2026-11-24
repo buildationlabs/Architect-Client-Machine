@@ -57,7 +57,7 @@ export function FlowdeskAuditView({
       timestamp: 'Today, 09:15 AM',
       action: 'Public Tenders Contracts Finder Sync',
       category: 'tenders',
-      target: 'ciel_labs/uk-government-tenders-contracts-finder',
+      target: 'find-tender.service.gov.uk (Official Register)',
       actor: 'Scheduled Pipeline Runner',
       status: '10 Fresh Notices Synchronized',
       severity: 'info',

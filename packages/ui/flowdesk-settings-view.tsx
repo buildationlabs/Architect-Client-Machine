@@ -52,12 +52,12 @@ export function FlowdeskSettingsView({
       badge: 'bg-[#ECFDF5] text-[#059669] border-[#A7F3D0]',
     },
     {
-      id: 'apify',
-      name: 'UK Public Procurement Radar (Apify)',
-      purpose: 'Monitors official UK Government Contracts Finder and Find a Tender notices',
-      endpoint: 'ciel_labs/uk-government-tenders-contracts-finder',
-      status: 'Ready (Budget: $29.00 USD)',
-      authType: 'Token Bearer Auth',
+      id: 'procurement',
+      name: 'UK Public Procurement Radar (Direct GOV.UK)',
+      purpose: 'Monitors official UK Government Contracts Finder and Find a Tender notices directly via open public registers',
+      endpoint: 'https://www.find-tender.service.gov.uk',
+      status: 'Live & Verified',
+      authType: 'Direct Keyless Open Data',
       badge: 'bg-[#ECFDF5] text-[#059669] border-[#A7F3D0]',
     },
     {
