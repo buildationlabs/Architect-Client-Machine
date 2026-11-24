@@ -57,103 +57,149 @@ export async function GET(req: NextRequest) {
       .then((d) => d?.result ?? null)
       .catch(() => null);
 
-    // 2. Query EPC Data API
+    // 2. Query EPC Data API (Primary: opendatacommunities.org with Basic Auth)
     const epcPromise = (async () => {
-      if (!epcApiKey) return null;
+      if (!epcApiKey && !epcUserEmail) return null;
 
-      try {
-        // Try official Get Energy Performance Data API with Bearer token
-        const epcSearchUrl = `https://api.get-energy-performance-data.communities.gov.uk/api/domestic/search?postcode=${encodeURIComponent(
-          normalizedPostcode
-        )}`;
-        const epcRes = await fetch(epcSearchUrl, {
-          headers: {
-            Authorization: `Bearer ${epcApiKey}`,
-            Accept: 'application/json',
-          },
-          next: { revalidate: 3600 },
-        });
-
-        if (epcRes.ok) {
-          const epcData = await epcRes.json();
-          const rows: EpcSearchResultItem[] = Array.isArray(epcData?.data) ? epcData.data : [];
-
-          if (rows.length > 0) {
-            // Find best matching row if specific street number/name was in query, else pick first
-            const matchedRow =
-              rows.find((r) => {
-                const line = (r.addressLine1 || '').toLowerCase();
-                const qLower = query.toLowerCase();
-                const numMatch = qLower.match(/\b\d+\b/);
-                return numMatch ? line.includes(numMatch[0]) : false;
-              }) || rows[0];
-
-            let certDetail: EpcCertificateDetail | null = null;
-            if (matchedRow.certificateNumber) {
-              const detailUrl = `https://api.get-energy-performance-data.communities.gov.uk/api/certificate?certificate_number=${matchedRow.certificateNumber}`;
-              const detailRes = await fetch(detailUrl, {
-                headers: {
-                  Authorization: `Bearer ${epcApiKey}`,
-                  Accept: 'application/json',
-                },
-              });
-              if (detailRes.ok) {
-                const json = await detailRes.json();
-                certDetail = json?.data ?? null;
-              }
-            }
-
-            return {
-              matchedRow,
-              certDetail,
-              totalRecords: rows.length,
-            };
-          }
-        }
-      } catch (epcErr) {
-        console.warn('EPC bearer API search failed, attempting fallback:', epcErr);
-      }
-
-      // Fallback: Legacy opendatacommunities basic auth
+      // Primary: Official opendatacommunities.org endpoint with Basic Auth
       if (epcUserEmail && epcApiKey) {
         try {
           const auth = Buffer.from(`${epcUserEmail}:${epcApiKey}`).toString('base64');
-          const fallbackUrl = `https://epc.opendatacommunities.org/api/v1/domestic/search?postcode=${encodeURIComponent(
+          const epcUrl = `https://epc.opendatacommunities.org/api/v1/domestic/search?postcode=${encodeURIComponent(
             normalizedPostcode
           )}`;
-          const res = await fetch(fallbackUrl, {
+          const res = await fetch(epcUrl, {
             headers: {
               Authorization: `Basic ${auth}`,
               Accept: 'application/json',
             },
+            next: { revalidate: 3600 },
           });
+
           if (res.ok) {
             const data = await res.json();
-            const rows = Array.isArray(data?.rows) ? data.rows : [];
+            const rows = Array.isArray(data?.rows) ? data.rows : Array.isArray(data?.data) ? data.data : [];
+
             if (rows.length > 0) {
-              const r0 = rows[0];
-              const fallbackDetail: EpcCertificateDetail = {
-                current_energy_efficiency_band: r0['current-energy-rating'],
-                potential_energy_efficiency_band: r0['potential-energy-rating'],
-                energy_rating_current: Number(r0['current-energy-efficiency']) || 62,
-                energy_rating_potential: Number(r0['potential-energy-efficiency']) || 82,
-                total_floor_area: Number(r0['total-floor-area']) || undefined,
-                dwelling_type: r0['property-type'],
+              // Find best matching row if specific street number/name was in query, else pick first
+              const matchedRow =
+                rows.find((r: any) => {
+                  const line = String(r['address1'] || r['address'] || r['addressLine1'] || '').toLowerCase();
+                  const qLower = query.toLowerCase();
+                  const numMatch = qLower.match(/\b\d+\b/);
+                  return numMatch ? line.includes(numMatch[0]) : false;
+                }) || rows[0];
+
+              const currentBand =
+                matchedRow['current-energy-rating'] ||
+                matchedRow['current_energy_efficiency_band'] ||
+                matchedRow['currentEnergyEfficiencyBand'] ||
+                'D';
+              const potentialBand =
+                matchedRow['potential-energy-rating'] ||
+                matchedRow['potential_energy_efficiency_band'] ||
+                matchedRow['potentialEnergyEfficiencyBand'] ||
+                'B';
+              const floorArea =
+                Number(matchedRow['total-floor-area'] || matchedRow['total_floor_area']) || undefined;
+              const dwelling =
+                matchedRow['property-type'] ||
+                matchedRow['built-form'] ||
+                matchedRow['dwelling_type'] ||
+                'Period Residential Home';
+
+              const detail: EpcCertificateDetail = {
+                address_line_1: matchedRow['address1'] || matchedRow['address'] || matchedRow['addressLine1'],
+                current_energy_efficiency_band: currentBand,
+                potential_energy_efficiency_band: potentialBand,
+                energy_rating_current: Number(matchedRow['current-energy-efficiency'] || matchedRow['energy_rating_current']) || 62,
+                energy_rating_potential: Number(matchedRow['potential-energy-efficiency'] || matchedRow['energy_rating_potential']) || 82,
+                total_floor_area: floorArea,
+                dwelling_type: dwelling,
+                inspection_date: matchedRow['inspection-date'] || matchedRow['lodgement-date'] || matchedRow['registration_date'],
+                heating_cost_current: matchedRow['heating-cost-current']
+                  ? { value: Number(matchedRow['heating-cost-current']), currency: 'GBP' }
+                  : undefined,
+                heating_cost_potential: matchedRow['heating-cost-potential']
+                  ? { value: Number(matchedRow['heating-cost-potential']), currency: 'GBP' }
+                  : undefined,
+                window: {
+                  description:
+                    matchedRow['windows-description'] ||
+                    matchedRow['window_description'] ||
+                    matchedRow['glazed-type'] ||
+                    'Single / Partial Double Glazing',
+                },
               };
+
               return {
                 matchedRow: {
-                  addressLine1: r0['address1'] || r0['address'],
-                  postcode: r0['postcode'],
-                  currentEnergyEfficiencyBand: r0['current-energy-rating'],
-                  registrationDate: r0['lodgement-date'],
+                  addressLine1: matchedRow['address1'] || matchedRow['address'] || matchedRow['addressLine1'],
+                  postcode: matchedRow['postcode'] || normalizedPostcode,
+                  currentEnergyEfficiencyBand: currentBand,
+                  registrationDate: matchedRow['lodgement-date'] || matchedRow['inspection-date'],
                 },
-                certDetail: fallbackDetail,
+                certDetail: detail,
                 totalRecords: rows.length,
               };
             }
           }
-        } catch {
-          // ignore fallback error
+        } catch (opendataErr) {
+          console.warn('Primary EPC API (opendatacommunities) error, trying bearer fallback:', opendataErr);
+        }
+      }
+
+      // Fallback: Get Energy Performance Data API with Bearer token
+      if (epcApiKey) {
+        try {
+          const fallbackSearchUrl = `https://api.get-energy-performance-data.communities.gov.uk/api/domestic/search?postcode=${encodeURIComponent(
+            normalizedPostcode
+          )}`;
+          const epcRes = await fetch(fallbackSearchUrl, {
+            headers: {
+              Authorization: `Bearer ${epcApiKey}`,
+              Accept: 'application/json',
+            },
+            next: { revalidate: 3600 },
+          });
+
+          if (epcRes.ok) {
+            const epcData = await epcRes.json();
+            const rows: EpcSearchResultItem[] = Array.isArray(epcData?.data) ? epcData.data : [];
+
+            if (rows.length > 0) {
+              const matchedRow =
+                rows.find((r) => {
+                  const line = (r.addressLine1 || '').toLowerCase();
+                  const qLower = query.toLowerCase();
+                  const numMatch = qLower.match(/\b\d+\b/);
+                  return numMatch ? line.includes(numMatch[0]) : false;
+                }) || rows[0];
+
+              let certDetail: EpcCertificateDetail | null = null;
+              if (matchedRow.certificateNumber) {
+                const detailUrl = `https://api.get-energy-performance-data.communities.gov.uk/api/certificate?certificate_number=${matchedRow.certificateNumber}`;
+                const detailRes = await fetch(detailUrl, {
+                  headers: {
+                    Authorization: `Bearer ${epcApiKey}`,
+                    Accept: 'application/json',
+                  },
+                });
+                if (detailRes.ok) {
+                  const json = await detailRes.json();
+                  certDetail = json?.data ?? null;
+                }
+              }
+
+              return {
+                matchedRow,
+                certDetail,
+                totalRecords: rows.length,
+              };
+            }
+          }
+        } catch (bearerErr) {
+          console.warn('Fallback EPC bearer search failed:', bearerErr);
         }
       }
 

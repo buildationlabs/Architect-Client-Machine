@@ -123,7 +123,7 @@ test('Reliability & Fault Injection: fallback chain, malformed item quarantine, 
     'planning'
   );
   assert.equal(dlqResult.run.status, 'success');
-  assert.equal(dlqResult.opportunities.length, 3);
+  assert.equal(dlqResult.opportunities.length, RECORDED_FIXTURES.planningMemo23.length);
   assert.equal(dlqResult.run.itemsRejected, 1);
   assert.equal(runner.getFailedItems().length, 1);
 

@@ -1,9 +1,7 @@
 import React from 'react';
-import Link from 'next/link';
 import { headlessCmsStore } from '../../../packages/cms/cms-service';
-import { SiteShell, withClientParam } from '../../../packages/ui/site-shell';
+import { FlowdeskAdminShell } from '../../../packages/ui/flowdesk-admin-shell';
 import { CmsStudioManager } from '../../../packages/ui/cms-studio-manager';
-import { ArrowLeft } from 'lucide-react';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,43 +14,37 @@ export default async function HeadlessCmsStudioPage({
   const { clientId, config, content, isPreviewStaging, cmsEnvelope } =
     await headlessCmsStore.fetchDeploymentWithCms(resolvedParams?.client);
 
-  return (
-    <SiteShell
-      config={config}
-      isPreviewStaging={isPreviewStaging}
-      activeClientId={clientId}
-      cmsEnvelope={cmsEnvelope}
-    >
-      <section className="max-w-[1320px] mx-auto px-6 py-12 space-y-10">
-        <div className="space-y-4">
-          <Link
-            href={withClientParam('/admin', clientId)}
-            className="inline-flex items-center gap-2 text-xs font-medium text-[#57554F] hover:text-[#141413]"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back to CRM &amp; Milestone Console (/admin)</span>
-          </Link>
+  const activeClient: 'demo-architect' | 'demo-loft' =
+    clientId === 'demo-loft' ? 'demo-loft' : 'demo-architect';
 
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-            <div className="space-y-2">
-              <p className="text-xs font-mono text-[#57554F]">
-                Headless CMS Integration · Sanity.io &amp; Contentful Adapters
-              </p>
-              <h1 className="font-serif text-3xl md:text-5xl font-semibold tracking-tight text-[#141413]">
-                {config.brand.name} — Content Studio &amp; Schema Model
-              </h1>
+  return (
+    <FlowdeskAdminShell clientId={activeClient}>
+      <div className="space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 sm:p-8 rounded-3xl border border-[#E5E3DC] shadow-xs">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#10B981]" />
+              <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#1E3832]">
+                Headless CMS &amp; Content Studio
+              </span>
             </div>
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#141413] tracking-tight">
+              {config.brand.name} Portfolio &amp; Case Studies
+            </h2>
+            <p className="text-xs text-[#57554F] max-w-2xl leading-relaxed">
+              Curate architectural case studies, practice services, and FAQ entries published directly to the public website.
+            </p>
           </div>
         </div>
 
         <CmsStudioManager
-          clientId={clientId}
+          clientId={activeClient}
           config={config}
           initialContent={content}
           initialEnvelope={cmsEnvelope}
           contentModel={headlessCmsStore.getContentModel()}
         />
-      </section>
-    </SiteShell>
+      </div>
+    </FlowdeskAdminShell>
   );
 }

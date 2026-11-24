@@ -113,7 +113,29 @@ export function PropertyDetectiveView({
     window.print();
   };
 
-  const quickLookups = ['N1 1EW', 'NW3 1NR', 'W8 5HH', 'SW1A 1AA'];
+  const quickLookups = ['N1 1EW', 'NW3 1NR', 'W8 5HH', 'SW6 6EY'];
+
+  const getEpcBandStyle = (band?: string) => {
+    const b = (band || 'D').toUpperCase();
+    switch (b) {
+      case 'A':
+        return { bg: 'bg-[#008054]', text: 'text-white', badge: 'bg-[#ECFDF5] text-[#008054] border-[#A7F3D0]' };
+      case 'B':
+        return { bg: 'bg-[#19b459]', text: 'text-white', badge: 'bg-[#ECFDF5] text-[#059669] border-[#A7F3D0]' };
+      case 'C':
+        return { bg: 'bg-[#8dce44]', text: 'text-[#141413]', badge: 'bg-[#F7FEE7] text-[#4D7C0F] border-[#D9F99D]' };
+      case 'D':
+        return { bg: 'bg-[#ffd500]', text: 'text-[#141413]', badge: 'bg-[#FEFCE8] text-[#A16207] border-[#FEF08A]' };
+      case 'E':
+        return { bg: 'bg-[#fcaa37]', text: 'text-[#141413]', badge: 'bg-[#FFF7ED] text-[#C2410C] border-[#FFEDD5]' };
+      case 'F':
+        return { bg: 'bg-[#ef6629]', text: 'text-white', badge: 'bg-[#FFF1F2] text-[#BE123C] border-[#FECDD3]' };
+      case 'G':
+        return { bg: 'bg-[#e3241b]', text: 'text-white', badge: 'bg-[#FFF1F2] text-[#9F1239] border-[#FECDD3]' };
+      default:
+        return { bg: 'bg-[#ffd500]', text: 'text-[#141413]', badge: 'bg-[#FAF9F5] text-[#57554F] border-[#E5E3DC]' };
+    }
+  };
 
   return (
     <div className="space-y-8">
@@ -236,27 +258,37 @@ export function PropertyDetectiveView({
 
             {/* 4 Core Intelligence Metric Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-2">
-              {/* Card 1: Official EPC Rating */}
+              {/* Card 1: Official EPC Rating (Clean UK Letter Band Standard) */}
               <div className="p-5 rounded-2xl bg-[#FAF9F5] border border-[#E5E3DC] space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] font-mono uppercase tracking-wider text-[#8C887F] font-semibold">
-                    Energy Efficiency
+                    Energy Efficiency Rating
                   </span>
                   <Zap className="w-3.5 h-3.5 text-[#E2A03F]" />
                 </div>
-                <div className="flex items-baseline gap-2">
-                  <span className="text-3xl font-extrabold text-[#141413]">
-                    Band {dossier.epc.currentRating}
+                <div className="flex items-center gap-3">
+                  <span
+                    className={`w-11 h-11 rounded-xl flex items-center justify-center font-extrabold text-xl shadow-xs ${
+                      getEpcBandStyle(dossier.epc.currentRating).bg
+                    } ${getEpcBandStyle(dossier.epc.currentRating).text}`}
+                  >
+                    {dossier.epc.currentRating}
                   </span>
-                  <span className="text-xs font-semibold text-[#10B981]">
-                    → Potential {dossier.epc.potentialRating}
-                  </span>
+                  <div>
+                    <div className="flex items-baseline gap-1.5">
+                      <span className="text-xl font-extrabold text-[#141413]">
+                        Band {dossier.epc.currentRating}
+                      </span>
+                    </div>
+                    <span className="text-[11px] font-semibold text-[#059669] flex items-center gap-1">
+                      <span>Potential: Band {dossier.epc.potentialRating}</span>
+                    </span>
+                  </div>
                 </div>
-                <p className="text-[11px] text-[#57554F] leading-tight">
-                  {dossier.epc.currentScore
-                    ? `Score: ${dossier.epc.currentScore} / 100`
-                    : 'Certified domestic EPC'}
-                </p>
+                <div className="flex items-center gap-1.5 pt-1 text-[11px] text-[#57554F]">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#10B981]" />
+                  <span>Official UK Domestic Register (Bands A–G)</span>
+                </div>
               </div>
 
               {/* Card 2: Internal Floor Area */}

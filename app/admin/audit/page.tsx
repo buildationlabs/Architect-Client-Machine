@@ -1,5 +1,6 @@
 import React from 'react';
-import AdminPage from '../page';
+import { FlowdeskAdminShell } from '../../../packages/ui/flowdesk-admin-shell';
+import { FlowdeskAuditView } from '../../../packages/ui/flowdesk-audit-view';
 
 export const dynamic = 'force-dynamic';
 
@@ -8,16 +9,15 @@ export default async function AdminSystemAuditRoute({
 }: {
   searchParams?: Promise<{
     client?: string;
-    autostart?: string;
   }>;
 }) {
   const resolvedParams = searchParams ? await searchParams : {};
+  const clientId: 'demo-architect' | 'demo-loft' =
+    resolvedParams.client === 'demo-loft' ? 'demo-loft' : 'demo-architect';
+
   return (
-    <AdminPage
-      searchParams={Promise.resolve({
-        ...resolvedParams,
-        tab: 'audit-log',
-      })}
-    />
+    <FlowdeskAdminShell clientId={clientId}>
+      <FlowdeskAuditView clientId={clientId} />
+    </FlowdeskAdminShell>
   );
 }

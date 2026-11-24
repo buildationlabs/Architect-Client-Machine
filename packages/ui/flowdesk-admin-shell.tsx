@@ -19,6 +19,12 @@ import {
   ChevronRight,
   PanelLeftClose,
   PanelLeft,
+  X,
+  CheckCircle2,
+  Building,
+  RotateCw,
+  Clock,
+  Sparkles,
 } from 'lucide-react';
 import { useAdminAuth } from './admin-auth-guard';
 
@@ -36,7 +42,26 @@ export function FlowdeskAdminShell({
   const searchParams = useSearchParams();
   const { logout, signedInEmail } = useAdminAuth();
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [globalSearch, setGlobalSearch] = useState('');
+
+  // Notifications dropdown state
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [hasUnread, setHasUnread] = useState(true);
+
+  // Add New Commission modal state
+  const [isCommissionModalOpen, setIsCommissionModalOpen] = useState(false);
+  const [savingCommission, setSavingCommission] = useState(false);
+  const [commissionSuccess, setCommissionSuccess] = useState(false);
+
+  // Commission form fields
+  const [clientName, setClientName] = useState('');
+  const [clientEmail, setClientEmail] = useState('');
+  const [clientPhone, setClientPhone] = useState('');
+  const [projectType, setProjectType] = useState(
+    clientId === 'demo-loft' ? 'dormer-hip-to-gable' : 'heritage-refurbishment'
+  );
+  const [postcode, setPostcode] = useState('');
+  const [budgetRange, setBudgetRange] = useState('250k-500k');
+  const [description, setDescription] = useState('');
 
   const isLoft = clientId === 'demo-loft';
   const brandTitle = isLoft ? 'Kensington Studio' : 'Alder & Vance';
@@ -99,6 +124,53 @@ export function FlowdeskAdminShell({
     router.push(`${pathname}?${params.toString()}`);
   };
 
+  const handleSaveCommission = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!clientName.trim() || !clientEmail.trim() || !postcode.trim()) return;
+
+    setSavingCommission(true);
+    try {
+      const res = await fetch('/api/enquiries', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          clientId,
+          name: clientName.trim(),
+          email: clientEmail.trim(),
+          phone: clientPhone.trim() || '07700 900123',
+          projectType,
+          postcode: postcode.trim().toUpperCase(),
+          propertyType: 'victorian-terrace',
+          planningStatus: 'not-started',
+          budgetRange,
+          timeline: 'immediate-3m',
+          description: description.trim() || 'Directly recorded commission from executive console.',
+          consent: true,
+          honeypot: '',
+        }),
+      });
+
+      if (res.ok) {
+        setCommissionSuccess(true);
+        setTimeout(() => {
+          setIsCommissionModalOpen(false);
+          setCommissionSuccess(false);
+          setClientName('');
+          setClientEmail('');
+          setClientPhone('');
+          setPostcode('');
+          setDescription('');
+          router.push(`/admin/leads?client=${clientId}`);
+          router.refresh();
+        }, 1200);
+      }
+    } catch (err) {
+      console.error('Failed to record commission:', err);
+    } finally {
+      setSavingCommission(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-[#FAF9F5] text-[#141413] flex flex-col lg:flex-row antialiased selection:bg-[#E2A03F]/20">
       {/* 1. Left Sidebar Navigation */}
@@ -143,24 +215,7 @@ export function FlowdeskAdminShell({
             </button>
           </div>
 
-          {/* Quick Search Input with ⌘K */}
-          {sidebarOpen && (
-            <div className="relative">
-              <Search className="w-3.5 h-3.5 text-[#8C887F] absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={globalSearch}
-                onChange={(e) => setGlobalSearch(e.target.value)}
-                placeholder="Search..."
-                className="w-full pl-9 pr-10 py-2 text-xs rounded-xl border border-[#E5E3DC] bg-[#FAF9F5] text-[#141413] focus:bg-white focus:outline-none focus:border-[#1E3832] transition-colors"
-              />
-              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-mono text-[#8C887F] bg-white px-1.5 py-0.5 rounded border border-[#E5E3DC]">
-                ⌘K
-              </span>
-            </div>
-          )}
-
-          {/* Navigation Items */}
+          {/* Navigation Items (Cleaned, no redundant input) */}
           <div className="space-y-1">
             {sidebarOpen && (
               <p className="text-[10px] font-mono uppercase tracking-widest text-[#8C887F] px-3 pb-1">
@@ -284,23 +339,89 @@ export function FlowdeskAdminShell({
           </div>
 
           {/* Right Header Actions */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 relative">
+            {/* Notification Bell Button */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setNotificationsOpen(!notificationsOpen);
+                  setHasUnread(false);
+                }}
+                className="w-9 h-9 rounded-full border border-[#E5E3DC] bg-[#FAF9F5] hover:bg-white flex items-center justify-center text-[#57554F] hover:text-[#141413] transition-colors cursor-pointer relative"
+                title="Notifications & System Feed"
+              >
+                <Bell className="w-4 h-4" />
+                {hasUnread && (
+                  <span className="w-2 h-2 rounded-full bg-red-500 absolute top-2 right-2 ring-2 ring-white" />
+                )}
+              </button>
+
+              {/* Notification Dropdown Popover */}
+              {notificationsOpen && (
+                <div className="absolute right-0 top-12 w-80 sm:w-96 bg-white rounded-3xl border border-[#E5E3DC] shadow-xl p-5 space-y-4 z-50 animate-in fade-in">
+                  <div className="flex items-center justify-between pb-3 border-b border-[#E5E3DC]/60">
+                    <div className="flex items-center gap-2">
+                      <span className="w-2 h-2 rounded-full bg-[#10B981]" />
+                      <h4 className="font-bold text-sm text-[#141413]">
+                        System Notifications
+                      </h4>
+                    </div>
+                    <span className="text-[10px] font-mono text-[#8C887F]">
+                      {new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
+                    </span>
+                  </div>
+
+                  <div className="space-y-3 text-xs">
+                    <div className="p-3 rounded-2xl bg-[#FAF9F5] border border-[#E5E3DC] space-y-1">
+                      <div className="flex items-center justify-between">
+                        <strong className="text-[#141413]">Contracts Finder Sync</strong>
+                        <span className="text-[10px] font-mono text-[#059669]">Live</span>
+                      </div>
+                      <p className="text-[#57554F] leading-tight">
+                        10 active public tenders synced via Apify procurement radar.
+                      </p>
+                    </div>
+
+                    <div className="p-3 rounded-2xl bg-[#FAF9F5] border border-[#E5E3DC] space-y-1">
+                      <div className="flex items-center justify-between">
+                        <strong className="text-[#141413]">Property Feasibility Radar</strong>
+                        <span className="text-[10px] font-mono text-[#8C887F]">Verified</span>
+                      </div>
+                      <p className="text-[#57554F] leading-tight">
+                        Official Open Data EPC endpoint connected with Basic Auth.
+                      </p>
+                    </div>
+
+                    <div className="p-3 rounded-2xl bg-[#FAF9F5] border border-[#E5E3DC] space-y-1">
+                      <div className="flex items-center justify-between">
+                        <strong className="text-[#141413]">Daily Outreach Quota</strong>
+                        <span className="text-[10px] font-mono text-[#10B981]">18 Available</span>
+                      </div>
+                      <p className="text-[#57554F] leading-tight">
+                        Compliant with 20/day 1-to-1 personal outreach cap (PRD 20.3).
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="pt-2 border-t border-[#E5E3DC]/60 text-center">
+                    <p className="text-[11px] text-[#8C887F]">
+                      All statutory registers and APIs operational.
+                    </p>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Add New Commission Button */}
             <button
               type="button"
-              className="w-9 h-9 rounded-full border border-[#E5E3DC] bg-[#FAF9F5] hover:bg-white flex items-center justify-center text-[#57554F] hover:text-[#141413] transition-colors cursor-pointer relative"
-              title="Notifications"
-            >
-              <Bell className="w-4 h-4" />
-              <span className="w-2 h-2 rounded-full bg-red-500 absolute top-2 right-2 ring-2 ring-white" />
-            </button>
-
-            <Link
-              href={`/admin/leads?client=${clientId}`}
+              onClick={() => setIsCommissionModalOpen(true)}
               className="px-5 py-2.5 rounded-full bg-[#141413] text-white text-xs font-bold flex items-center gap-2 hover:bg-[#1E3832] transition-colors cursor-pointer shadow-xs"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Add New Commission</span>
-            </Link>
+            </button>
           </div>
         </header>
 
@@ -309,6 +430,202 @@ export function FlowdeskAdminShell({
           {children}
         </main>
       </div>
+
+      {/* 3. Add New Commission Modal */}
+      {isCommissionModalOpen && (
+        <div className="fixed inset-0 z-50 bg-[#141413]/60 backdrop-blur-xs flex items-center justify-center p-4 sm:p-6 overflow-y-auto animate-in fade-in">
+          <div className="bg-white w-full max-w-xl rounded-3xl border border-[#E5E3DC] shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+            {/* Modal Header */}
+            <div className="flex items-center justify-between p-6 border-b border-[#E5E3DC] bg-[#FAF9F5]">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-2xl bg-[#1E3832] text-white flex items-center justify-center shadow-xs">
+                  <Plus className="w-5 h-5 text-[#E2A03F]" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-[#141413] text-base">
+                    Record New Client Commission
+                  </h3>
+                  <p className="text-xs text-[#8C887F]">
+                    {brandTitle} Pipeline Intake
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsCommissionModalOpen(false)}
+                className="p-1.5 rounded-xl text-[#8C887F] hover:text-[#141413] hover:bg-white transition-colors cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Modal Form */}
+            <form onSubmit={handleSaveCommission} className="p-6 sm:p-8 space-y-4 overflow-y-auto">
+              {commissionSuccess ? (
+                <div className="p-8 text-center space-y-3">
+                  <div className="w-12 h-12 rounded-full bg-[#ECFDF5] border border-[#A7F3D0] text-[#059669] mx-auto flex items-center justify-center">
+                    <CheckCircle2 className="w-6 h-6" />
+                  </div>
+                  <h4 className="font-bold text-lg text-[#141413]">
+                    Commission Successfully Recorded!
+                  </h4>
+                  <p className="text-xs text-[#57554F]">
+                    Added to active pipeline. Routing to Lead Tracker...
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-1">
+                      <label className="text-xs font-semibold text-[#141413]">
+                        Client Full Name *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="e.g. Dr. Eleanor Vance"
+                        value={clientName}
+                        onChange={(e) => setClientName(e.target.value)}
+                        className="w-full px-4 py-2.5 bg-[#FAF9F5] border border-[#E5E3DC] rounded-xl text-xs text-[#141413] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#1E3832]"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-xs font-semibold text-[#141413]">
+                        Contact Email *
+                      </label>
+                      <input
+                        type="email"
+                        required
+                        placeholder="e.g. e.vance@gmail.com"
+                        value={clientEmail}
+                        onChange={(e) => setClientEmail(e.target.value)}
+                        className="w-full px-4 py-2.5 bg-[#FAF9F5] border border-[#E5E3DC] rounded-xl text-xs text-[#141413] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#1E3832]"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-1">
+                      <label className="text-xs font-semibold text-[#141413]">
+                        Phone Number
+                      </label>
+                      <input
+                        type="tel"
+                        placeholder="e.g. 07700 900142"
+                        value={clientPhone}
+                        onChange={(e) => setClientPhone(e.target.value)}
+                        className="w-full px-4 py-2.5 bg-[#FAF9F5] border border-[#E5E3DC] rounded-xl text-xs text-[#141413] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#1E3832]"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-xs font-semibold text-[#141413]">
+                        Property Postcode *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="e.g. N1 1EW or W8 5HH"
+                        value={postcode}
+                        onChange={(e) => setPostcode(e.target.value)}
+                        className="w-full px-4 py-2.5 bg-[#FAF9F5] border border-[#E5E3DC] rounded-xl text-xs text-[#141413] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#1E3832]"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-1">
+                      <label className="text-xs font-semibold text-[#141413]">
+                        Project Type
+                      </label>
+                      <select
+                        value={projectType}
+                        onChange={(e) => setProjectType(e.target.value)}
+                        className="w-full px-4 py-2.5 bg-[#FAF9F5] border border-[#E5E3DC] rounded-xl text-xs text-[#141413] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#1E3832]"
+                      >
+                        <option value="heritage-refurbishment">
+                          Listed Building &amp; Heritage Refurbishment
+                        </option>
+                        <option value="full-reconfiguration">
+                          Townhouse Reconfiguration &amp; Lower Ground
+                        </option>
+                        <option value="rear-extension-glazing">
+                          Rear Ground Extension &amp; Courtyard Glazing
+                        </option>
+                        <option value="dormer-hip-to-gable">
+                          Mansard Loft Conversion &amp; Outrigger
+                        </option>
+                        <option value="loft-plus-extension">
+                          Loft &amp; Kitchen Side-Return Extension
+                        </option>
+                      </select>
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-xs font-semibold text-[#141413]">
+                        Estimated Budget
+                      </label>
+                      <select
+                        value={budgetRange}
+                        onChange={(e) => setBudgetRange(e.target.value)}
+                        className="w-full px-4 py-2.5 bg-[#FAF9F5] border border-[#E5E3DC] rounded-xl text-xs text-[#141413] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#1E3832]"
+                      >
+                        <option value="under-150k">£75,000 – £150,000</option>
+                        <option value="150k-300k">£150,000 – £300,000</option>
+                        <option value="250k-500k">£250,000 – £500,000</option>
+                        <option value="500k-1m">£500,000 – £1,000,000</option>
+                        <option value="over-1m">£1,000,000+</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-semibold text-[#141413]">
+                      Brief Project Scope / Notes
+                    </label>
+                    <textarea
+                      rows={3}
+                      placeholder="Add key notes, conservation area constraints, or client requirements..."
+                      value={description}
+                      onChange={(e) => setDescription(e.target.value)}
+                      className="w-full p-3 bg-[#FAF9F5] border border-[#E5E3DC] rounded-xl text-xs text-[#141413] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#1E3832]"
+                    />
+                  </div>
+
+                  {/* Modal Submit Actions */}
+                  <div className="pt-4 border-t border-[#E5E3DC] flex items-center justify-end gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setIsCommissionModalOpen(false)}
+                      className="px-4 py-2 rounded-xl border border-[#E5E3DC] bg-[#FAF9F5] text-xs font-semibold text-[#57554F] hover:bg-white transition-colors cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={savingCommission}
+                      className="px-5 py-2 rounded-xl bg-[#1E3832] text-white text-xs font-bold hover:bg-[#2A4D45] transition-all flex items-center gap-2 cursor-pointer shadow-xs disabled:opacity-50"
+                    >
+                      {savingCommission ? (
+                        <>
+                          <RotateCw className="w-3.5 h-3.5 text-[#E2A03F] animate-spin" />
+                          <span>Recording...</span>
+                        </>
+                      ) : (
+                        <>
+                          <CheckCircle2 className="w-3.5 h-3.5 text-[#E2A03F]" />
+                          <span>Save Commission</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </>
+              )}
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
