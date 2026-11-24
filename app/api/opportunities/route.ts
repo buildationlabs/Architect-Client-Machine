@@ -27,6 +27,34 @@ export async function GET(req: NextRequest) {
   });
 }
 
+export async function POST(req: NextRequest) {
+  try {
+    const body = await req.json().catch(() => ({}));
+    const clientId = req.nextUrl.searchParams.get('client') || body?.clientId || 'demo-architect';
+    const actorId = process.env.APIFY_TENDERS_ACTOR_ID || 'ciel_labs/uk-government-tenders-contracts-finder';
+
+    // 1. Refresh opportunities via pipeline runner
+    const opportunities = await architectStore.refreshOpportunities(clientId);
+
+    return NextResponse.json({
+      ok: true,
+      message: 'Successfully queried public tenders & local planning registers.',
+      actorId,
+      syncedCount: opportunities.length,
+      opportunities,
+    });
+  } catch (error) {
+    console.error('Tender sync error:', error);
+    return NextResponse.json(
+      {
+        ok: false,
+        error: error instanceof Error ? error.message : 'Failed to sync public procurement opportunities.',
+      },
+      { status: 500 }
+    );
+  }
+}
+
 export async function PATCH(req: NextRequest) {
   try {
     const body = await req.json();

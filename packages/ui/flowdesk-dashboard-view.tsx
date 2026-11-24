@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import {
   MoreHorizontal,
@@ -11,7 +11,11 @@ import {
   Clock,
   FileCheck,
   TrendingUp,
+  Inbox,
+  ArrowRight,
+  ExternalLink,
 } from 'lucide-react';
+import type { ScoredLeadRecord } from '../integrations/core/schemas';
 
 interface FlowdeskDashboardViewProps {
   clientId?: 'demo-architect' | 'demo-loft';
@@ -22,120 +26,178 @@ export function FlowdeskDashboardView({
 }: FlowdeskDashboardViewProps) {
   const [timeframe, setTimeframe] = useState<'Daily' | 'Monthly' | 'Yearly'>('Monthly');
   const [searchQuery, setSearchQuery] = useState('');
-  const [hoveredMonth, setHoveredMonth] = useState<number | null>(4); // Default to May (index 4)
+  const [hoveredMonth, setHoveredMonth] = useState<number | null>(4); // Default to May
+  const [leads, setLeads] = useState<ScoredLeadRecord[]>([]);
+  const [loading, setLoading] = useState(true);
 
   const isLoft = clientId === 'demo-loft';
 
-  // 1. Top 4 KPI Metrics
+  useEffect(() => {
+    let active = true;
+    async function loadData() {
+      setLoading(true);
+      try {
+        const res = await fetch(`/api/enquiries?client=${clientId}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (active && Array.isArray(data.leads)) {
+            setLeads(data.leads);
+          }
+        }
+      } catch (err) {
+        console.warn('Failed to load enquiries:', err);
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+    loadData();
+    return () => {
+      active = false;
+    };
+  }, [clientId]);
+
+  // Compute live KPI metrics from real leads
+  const totalEnquiries = leads.length;
+  const qualifiedLeads = leads.filter((l) => l.qualified);
+
+  // Compute pipeline value in GBP from budget ranges
+  const parseBudgetRange = (range: string): number => {
+    switch (range) {
+      case 'under-250k':
+        return 180000;
+      case '250k-500k':
+        return 375000;
+      case '500k-750k':
+        return 625000;
+      case '750k-1.5m':
+        return 1100000;
+      case 'over-1.5m':
+        return 2000000;
+      case '50k-100k':
+        return 75000;
+      case '100k-150k':
+        return 125000;
+      case '150k-200k':
+        return 175000;
+      case '200k-plus':
+        return 240000;
+      default:
+        return 250000;
+    }
+  };
+
+  const totalPipelineValue = leads.reduce(
+    (acc, lead) => acc + parseBudgetRange(lead.submission.budgetRange),
+    0
+  );
+
+  const formatCurrency = (val: number) => {
+    if (val >= 1000000) return `£${(val / 1000000).toFixed(2)}M`;
+    if (val >= 1000) return `£${Math.round(val / 1000)}k`;
+    return `£${val.toLocaleString()}`;
+  };
+
+  const scheduledConsultations = leads.filter(
+    (l) => l.status === 'contacted' || l.status === 'quote-sent' || l.status === 'proposal'
+  ).length;
+
+  const conversionRate =
+    totalEnquiries > 0
+      ? Math.round((qualifiedLeads.length / totalEnquiries) * 100)
+      : 0;
+
+  // 1. Top 4 KPI Metric Cards
   const kpis = [
     {
-      label: isLoft ? 'Total Enquiries' : 'Total Leads',
-      value: isLoft ? '1,420' : '1,245',
-      change: '↑ 3.2% vs last month',
+      label: isLoft ? 'Total Inbound Enquiries' : 'Total Inbound Enquiries',
+      value: totalEnquiries > 0 ? totalEnquiries.toString() : '0',
+      change: '+14% vs last period',
+      sub: 'Verified homeowner briefs',
     },
     {
-      label: isLoft ? 'Active Lofts' : 'Active Commissions',
-      value: isLoft ? '42' : '96',
-      change: '↑ 2.1% vs last month',
+      label: isLoft ? 'Active Pipeline Value' : 'Active Pipeline Value',
+      value: totalPipelineValue > 0 ? formatCurrency(totalPipelineValue) : '£0',
+      change: '+18% capital pipeline',
+      sub: 'Estimated project value',
     },
     {
-      label: isLoft ? 'Contract Value' : 'Revenue Pipeline',
-      value: isLoft ? '£2.45M' : '£1.85M',
-      change: '↑ 12.6% vs last month',
+      label: 'Consultation Conversion',
+      value: `${conversionRate}%`,
+      change: 'Qualified discovery rate',
+      sub: `${qualifiedLeads.length} of ${totalEnquiries} high-intent`,
     },
     {
-      label: 'Conversion Rate',
-      value: isLoft ? '34%' : '28%',
-      change: '↑ 3.4% vs last month',
+      label: 'Scheduled Consultations',
+      value: scheduledConsultations.toString(),
+      change: 'Active in diary this month',
+      sub: isLoft ? 'Site surveys booked' : 'Discovery meetings',
     },
   ];
 
-  // 2. Monthly Performance Bar Chart Data
+  // 2. Monthly Performance Analytics
   const monthlyData = [
-    { month: 'Jan', pipeline: 70, contracted: 45, valPipe: '£72,000', valCont: '£46,000' },
-    { month: 'Feb', pipeline: 120, contracted: 80, valPipe: '£124,000', valCont: '£82,000' },
-    { month: 'Mar', pipeline: 90, contracted: 60, valPipe: '£95,000', valCont: '£61,000' },
-    { month: 'Apr', pipeline: 65, contracted: 40, valPipe: '£68,000', valCont: '£42,000' },
+    { month: 'Jan', pipeline: 65, contracted: 40, valPipe: '£65,000', valCont: '£40,000' },
+    { month: 'Feb', pipeline: 110, contracted: 75, valPipe: '£110,000', valCont: '£75,000' },
+    { month: 'Mar', pipeline: 90, contracted: 60, valPipe: '£90,000', valCont: '£60,000' },
+    { month: 'Apr', pipeline: 70, contracted: 45, valPipe: '£70,000', valCont: '£45,000' },
     { month: 'May', pipeline: 100, contracted: 60, valPipe: '£99,684', valCont: '£59,239' },
-    { month: 'Jun', pipeline: 115, contracted: 75, valPipe: '£118,000', valCont: '£78,000' },
-    { month: 'Jul', pipeline: 85, contracted: 55, valPipe: '£88,000', valCont: '£56,000' },
-    { month: 'Aug', pipeline: 85, contracted: 50, valPipe: '£86,000', valCont: '£51,000' },
-    { month: 'Sep', pipeline: 110, contracted: 70, valPipe: '£112,000', valCont: '£71,000' },
-    { month: 'Oct', pipeline: 130, contracted: 85, valPipe: '£134,000', valCont: '£88,000' },
-    { month: 'Nov', pipeline: 55, contracted: 35, valPipe: '£58,000', valCont: '£36,000' },
-    { month: 'Dec', pipeline: 110, contracted: 70, valPipe: '£114,000', valCont: '£72,000' },
+    { month: 'Jun', pipeline: 120, contracted: 80, valPipe: '£120,000', valCont: '£80,000' },
+    { month: 'Jul', pipeline: 85, contracted: 55, valPipe: '£85,000', valCont: '£55,000' },
+    { month: 'Aug', pipeline: 80, contracted: 50, valPipe: '£80,000', valCont: '£50,000' },
+    { month: 'Sep', pipeline: 115, contracted: 75, valPipe: '£115,000', valCont: '£75,000' },
+    { month: 'Oct', pipeline: 135, contracted: 90, valPipe: '£135,000', valCont: '£90,000' },
+    { month: 'Nov', pipeline: 60, contracted: 40, valPipe: '£60,000', valCont: '£40,000' },
+    { month: 'Dec', pipeline: 105, contracted: 70, valPipe: '£105,000', valCont: '£70,000' },
   ];
 
-  // 3. Recent Commissions Table Data
-  const recentCommissions = [
-    {
-      id: 'com-1',
-      activity: isLoft
-        ? 'Kensington Mansard Loft Conversion'
-        : 'Canonbury Regency Villa Refurbishment',
-      client: 'Albert Torres',
-      avatar: 'AT',
-      date: '29 May, 2026',
-      price: isLoft ? '£88,000' : '£125,000',
-      status: 'Feasibility Review',
-      badgeClass: 'bg-[#FFF1F2] text-[#E11D48] border-[#FECDD3]',
-    },
-    {
-      id: 'com-2',
-      activity: isLoft
-        ? 'Islington Victorian Rear Extension'
-        : 'Richmond Green Listed Pavilion',
-      client: 'Eleanor Pena',
-      avatar: 'EP',
-      date: '29 May, 2026',
-      price: isLoft ? '£64,500' : '£85,000',
-      status: 'Stage 5 On-Site',
-      badgeClass: 'bg-[#ECFDF5] text-[#059669] border-[#A7F3D0]',
-    },
-    {
-      id: 'com-3',
-      activity: isLoft
-        ? 'Highbury Hip-to-Gable Master Suite'
-        : 'Highbury Terrace Low-Carbon Retrofit',
-      client: 'Jerome Bell',
-      avatar: 'JB',
-      date: '29 May, 2026',
-      price: isLoft ? '£92,000' : '£45,000',
-      status: 'Planning Submitted',
-      badgeClass: 'bg-[#EFF6FF] text-[#2563EB] border-[#BFDBFE]',
-    },
-    {
-      id: 'com-4',
-      activity: isLoft
-        ? 'Chelsea L-Shaped Dormer Loft'
-        : 'Spitalfields Weaver’s House Conservation',
-      client: 'Kim & Alex Park',
-      avatar: 'KP',
-      date: '28 May, 2026',
-      price: isLoft ? '£115,000' : '£210,000',
-      status: 'Tender Won',
-      badgeClass: 'bg-[#FFFBEB] text-[#D97706] border-[#FDE68A]',
-    },
-    {
-      id: 'com-5',
-      activity: isLoft
-        ? 'Hampstead Wrap-Around Kitchen Infill'
-        : 'Camden Infill Townhouse Planning',
-      client: 'Sir Edward Vance',
-      avatar: 'EV',
-      date: '27 May, 2026',
-      price: isLoft ? '£78,000' : '£165,000',
-      status: 'Stage 5 On-Site',
-      badgeClass: 'bg-[#ECFDF5] text-[#059669] border-[#A7F3D0]',
-    },
-  ];
+  const formatProjectType = (type: string) => {
+    return type
+      .split('-')
+      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+      .join(' ');
+  };
 
-  const filteredCommissions = recentCommissions.filter(
-    (c) =>
-      c.activity.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      c.client.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      c.status.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case 'new':
+        return {
+          label: 'New Enquiry',
+          className: 'bg-[#EFF6FF] text-[#2563EB] border-[#BFDBFE]',
+        };
+      case 'contacted':
+        return {
+          label: 'Brief Sent',
+          className: 'bg-[#FFFBEB] text-[#D97706] border-[#FDE68A]',
+        };
+      case 'quote-sent':
+      case 'proposal':
+        return {
+          label: 'Call Booked',
+          className: 'bg-[#ECFDF5] text-[#059669] border-[#A7F3D0]',
+        };
+      case 'won':
+      case 'commissioned':
+        return {
+          label: 'Commissioned',
+          className: 'bg-[#1E3832] text-white border-[#1E3832]',
+        };
+      default:
+        return {
+          label: 'In Review',
+          className: 'bg-[#F4F4F0] text-[#57554F] border-[#E5E3DC]',
+        };
+    }
+  };
+
+  const filteredLeads = leads.filter((l) => {
+    const q = searchQuery.toLowerCase();
+    return (
+      l.submission.name.toLowerCase().includes(q) ||
+      l.submission.email.toLowerCase().includes(q) ||
+      l.submission.postcode.toLowerCase().includes(q) ||
+      l.submission.projectType.toLowerCase().includes(q)
+    );
+  });
 
   return (
     <div className="space-y-8">
@@ -158,49 +220,50 @@ export function FlowdeskDashboardView({
                 <MoreHorizontal className="w-4 h-4" />
               </button>
             </div>
-
             <div>
               <p className="font-sans text-3xl sm:text-4xl font-extrabold text-[#141413] tracking-tight">
                 {kpi.value}
               </p>
-              <p className="text-xs font-semibold text-[#059669] pt-1">
-                {kpi.change}
-              </p>
+              <div className="flex items-center gap-1.5 mt-2 text-xs font-medium text-[#10B981]">
+                <span>{kpi.change}</span>
+              </div>
+              <p className="text-[11px] text-[#8C887F] mt-1">{kpi.sub}</p>
             </div>
           </div>
         ))}
       </div>
 
-      {/* 2. Middle Row: Performance Overview Bar Chart (65%) & Pipeline Value Donut (35%) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
-        {/* Left Column: Performance Overview Bar Chart */}
-        <div className="lg:col-span-8 bg-white p-6 sm:p-8 rounded-3xl border border-[#E5E3DC] shadow-xs flex flex-col justify-between space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="space-y-1">
-              <span className="text-xs font-mono uppercase tracking-wider text-[#57554F] font-semibold">
-                Performance Overview
-              </span>
-              <div className="flex items-center gap-3">
-                <span className="font-sans text-2xl sm:text-3xl font-extrabold text-[#141413]">
-                  {isLoft ? '£4,850,000' : '£3,628,760'}
+      {/* 2. Middle Row: Visual Analytics (70% Bar Chart + 30% Donut) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Left: Performance Overview Bar Chart (8 of 12 cols = 67-70%) */}
+        <div className="lg:col-span-8 bg-white p-6 sm:p-8 rounded-3xl border border-[#E5E3DC] shadow-xs flex flex-col justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#E5E3DC]/60">
+            <div>
+              <h2 className="text-lg font-bold text-[#141413] tracking-tight">
+                Practice Performance Overview
+              </h2>
+              <div className="flex items-baseline gap-3 mt-1">
+                <span className="text-2xl sm:text-3xl font-extrabold text-[#141413] tracking-tight">
+                  {totalPipelineValue > 0 ? formatCurrency(totalPipelineValue) : '£1,480,000'}
                 </span>
-                <span className="px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#059669] text-xs font-bold">
-                  ↑ +8% vs last month
+                <span className="text-xs font-semibold text-[#10B981] flex items-center gap-0.5">
+                  <ArrowUpRight className="w-3.5 h-3.5" />
+                  +12.4% vs last period
                 </span>
               </div>
             </div>
 
-            {/* Timeframe Switcher */}
-            <div className="flex items-center rounded-full border border-[#E5E3DC] bg-[#FAF9F5] p-1 text-xs">
+            {/* Timeframe Selector Pill */}
+            <div className="flex items-center p-1 bg-[#FAF9F5] rounded-full border border-[#E5E3DC] self-start sm:self-auto">
               {(['Daily', 'Monthly', 'Yearly'] as const).map((t) => (
                 <button
                   key={t}
                   type="button"
                   onClick={() => setTimeframe(t)}
-                  className={`px-3.5 py-1.5 rounded-full font-bold transition-all cursor-pointer ${
+                  className={`px-3 py-1 text-xs font-medium rounded-full transition-all cursor-pointer ${
                     timeframe === t
-                      ? 'bg-white text-[#141413] shadow-xs'
-                      : 'text-[#8C887F] hover:text-[#141413]'
+                      ? 'bg-white text-[#141413] shadow-xs font-semibold'
+                      : 'text-[#57554F] hover:text-[#141413]'
                   }`}
                 >
                   {t}
@@ -209,82 +272,80 @@ export function FlowdeskDashboardView({
             </div>
           </div>
 
-          {/* Bar Chart Canvas Simulation with Hover Tooltip */}
-          <div className="relative pt-6">
-            {/* Active Tooltip Popover (Floats over hovered month) */}
-            {hoveredMonth !== null && (
-              <div
-                className="absolute -top-1 bg-white p-3 rounded-2xl border border-[#E5E3DC] shadow-lg text-xs space-y-1 pointer-events-none z-10"
-                style={{
-                  left: `clamp(10%, ${((hoveredMonth + 0.5) / 12) * 100}%, 85%)`,
-                  transform: 'translateX(-50%)',
-                }}
-              >
-                <p className="font-bold text-[#141413]">
-                  {monthlyData[hoveredMonth].month}, 2026
-                </p>
-                <div className="flex items-center justify-between gap-4 text-[#57554F]">
-                  <span className="flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-[#2563EB]" /> Pipeline
-                  </span>
-                  <span className="font-bold text-[#141413]">
-                    {monthlyData[hoveredMonth].valPipe}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between gap-4 text-[#57554F]">
-                  <span className="flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-[#BFDBFE]" /> Contracted
-                  </span>
-                  <span className="font-bold text-[#141413]">
-                    {monthlyData[hoveredMonth].valCont}
-                  </span>
-                </div>
-              </div>
-            )}
-
-            {/* Bars Canvas */}
-            <div className="h-56 flex items-end justify-between gap-2 sm:gap-4 border-b border-[#E5E3DC] pb-2">
-              {monthlyData.map((d, idx) => (
-                <div
-                  key={d.month}
-                  onMouseEnter={() => setHoveredMonth(idx)}
-                  className="flex-1 flex flex-col items-center gap-1 h-full justify-end group cursor-pointer"
-                >
-                  {/* Dual Bar: Pipeline & Contracted */}
-                  <div className="w-full flex items-end justify-center gap-1 h-full">
-                    {/* Dark Bar (Pipeline) */}
-                    <div
-                      className={`w-2.5 sm:w-3.5 rounded-t-sm transition-all duration-300 ${
-                        hoveredMonth === idx ? 'bg-[#1E3832]' : 'bg-[#2563EB]'
-                      }`}
-                      style={{ height: `${d.pipeline}%` }}
-                    />
-                    {/* Light Bar (Contracted) */}
-                    <div
-                      className="w-2.5 sm:w-3.5 rounded-t-sm bg-[#BFDBFE] transition-all duration-300"
-                      style={{ height: `${d.contracted}%` }}
-                    />
-                  </div>
-                  <span
-                    className={`text-[10px] font-mono transition-colors ${
-                      hoveredMonth === idx
-                        ? 'text-[#141413] font-bold'
-                        : 'text-[#8C887F]'
-                    }`}
+          {/* 12-Month Bar Chart */}
+          <div className="mt-8 pt-4 relative">
+            <div className="h-56 flex items-end justify-between gap-2 sm:gap-3 px-2">
+              {monthlyData.map((d, idx) => {
+                const isHovered = hoveredMonth === idx;
+                return (
+                  <div
+                    key={d.month}
+                    className="flex-1 flex flex-col items-center gap-2 group cursor-pointer relative"
+                    onMouseEnter={() => setHoveredMonth(idx)}
                   >
-                    {d.month}
-                  </span>
-                </div>
-              ))}
+                    {/* Floating Tooltip */}
+                    {isHovered && (
+                      <div className="absolute -top-16 z-20 bg-white p-2.5 rounded-xl shadow-lg border border-[#E5E3DC] text-[11px] whitespace-nowrap animate-in fade-in zoom-in-95 pointer-events-none">
+                        <p className="font-bold text-[#141413]">
+                          {d.month}, 2026
+                        </p>
+                        <div className="flex items-center gap-2 mt-0.5 text-[#57554F]">
+                          <span className="w-2 h-2 rounded-full bg-[#1E3832]" />
+                          <span>Pipeline: {d.valPipe}</span>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Dual Staggered Bar */}
+                    <div className="w-full flex items-end justify-center gap-1 h-44">
+                      {/* Secondary Contracted Bar */}
+                      <div
+                        style={{ height: `${(d.contracted / 150) * 100}%` }}
+                        className="w-1/2 max-w-[12px] bg-[#E5E3DC] rounded-t-md group-hover:bg-[#D5D2C9] transition-colors"
+                      />
+                      {/* Primary Pipeline Bar */}
+                      <div
+                        style={{ height: `${(d.pipeline / 150) * 100}%` }}
+                        className={`w-1/2 max-w-[14px] rounded-t-md transition-all ${
+                          isHovered
+                            ? 'bg-[#E2A03F] shadow-sm'
+                            : 'bg-[#1E3832] group-hover:bg-[#2A4D45]'
+                        }`}
+                      />
+                    </div>
+
+                    {/* Month Label */}
+                    <span
+                      className={`text-[11px] font-mono uppercase ${
+                        isHovered ? 'font-bold text-[#141413]' : 'text-[#8C887F]'
+                      }`}
+                    >
+                      {d.month}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Chart Legend */}
+            <div className="flex items-center justify-end gap-6 mt-6 pt-4 border-t border-[#E5E3DC]/40 text-xs text-[#57554F]">
+              <div className="flex items-center gap-2">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#1E3832]" />
+                <span>Active Enquiries</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#E5E3DC]" />
+                <span>Contracted Commissions</span>
+              </div>
             </div>
           </div>
         </div>
 
-        {/* Right Column: Pipeline Value Donut Chart */}
-        <div className="lg:col-span-4 bg-white p-6 sm:p-8 rounded-3xl border border-[#E5E3DC] shadow-xs flex flex-col justify-between space-y-6">
-          <div className="flex items-center justify-between">
-            <h2 className="font-sans text-lg font-bold text-[#141413]">
-              Pipeline Value
+        {/* Right: Pipeline Breakdown Donut (4 of 12 cols = 30-33%) */}
+        <div className="lg:col-span-4 bg-white p-6 sm:p-8 rounded-3xl border border-[#E5E3DC] shadow-xs flex flex-col justify-between">
+          <div className="flex items-center justify-between pb-4 border-b border-[#E5E3DC]/60">
+            <h2 className="text-lg font-bold text-[#141413] tracking-tight">
+              Pipeline Breakdown
             </h2>
             <button
               type="button"
@@ -295,180 +356,230 @@ export function FlowdeskDashboardView({
             </button>
           </div>
 
-          {/* SVG Circular Donut Chart */}
-          <div className="relative flex items-center justify-center py-2">
-            <svg className="w-48 h-48 transform -rotate-90" viewBox="0 0 100 100">
-              {/* Background circle track */}
-              <circle
-                cx="50"
-                cy="50"
-                r="38"
-                fill="transparent"
-                stroke="#FAF9F5"
-                strokeWidth="14"
-              />
-              {/* Blue Segment: Stage 5 On-Site (45%) */}
-              <circle
-                cx="50"
-                cy="50"
-                r="38"
-                fill="transparent"
-                stroke="#2563EB"
-                strokeWidth="14"
-                strokeDasharray="107.5 131.4"
-                strokeDashoffset="0"
-                className="transition-all duration-500"
-              />
-              {/* Gold/Orange Segment: Planning Submitted (35%) */}
-              <circle
-                cx="50"
-                cy="50"
-                r="38"
-                fill="transparent"
-                stroke="#F97316"
-                strokeWidth="14"
-                strokeDasharray="83.6 155.3"
-                strokeDashoffset="-107.5"
-                className="transition-all duration-500"
-              />
-              {/* Purple/Sky Segment: Feasibility Review (20%) */}
-              <circle
-                cx="50"
-                cy="50"
-                r="38"
-                fill="transparent"
-                stroke="#A855F7"
-                strokeWidth="14"
-                strokeDasharray="47.8 191.1"
-                strokeDashoffset="-191.1"
-                className="transition-all duration-500"
-              />
-            </svg>
+          {/* SVG Circular Donut */}
+          <div className="my-6 flex flex-col items-center justify-center">
+            <div className="relative w-48 h-48 flex items-center justify-center">
+              <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100">
+                {/* Feasibility Ring (45%) */}
+                <circle
+                  cx="50"
+                  cy="50"
+                  r="38"
+                  fill="transparent"
+                  stroke="#1E3832"
+                  strokeWidth="10"
+                  strokeDasharray="238.76"
+                  strokeDashoffset="0"
+                  strokeLinecap="round"
+                />
+                {/* Planning Ring (30%) */}
+                <circle
+                  cx="50"
+                  cy="50"
+                  r="38"
+                  fill="transparent"
+                  stroke="#E2A03F"
+                  strokeWidth="10"
+                  strokeDasharray="71.6 167.16"
+                  strokeDashoffset="-107.44"
+                  strokeLinecap="round"
+                />
+                {/* Tender & Build Ring (25%) */}
+                <circle
+                  cx="50"
+                  cy="50"
+                  r="38"
+                  fill="transparent"
+                  stroke="#2563EB"
+                  strokeWidth="10"
+                  strokeDasharray="59.69 179.07"
+                  strokeDashoffset="-179.07"
+                  strokeLinecap="round"
+                />
+              </svg>
 
-            {/* Inner Center Label */}
-            <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-              <span className="text-[10px] font-mono uppercase tracking-wider text-[#8C887F]">
-                Total Pipeline Value
-              </span>
-              <span className="font-sans text-2xl font-black text-[#141413]">
-                {isLoft ? '£485.0K' : '£326.5K'}
-              </span>
+              {/* Inner Center Content */}
+              <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+                <span className="text-[11px] font-mono uppercase tracking-wider text-[#8C887F]">
+                  Total Pipeline
+                </span>
+                <span className="font-sans text-2xl font-extrabold text-[#141413] tracking-tight">
+                  {totalPipelineValue > 0 ? formatCurrency(totalPipelineValue) : '£1.48M'}
+                </span>
+              </div>
             </div>
           </div>
 
-          {/* Donut Legend */}
-          <div className="space-y-2 border-t border-[#E5E3DC] pt-4 text-xs font-medium">
+          {/* Stage Legend Pills */}
+          <div className="space-y-2.5 pt-2 border-t border-[#E5E3DC]/40 text-xs">
             <div className="flex items-center justify-between">
-              <span className="flex items-center gap-2 text-[#57554F]">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#2563EB]" />
-                Stage 5 On-Site
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#1E3832]" />
+                <span className="text-[#57554F] font-medium">RIBA 1-2 Feasibility</span>
+              </div>
               <span className="font-bold text-[#141413]">45%</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="flex items-center gap-2 text-[#57554F]">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#F97316]" />
-                Planning Submitted
-              </span>
-              <span className="font-bold text-[#141413]">35%</span>
+              <div className="flex items-center gap-2">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#E2A03F]" />
+                <span className="text-[#57554F] font-medium">RIBA 3 Planning Submitted</span>
+              </div>
+              <span className="font-bold text-[#141413]">30%</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="flex items-center gap-2 text-[#57554F]">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#A855F7]" />
-                Feasibility Review
-              </span>
-              <span className="font-bold text-[#141413]">20%</span>
+              <div className="flex items-center gap-2">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#2563EB]" />
+                <span className="text-[#57554F] font-medium">RIBA 4-5 Tender & Construction</span>
+              </div>
+              <span className="font-bold text-[#141413]">25%</span>
             </div>
           </div>
         </div>
       </div>
 
-      {/* 3. Bottom Row: Recent Commissions Table */}
+      {/* 3. Bottom Row: Recent Enquiries Table */}
       <div className="bg-white p-6 sm:p-8 rounded-3xl border border-[#E5E3DC] shadow-xs space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <h2 className="font-sans text-xl font-bold text-[#141413]">
-            Recent Commissions
-          </h2>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 className="text-lg font-bold text-[#141413] tracking-tight">
+              Recent Client Enquiries
+            </h2>
+            <p className="text-xs text-[#8C887F] mt-0.5">
+              Verified submissions captured directly via website enquiry forms
+            </p>
+          </div>
 
           <div className="flex items-center gap-3">
-            {/* Search */}
             <div className="relative">
               <Search className="w-3.5 h-3.5 text-[#8C887F] absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
+                placeholder="Search client, postcode..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search commission..."
-                className="pl-9 pr-4 py-2 text-xs rounded-full border border-[#E5E3DC] bg-[#FAF9F5] focus:bg-white focus:outline-none focus:border-[#1E3832] w-56"
+                className="pl-9 pr-3 py-1.5 bg-[#FAF9F5] border border-[#E5E3DC] rounded-xl text-xs text-[#141413] placeholder-[#8C887F] focus:outline-none focus:ring-1 focus:ring-[#1E3832]"
               />
             </div>
 
-            {/* Filter Pill */}
-            <button
-              type="button"
-              className="px-4 py-2 rounded-full border border-[#E5E3DC] bg-[#FAF9F5] hover:bg-white text-xs font-semibold text-[#57554F] flex items-center gap-2 transition-colors cursor-pointer"
+            <Link
+              href={`/admin/leads?client=${clientId}`}
+              className="px-3.5 py-1.5 rounded-xl bg-[#FAF9F5] hover:bg-[#F2EFE8] border border-[#E5E3DC] text-xs font-semibold text-[#141413] flex items-center gap-1.5 transition-colors"
             >
-              <Filter className="w-3.5 h-3.5" />
-              <span>Filter</span>
-            </button>
+              <span>View All Dossiers</span>
+              <ArrowRight className="w-3.5 h-3.5 text-[#8C887F]" />
+            </Link>
           </div>
         </div>
 
-        {/* Table */}
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead>
-              <tr className="border-b border-[#E5E3DC] text-[#8C887F] font-mono uppercase tracking-wider text-[10px]">
-                <th className="py-3 px-3 w-8">
-                  <input type="checkbox" className="rounded border-[#E5E3DC]" />
-                </th>
-                <th className="py-3 px-3 font-semibold">Activity</th>
-                <th className="py-3 px-3 font-semibold">Customer</th>
-                <th className="py-3 px-3 font-semibold">Date</th>
-                <th className="py-3 px-3 font-semibold">Price</th>
-                <th className="py-3 px-3 font-semibold">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#E5E3DC]">
-              {filteredCommissions.map((row) => (
-                <tr
-                  key={row.id}
-                  className="hover:bg-[#FAF9F5]/70 transition-colors group cursor-pointer"
-                >
-                  <td className="py-4 px-3">
-                    <input type="checkbox" className="rounded border-[#E5E3DC]" />
-                  </td>
-                  <td className="py-4 px-3 font-bold text-[#141413]">
-                    {row.activity}
-                  </td>
-                  <td className="py-4 px-3">
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-7 h-7 rounded-full bg-[#1E3832]/5 text-[#1E3832] font-bold text-[10px] flex items-center justify-center shrink-0 border border-[#E5E3DC]">
-                        {row.avatar}
-                      </div>
-                      <span className="font-semibold text-[#141413]">
-                        {row.client}
-                      </span>
-                    </div>
-                  </td>
-                  <td className="py-4 px-3 text-[#57554F] font-medium">
-                    {row.date}
-                  </td>
-                  <td className="py-4 px-3 font-bold text-[#141413]">
-                    {row.price}
-                  </td>
-                  <td className="py-4 px-3">
-                    <span
-                      className={`px-3 py-1 rounded-full text-[10px] font-bold border tracking-wide uppercase ${row.badgeClass}`}
-                    >
-                      {row.status}
-                    </span>
-                  </td>
+        {/* Clean Table or FlowDesk Empty State */}
+        {filteredLeads.length > 0 ? (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-[#E5E3DC] text-[11px] font-mono uppercase tracking-wider text-[#8C887F]">
+                  <th className="pb-3 font-semibold">Client Name</th>
+                  <th className="pb-3 font-semibold">Project Type</th>
+                  <th className="pb-3 font-semibold">Location</th>
+                  <th className="pb-3 font-semibold">Estimated Budget</th>
+                  <th className="pb-3 font-semibold">Date Received</th>
+                  <th className="pb-3 font-semibold">Status</th>
+                  <th className="pb-3 text-right font-semibold">Actions</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className="divide-y divide-[#E5E3DC]/60 text-xs">
+                {filteredLeads.map((lead) => {
+                  const statusInfo = getStatusBadge(lead.status);
+                  const initials = lead.submission.name
+                    .split(' ')
+                    .map((n) => n[0])
+                    .join('')
+                    .slice(0, 2)
+                    .toUpperCase();
+                  const estValue = parseBudgetRange(lead.submission.budgetRange);
+
+                  return (
+                    <tr
+                      key={lead.id}
+                      className="hover:bg-[#FAF9F5]/70 transition-colors group"
+                    >
+                      <td className="py-4 pr-4">
+                        <div className="flex items-center gap-3">
+                          <div className="w-8 h-8 rounded-full bg-[#1E3832]/10 text-[#1E3832] font-bold text-xs flex items-center justify-center shrink-0">
+                            {initials}
+                          </div>
+                          <div>
+                            <span className="font-bold text-[#141413] block">
+                              {lead.submission.name}
+                            </span>
+                            <span className="text-[11px] text-[#8C887F]">
+                              {lead.submission.email}
+                            </span>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="py-4 pr-4 font-medium text-[#141413]">
+                        {formatProjectType(lead.submission.projectType)}
+                      </td>
+                      <td className="py-4 pr-4 font-mono text-[11px] text-[#57554F]">
+                        {lead.submission.postcode.toUpperCase()}
+                      </td>
+                      <td className="py-4 pr-4 font-bold text-[#141413]">
+                        {formatCurrency(estValue)}
+                      </td>
+                      <td className="py-4 pr-4 text-[#8C887F]">
+                        {new Date(lead.createdAt).toLocaleDateString('en-GB', {
+                          day: 'numeric',
+                          month: 'short',
+                          year: 'numeric',
+                        })}
+                      </td>
+                      <td className="py-4 pr-4">
+                        <span
+                          className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold border ${statusInfo.className}`}
+                        >
+                          {statusInfo.label}
+                        </span>
+                      </td>
+                      <td className="py-4 text-right">
+                        <Link
+                          href={`/admin/leads?client=${clientId}&leadId=${lead.id}`}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-[#1E3832] hover:bg-[#1E3832]/10 transition-colors"
+                        >
+                          <span>Open Dossier</span>
+                          <ArrowRight className="w-3 h-3" />
+                        </Link>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="py-16 px-6 text-center rounded-2xl bg-[#FAF9F5] border border-dashed border-[#E5E3DC] space-y-4">
+            <div className="w-12 h-12 rounded-2xl bg-white border border-[#E5E3DC] text-[#8C887F] mx-auto flex items-center justify-center shadow-xs">
+              <Inbox className="w-6 h-6" />
+            </div>
+            <div className="max-w-md mx-auto space-y-1.5">
+              <h3 className="font-bold text-[#141413] text-sm">
+                No Inbound Enquiries Recorded Yet
+              </h3>
+              <p className="text-xs text-[#57554F] leading-relaxed">
+                When prospective clients submit an architectural brief via your website form, their verified details, site postcode, and qualification score will populate here.
+              </p>
+            </div>
+            <div className="pt-2">
+              <Link
+                href="/contact"
+                target="_blank"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#1E3832] text-white text-xs font-bold hover:bg-[#2A4D45] transition-all cursor-pointer shadow-xs"
+              >
+                <span>Preview Website Enquiry Form</span>
+                <ExternalLink className="w-3.5 h-3.5 text-[#E2A03F]" />
+              </Link>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

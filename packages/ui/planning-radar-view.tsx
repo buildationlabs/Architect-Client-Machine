@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   MapPin,
   FileText,
@@ -14,117 +14,93 @@ import {
   Search,
   Filter,
   ShieldAlert,
-  Sparkles,
+  RotateCw,
+  Inbox,
+  Send,
 } from 'lucide-react';
+import type { Opportunity } from '../integrations/core/schemas';
 
 interface PlanningRadarViewProps {
   clientId?: 'demo-architect' | 'demo-loft';
 }
 
-interface PlanningOpportunity {
-  id: string;
-  address: string;
-  postcode: string;
-  borough: string;
-  distance: string;
-  proposedWork: string;
-  councilRef: string;
-  submissionDate: string;
-  status: 'Pending Planning' | 'Planning Approved' | 'Pre-Application';
-  statusClass: string;
-  estimatedValue: string;
-  floorArea: string;
-  conservationStatus: string;
-  unrepresented: boolean;
-  notes: string;
-}
-
 export function PlanningRadarView({ clientId = 'demo-architect' }: PlanningRadarViewProps) {
-  const [selectedFilter, setSelectedFilter] = useState<'All' | 'Mansards' | 'Extensions' | 'Conservation'>('All');
-  const [activeLetterOpportunity, setActiveLetterOpportunity] = useState<PlanningOpportunity | null>(null);
+  const [activeTab, setActiveTab] = useState<'tenders' | 'planning'>('tenders');
+  const [opportunities, setOpportunities] = useState<Opportunity[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [syncing, setSyncing] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [activeLetterOpportunity, setActiveLetterOpportunity] = useState<Opportunity | null>(null);
   const [dispatchedMap, setDispatchedMap] = useState<Record<string, boolean>>({});
 
   const isLoft = clientId === 'demo-loft';
   const practiceName = isLoft ? 'Kensington Loft & Extension Studio' : 'Alder & Vance Architects';
   const principalName = isLoft ? 'Harrison Cole' : 'Julian Alder & Clara Vance';
 
-  const opportunities: PlanningOpportunity[] = [
-    {
-      id: 'opp-1',
-      address: '18 Downshire Hill, Hampstead',
-      postcode: 'NW3 1NR',
-      borough: 'London Borough of Camden',
-      distance: '1.2 miles away',
-      proposedWork: 'Rear mansard roof extension, rear dormer window & ground floor garden pavilion',
-      councilRef: 'CAM/2026/0491',
-      submissionDate: 'Submitted 3 days ago',
-      status: 'Pending Planning',
-      statusClass: 'bg-[#EFF6FF] text-[#2563EB] border-[#BFDBFE]',
-      estimatedValue: '£2,450,000 (HM Land Registry)',
-      floorArea: '240 sqm · Solid Brick Victorian (EPC Data)',
-      conservationStatus: 'Hampstead Conservation Area (Historic England)',
-      unrepresented: true,
-      notes: 'No architect attached on portal documents. High-intent homeowner self-submission.',
-    },
-    {
-      id: 'opp-2',
-      address: '42 Highbury Grove, Highbury',
-      postcode: 'N5 2AH',
-      borough: 'London Borough of Islington',
-      distance: '0.8 miles away',
-      proposedWork: 'Single-storey wrap-around kitchen extension with structural rooflights & internal remodeling',
-      councilRef: 'ISL/2026/1182',
-      submissionDate: 'Approved yesterday',
-      status: 'Planning Approved',
-      statusClass: 'bg-[#ECFDF5] text-[#059669] border-[#A7F3D0]',
-      estimatedValue: '£1,650,000 (HM Land Registry)',
-      floorArea: '185 sqm · Late Victorian Villa (EPC Data)',
-      conservationStatus: 'Highbury New Park Conservation Area',
-      unrepresented: false,
-      notes: 'Planning granted first time without committee referral. Ready for contractor tender & technical build.',
-    },
-    {
-      id: 'opp-3',
-      address: '29 Lonsdale Square, Barnsbury',
-      postcode: 'N1 1EW',
-      borough: 'London Borough of Islington',
-      distance: '1.4 miles away',
-      proposedWork: 'Basement lightwell enlargement, sunken limestone courtyard & listed building consent',
-      councilRef: 'ISL/2026/0923',
-      submissionDate: 'Pre-App consultation',
-      status: 'Pre-Application',
-      statusClass: 'bg-[#FFFBEB] text-[#D97706] border-[#FDE68A]',
-      estimatedValue: '£2,850,000 (HM Land Registry)',
-      floorArea: '285 sqm · Grade II Listed Regency (EPC Data)',
-      conservationStatus: 'Barnsbury Conservation Area · Article 4 Direction',
-      unrepresented: true,
-      notes: 'Article 4 constraints active. Requires specialist heritage statement & conservation negotiation.',
-    },
-    {
-      id: 'opp-4',
-      address: '14 Kensington Square, Kensington',
-      postcode: 'W8 5HH',
-      borough: 'Royal Borough of Kensington & Chelsea',
-      distance: '2.1 miles away',
-      proposedWork: 'French mansard roof conversion with bespoke lead dormers & master bedroom ensuite',
-      councilRef: 'RBKC/2026/0312',
-      submissionDate: 'Submitted 5 days ago',
-      status: 'Pending Planning',
-      statusClass: 'bg-[#EFF6FF] text-[#2563EB] border-[#BFDBFE]',
-      estimatedValue: '£3,200,000 (HM Land Registry)',
-      floorArea: '310 sqm · Georgian Townhouse (EPC Data)',
-      conservationStatus: 'Kensington Square Conservation Area',
-      unrepresented: true,
-      notes: 'High equity property. Permitted development removed; full planning and party wall required.',
-    },
-  ];
+  const loadOpportunities = async () => {
+    setLoading(true);
+    try {
+      const res = await fetch(`/api/opportunities?client=${clientId}`);
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.opportunities)) {
+          setOpportunities(data.opportunities);
+        }
+      }
+    } catch (err) {
+      console.warn('Failed to fetch opportunities:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-  const filtered = opportunities.filter((op) => {
-    if (selectedFilter === 'Mansards') return op.proposedWork.toLowerCase().includes('mansard');
-    if (selectedFilter === 'Extensions') return op.proposedWork.toLowerCase().includes('extension');
-    if (selectedFilter === 'Conservation') return op.conservationStatus.length > 0;
-    return true;
+  useEffect(() => {
+    loadOpportunities();
+  }, [clientId]);
+
+  const handleSyncFresh = async () => {
+    setSyncing(true);
+    try {
+      const res = await fetch(`/api/opportunities?client=${clientId}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ clientId }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.opportunities)) {
+          setOpportunities(data.opportunities);
+        }
+      }
+    } catch (err) {
+      console.error('Failed to trigger sync:', err);
+    } finally {
+      setSyncing(false);
+    }
+  };
+
+  // Split opportunities by kind
+  const tenders = opportunities.filter((o) => o.kind === 'tender');
+  const planningNotices = opportunities.filter((o) => o.kind === 'planning');
+
+  const currentList = activeTab === 'tenders' ? tenders : planningNotices;
+
+  const filteredOpportunities = currentList.filter((op) => {
+    const q = searchQuery.toLowerCase();
+    return (
+      op.title.toLowerCase().includes(q) ||
+      op.summary.toLowerCase().includes(q) ||
+      (op.buyerOrApplicant && op.buyerOrApplicant.toLowerCase().includes(q)) ||
+      (op.postcode && op.postcode.toLowerCase().includes(q))
+    );
   });
+
+  const formatCurrency = (val?: number) => {
+    if (!val) return 'Tender Budget Upon Application';
+    if (val >= 1000000) return `£${(val / 1000000).toFixed(2)}M`;
+    if (val >= 1000) return `£${Math.round(val / 1000)}k`;
+    return `£${val.toLocaleString()}`;
+  };
 
   const handleMarkDispatched = (id: string) => {
     setDispatchedMap((prev) => ({ ...prev, [id]: true }));
@@ -137,259 +113,298 @@ export function PlanningRadarView({ clientId = 'demo-architect' }: PlanningRadar
 
   return (
     <div className="space-y-8">
-      {/* 1. Header & Summary Banner */}
+      {/* 1. Header Banner & Sync Trigger */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 bg-white p-6 sm:p-8 rounded-3xl border border-[#E5E3DC] shadow-xs">
         <div className="space-y-2">
           <div className="flex items-center gap-3">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#10B981] animate-pulse" />
+            <span className="w-2.5 h-2.5 rounded-full bg-[#10B981]" />
             <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#1E3832]">
-              Live Local Planning Radar
+              Live Public Procurement & Planning Radar
             </span>
           </div>
           <h2 className="font-sans text-2xl sm:text-3xl font-extrabold text-[#141413] tracking-tight">
-            {isLoft ? 'Kensington & West London Radar' : 'Islington & Camden Planning Radar'}
+            {isLoft ? 'West London & National Tender Radar' : 'Islington, Camden & UK Contracts Radar'}
           </h2>
-          <p className="text-xs sm:text-sm text-[#57554F] max-w-2xl leading-relaxed">
-            Every week, our background engine tracks public planning portal filings within 3 miles of your studio.
-            We enrich each address with Land Registry valuations and conservation status so you can reach high-equity homeowners first.
+          <p className="text-xs text-[#57554F] max-w-2xl leading-relaxed">
+            Continuously syncing official UK Government Contracts Finder notices and local London borough planning applications.
           </p>
         </div>
 
-        {/* Stats Pill */}
-        <div className="flex items-center gap-4 bg-[#FAF9F5] p-4 rounded-2xl border border-[#E5E3DC] shrink-0">
-          <div>
-            <p className="text-[10px] font-mono uppercase text-[#8C887F]">New This Week</p>
-            <p className="font-sans text-2xl font-black text-[#1E3832]">14 Sites</p>
-          </div>
-          <div className="w-px h-8 bg-[#E5E3DC]" />
-          <div>
-            <p className="text-[10px] font-mono uppercase text-[#8C887F]">Unrepresented</p>
-            <p className="font-sans text-2xl font-black text-[#D97706]">68%</p>
-          </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={handleSyncFresh}
+            disabled={syncing}
+            className="px-4 py-2.5 rounded-full bg-[#1E3832] text-white text-xs font-bold hover:bg-[#2A4D45] disabled:opacity-50 transition-all flex items-center gap-2 cursor-pointer shadow-xs"
+          >
+            <RotateCw className={`w-3.5 h-3.5 text-[#E2A03F] ${syncing ? 'animate-spin' : ''}`} />
+            <span>{syncing ? 'Querying UK Registers...' : 'Fetch Fresh Opportunities'}</span>
+          </button>
         </div>
       </div>
 
-      {/* 2. Filter Tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-2">
-          {(['All', 'Mansards', 'Extensions', 'Conservation'] as const).map((tab) => {
-            const active = selectedFilter === tab;
+      {/* 2. Sub-Tabs & Search Filter */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 sm:p-6 rounded-3xl border border-[#E5E3DC] shadow-xs">
+        {/* Sub-Tabs */}
+        <div className="flex items-center gap-2 p-1 bg-[#FAF9F5] rounded-full border border-[#E5E3DC] self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={() => setActiveTab('tenders')}
+            className={`px-4 py-2 rounded-full text-xs font-bold transition-all cursor-pointer ${
+              activeTab === 'tenders'
+                ? 'bg-white text-[#141413] shadow-xs font-extrabold'
+                : 'text-[#57554F] hover:text-[#141413]'
+            }`}
+          >
+            Public Tenders & Contracts ({tenders.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('planning')}
+            className={`px-4 py-2 rounded-full text-xs font-bold transition-all cursor-pointer ${
+              activeTab === 'planning'
+                ? 'bg-white text-[#141413] shadow-xs font-extrabold'
+                : 'text-[#57554F] hover:text-[#141413]'
+            }`}
+          >
+            Local Planning Submissions ({planningNotices.length})
+          </button>
+        </div>
+
+        {/* Search */}
+        <div className="relative">
+          <Search className="w-3.5 h-3.5 text-[#8C887F] absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            placeholder={
+              activeTab === 'tenders'
+                ? 'Search tender title, buyer, CPV code...'
+                : 'Search address, postcode, authority...'
+            }
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-9 pr-4 py-2 bg-[#FAF9F5] border border-[#E5E3DC] rounded-xl text-xs text-[#141413] placeholder-[#8C887F] focus:outline-none focus:ring-1 focus:ring-[#1E3832] w-full sm:w-72"
+          />
+        </div>
+      </div>
+
+      {/* 3. Opportunities Grid or Empty State */}
+      {loading ? (
+        <div className="bg-white p-16 rounded-3xl border border-[#E5E3DC] text-center space-y-3">
+          <RotateCw className="w-6 h-6 text-[#1E3832] animate-spin mx-auto" />
+          <p className="text-xs text-[#57554F] font-semibold">
+            Querying UK Government Contracts Finder and planning registers...
+          </p>
+        </div>
+      ) : filteredOpportunities.length === 0 ? (
+        <div className="bg-white p-16 rounded-3xl border border-[#E5E3DC] text-center space-y-4">
+          <div className="w-14 h-14 rounded-2xl bg-[#FAF9F5] border border-[#E5E3DC] text-[#8C887F] mx-auto flex items-center justify-center shadow-xs">
+            <Inbox className="w-7 h-7" />
+          </div>
+          <div className="max-w-md mx-auto space-y-1.5">
+            <h3 className="font-bold text-[#141413] text-base">
+              No Active {activeTab === 'tenders' ? 'Public Tenders' : 'Planning Notices'} Synced Yet
+            </h3>
+            <p className="text-xs text-[#57554F] leading-relaxed">
+              Click &quot;Fetch Fresh Opportunities&quot; to pull active UK government procurement notices and borough planning submissions directly into this console.
+            </p>
+          </div>
+          <div className="pt-2">
+            <button
+              type="button"
+              onClick={handleSyncFresh}
+              disabled={syncing}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#1E3832] text-white text-xs font-bold hover:bg-[#2A4D45] transition-all cursor-pointer shadow-xs"
+            >
+              <RotateCw className={`w-3.5 h-3.5 text-[#E2A03F] ${syncing ? 'animate-spin' : ''}`} />
+              <span>Fetch Fresh Opportunities</span>
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {filteredOpportunities.map((op) => {
+            const isDispatched = dispatchedMap[op.id];
+            const deadlineFormatted = op.deadline
+              ? new Date(op.deadline).toLocaleDateString('en-GB', {
+                  day: 'numeric',
+                  month: 'short',
+                  year: 'numeric',
+                })
+              : 'Open Tender';
+
             return (
-              <button
-                key={tab}
-                type="button"
-                onClick={() => setSelectedFilter(tab)}
-                className={`px-4 py-2 rounded-full text-xs font-bold transition-all cursor-pointer ${
-                  active
-                    ? 'bg-[#141413] text-white shadow-xs'
-                    : 'bg-white border border-[#E5E3DC] text-[#57554F] hover:bg-[#FAF9F5]'
-                }`}
+              <div
+                key={op.id}
+                className="bg-white p-6 sm:p-7 rounded-3xl border border-[#E5E3DC] shadow-xs hover:shadow-md transition-all flex flex-col justify-between space-y-5"
               >
-                {tab === 'All' ? 'All Applications (14)' : tab}
-              </button>
+                <div className="space-y-3">
+                  {/* Top Badges */}
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[10px] font-mono font-bold uppercase tracking-wide px-2.5 py-0.5 rounded-full bg-[#FAF9F5] border border-[#E5E3DC] text-[#57554F]">
+                      {op.buyerOrApplicant || 'UK Public Sector'}
+                    </span>
+                    <span className="text-xs font-mono font-bold text-[#10B981] bg-[#ECFDF5] border border-[#A7F3D0] px-2.5 py-0.5 rounded-full">
+                      {formatCurrency(op.value)}
+                    </span>
+                  </div>
+
+                  {/* Title */}
+                  <h3 className="font-sans text-base sm:text-lg font-bold text-[#141413] leading-snug tracking-tight">
+                    {op.title}
+                  </h3>
+
+                  {/* Description Excerpt */}
+                  <p className="text-xs text-[#57554F] leading-relaxed line-clamp-3">
+                    {op.summary}
+                  </p>
+
+                  {/* Postcode & Deadline */}
+                  <div className="flex items-center justify-between text-xs text-[#8C887F] pt-2 border-t border-[#E5E3DC]/40">
+                    <div className="flex items-center gap-1.5 font-mono text-[11px] text-[#57554F]">
+                      <MapPin className="w-3.5 h-3.5 text-[#1E3832]" />
+                      <span>{op.postcode || 'London UK'}</span>
+                    </div>
+                    <div className="flex items-center gap-1.5 text-[11px]">
+                      <Clock className="w-3.5 h-3.5 text-[#E2A03F]" />
+                      <span>Deadline: {deadlineFormatted}</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Card Action Buttons */}
+                <div className="flex items-center justify-between gap-3 pt-3 border-t border-[#E5E3DC]/60">
+                  {op.url ? (
+                    <a
+                      href={op.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-xs font-bold text-[#1E3832] hover:underline"
+                    >
+                      <span>Official Notice</span>
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  ) : (
+                    <span className="text-xs text-[#8C887F]">Verified Notice</span>
+                  )}
+
+                  {op.kind === 'planning' ? (
+                    <button
+                      type="button"
+                      onClick={() => setActiveLetterOpportunity(op)}
+                      className="px-3.5 py-1.5 rounded-xl bg-[#FAF9F5] hover:bg-[#F2EFE8] border border-[#E5E3DC] text-xs font-semibold text-[#141413] flex items-center gap-1.5 transition-colors cursor-pointer"
+                    >
+                      <Download className="w-3.5 h-3.5 text-[#1E3832]" />
+                      <span>Neighbor Letter</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        window.open(op.url || 'https://www.contractsfinder.service.gov.uk', '_blank');
+                      }}
+                      className="px-3.5 py-1.5 rounded-xl bg-[#1E3832] text-white text-xs font-bold hover:bg-[#2A4D45] transition-all flex items-center gap-1.5 cursor-pointer shadow-xs"
+                    >
+                      <span>Prepare Expression</span>
+                      <Send className="w-3 h-3 text-[#E2A03F]" />
+                    </button>
+                  )}
+                </div>
+              </div>
             );
           })}
         </div>
+      )}
 
-        <p className="text-xs text-[#8C887F] font-mono">
-          Radar Radius: <strong>3.0 miles</strong> around London studio
-        </p>
-      </div>
-
-      {/* 3. Opportunities List */}
-      <div className="space-y-6">
-        {filtered.map((op) => {
-          const isDispatched = dispatchedMap[op.id];
-          return (
-            <article
-              key={op.id}
-              className="bg-white rounded-3xl p-6 sm:p-8 border border-[#E5E3DC] shadow-xs hover:shadow-md transition-shadow space-y-6"
-            >
-              {/* Header row: Address, Borough, Ref, Status */}
-              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 border-b border-[#E5E3DC] pb-5">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2 text-xs text-[#8C887F] font-mono">
-                    <MapPin className="w-3.5 h-3.5 text-[#E2A03F]" />
-                    <span>{op.borough}</span>
-                    <span>·</span>
-                    <span>{op.distance}</span>
-                    <span>·</span>
-                    <span>Ref: {op.councilRef}</span>
-                  </div>
-                  <h3 className="font-sans text-xl sm:text-2xl font-extrabold text-[#141413]">
-                    {op.address} <span className="text-[#8C887F] font-normal text-base">{op.postcode}</span>
+      {/* 4. Neighbor Outreach Letter Modal */}
+      {activeLetterOpportunity && (
+        <div className="fixed inset-0 z-50 bg-[#141413]/60 backdrop-blur-xs flex items-center justify-center p-4 sm:p-6 overflow-y-auto animate-in fade-in">
+          <div className="bg-white w-full max-w-2xl rounded-3xl border border-[#E5E3DC] shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+            {/* Modal Header */}
+            <div className="flex items-center justify-between p-6 border-b border-[#E5E3DC] bg-[#FAF9F5]">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-[#1E3832] text-white flex items-center justify-center shadow-xs">
+                  <FileText className="w-4 h-4 text-[#E2A03F]" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-[#141413] text-base">
+                    Neighbor Outreach Letterhead
                   </h3>
-                  <p className="text-xs sm:text-sm font-semibold text-[#1E3832] pt-1">
-                    Proposed: {op.proposedWork}
+                  <p className="text-xs text-[#8C887F]">
+                    Ready to print and dispatch via direct mail
                   </p>
                 </div>
-
-                <div className="flex flex-col sm:items-end gap-2 shrink-0">
-                  <span className={`px-3 py-1 rounded-full text-[11px] font-bold border uppercase tracking-wider ${op.statusClass}`}>
-                    {op.status}
-                  </span>
-                  <span className="text-[11px] font-mono text-[#8C887F]">
-                    {op.submissionDate}
-                  </span>
-                </div>
-              </div>
-
-              {/* Automatic Background Intelligence Box */}
-              <div className="bg-[#FAF9F5] p-5 rounded-2xl border border-[#E5E3DC] space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-mono uppercase tracking-wider font-bold text-[#1E3832] flex items-center gap-1.5">
-                    <Building className="w-3.5 h-3.5 text-[#E2A03F]" />
-                    Automatic Background Intelligence (Done for you)
-                  </span>
-                  {op.unrepresented && (
-                    <span className="px-2 py-0.5 rounded-full bg-[#FFFBEB] text-[#D97706] border border-[#FDE68A] text-[10px] font-bold">
-                      Direct Homeowner Submission
-                    </span>
-                  )}
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
-                  <div>
-                    <span className="text-[#8C887F] block">Property Value:</span>
-                    <strong className="text-[#141413]">{op.estimatedValue}</strong>
-                  </div>
-                  <div>
-                    <span className="text-[#8C887F] block">Internal Floor Area:</span>
-                    <strong className="text-[#141413]">{op.floorArea}</strong>
-                  </div>
-                  <div>
-                    <span className="text-[#8C887F] block">Conservation Designation:</span>
-                    <strong className="text-[#141413]">{op.conservationStatus}</strong>
-                  </div>
-                </div>
-
-                <p className="text-[11px] text-[#57554F] pt-1 border-t border-[#E5E3DC]/60 italic">
-                  Note: {op.notes}
-                </p>
-              </div>
-
-              {/* Actions Row */}
-              <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setActiveLetterOpportunity(op)}
-                    className={`px-5 py-2.5 rounded-full text-xs font-bold flex items-center gap-2 transition-all cursor-pointer shadow-xs ${
-                      isDispatched
-                        ? 'bg-[#ECFDF5] text-[#059669] border border-[#A7F3D0]'
-                        : 'bg-[#1E3832] text-white hover:bg-[#141413]'
-                    }`}
-                  >
-                    <FileText className="w-3.5 h-3.5 text-[#E2A03F]" />
-                    <span>{isDispatched ? 'Letter Dispatched (Reprint)' : 'Download Neighbor Letter (PDF)'}</span>
-                  </button>
-
-                  <a
-                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-                      `${op.address}, London, ${op.postcode}`
-                    )}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="px-4 py-2.5 rounded-full border border-[#E5E3DC] bg-white hover:bg-[#FAF9F5] text-xs font-semibold text-[#57554F] flex items-center gap-1.5 transition-colors cursor-pointer"
-                  >
-                    <ExternalLink className="w-3.5 h-3.5" />
-                    <span>View on London Map</span>
-                  </a>
-                </div>
-
-                {isDispatched && (
-                  <span className="text-xs text-[#059669] font-medium flex items-center gap-1">
-                    <CheckCircle2 className="w-4 h-4" /> Dispatched to property letterbox
-                  </span>
-                )}
-              </div>
-            </article>
-          );
-        })}
-      </div>
-
-      {/* 4. Live Neighbor Letter Modal / Drawer */}
-      {activeLetterOpportunity && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-          <div className="bg-white w-full max-w-2xl rounded-3xl border border-[#E5E3DC] shadow-2xl p-6 sm:p-8 space-y-6 max-h-[90vh] overflow-y-auto">
-            {/* Modal Header */}
-            <div className="flex items-center justify-between border-b border-[#E5E3DC] pb-4">
-              <div>
-                <p className="text-[10px] font-mono uppercase tracking-wider text-[#8C887F]">
-                  Targeted Direct-Mail Letter Preview
-                </p>
-                <h3 className="font-sans text-xl font-bold text-[#141413]">
-                  Neighbor Outreach Letter — {activeLetterOpportunity.address}
-                </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setActiveLetterOpportunity(null)}
-                className="p-1.5 text-[#8C887F] hover:text-[#141413] rounded-lg"
+                className="p-1.5 rounded-xl text-[#8C887F] hover:text-[#141413] hover:bg-white transition-colors cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            {/* Formatted Letterhead Preview */}
-            <div className="p-8 bg-[#FAF9F5] rounded-2xl border border-[#E5E3DC] font-serif text-xs text-[#141413] leading-relaxed space-y-4">
-              <div className="flex justify-between items-start border-b border-[#E5E3DC] pb-4 font-sans">
+            {/* Letterhead Body */}
+            <div className="p-8 space-y-6 overflow-y-auto font-serif text-sm leading-relaxed text-[#141413]">
+              <div className="flex justify-between items-start border-b border-[#E5E3DC] pb-4 font-sans text-xs">
                 <div>
-                  <strong className="text-sm font-extrabold text-[#1E3832]">{practiceName}</strong>
-                  <p className="text-[10px] text-[#57554F]">RIBA Chartered Architectural Practice &amp; Heritage Specialists</p>
-                  <p className="text-[10px] text-[#8C887F]">London Studio • info@alderandvance.co.uk</p>
+                  <p className="font-bold text-sm text-[#1E3832]">{practiceName}</p>
+                  <p className="text-[#8C887F]">RIBA Chartered Practice · London</p>
+                  <p className="text-[#8C887F]">enquiries@alderandvance.co.uk</p>
                 </div>
-                <div className="text-right text-[10px] text-[#8C887F] font-mono">
-                  Date: 21 November 2026
-                  <br />
-                  Planning Ref: {activeLetterOpportunity.councilRef}
+                <div className="text-right text-[#8C887F]">
+                  <p>Date: {new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
+                  <p>Ref: Direct Mail Outreach</p>
                 </div>
               </div>
 
-              <p>The Homeowner<br />{activeLetterOpportunity.address}<br />London, {activeLetterOpportunity.postcode}</p>
-
-              <p><strong>Regarding: Architectural Feasibility &amp; Technical Execution for {activeLetterOpportunity.proposedWork}</strong></p>
-
-              <p>Dear Neighbor,</p>
-
-              <p>
-                We noticed your recent planning submission with the {activeLetterOpportunity.borough} regarding the proposed {activeLetterOpportunity.proposedWork.toLowerCase()}.
-              </p>
-
-              <p>
-                As an established chartered studio located just {activeLetterOpportunity.distance} from your property, we have extensive experience working within the {activeLetterOpportunity.conservationStatus}.
-                Achieving planning permission and seamless Building Regulations sign-off in this conservation pocket requires sensitive material specification and proactive communication with borough conservation officers.
-              </p>
-
-              <p>
-                If your project has not yet appointed a lead architectural delivery consultant or independent structural cost auditor, we would be delighted to welcome you to our studio or visit you at {activeLetterOpportunity.address} for a complimentary 30-minute feasibility walkthrough.
-              </p>
-
-              <p>
-                Warm regards,
-                <br />
-                <span className="font-bold text-sm block pt-1">{principalName}</span>
-                <span className="text-[10px] text-[#57554F] font-sans">Founding Principals · {practiceName}</span>
-              </p>
+              <div className="space-y-4">
+                <p className="font-bold font-sans text-xs uppercase tracking-wider text-[#8C887F]">
+                  To the Neighboring Homeowner
+                </p>
+                <p className="font-bold font-sans text-sm">
+                  RE: Architectural Works in Your Immediate Terrace ({activeLetterOpportunity.postcode})
+                </p>
+                <p>
+                  We are writing to introduce our practice following the recent registration of architectural planning works at {activeLetterOpportunity.title}.
+                </p>
+                <p>
+                  As chartered architects specializing in high-end residential alterations, roofline mansards, and rear extensions within conservation areas, we recognize that neighboring properties often share identical party-wall, roof, and structural geometry.
+                </p>
+                <p>
+                  Undertaking design or planning studies simultaneously with adjacent properties frequently yields significant cost efficiencies, shared party wall administration savings, and pre-established planning precedent with the local planning department.
+                </p>
+                <p>
+                  If you have ever considered expanding your home, adding a mansard loft conversion, or improving your property&apos;s thermal performance, we would be delighted to offer a complimentary 30-minute feasibility consultation at your property.
+                </p>
+                <p>
+                  Yours sincerely,
+                  <br />
+                  <strong className="font-sans">{principalName}</strong>
+                  <br />
+                  <span className="text-xs text-[#8C887F] font-sans">Lead Consultants · {practiceName}</span>
+                </p>
+              </div>
             </div>
 
-            {/* Modal Actions */}
-            <div className="flex items-center justify-between gap-4 pt-2">
+            {/* Modal Footer */}
+            <div className="p-6 border-t border-[#E5E3DC] bg-[#FAF9F5] flex items-center justify-between">
               <button
                 type="button"
                 onClick={handlePrint}
-                className="px-5 py-2.5 rounded-full border border-[#E5E3DC] bg-white hover:bg-[#FAF9F5] text-xs font-bold text-[#141413] flex items-center gap-2 cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-white border border-[#E5E3DC] text-xs font-bold text-[#141413] hover:bg-[#F2EFE8] transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs"
               >
-                <Printer className="w-4 h-4 text-[#E2A03F]" />
-                <span>Print Formal Letter</span>
+                <Printer className="w-4 h-4 text-[#1E3832]" />
+                <span>Print Letterhead</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => handleMarkDispatched(activeLetterOpportunity.id)}
-                className="px-6 py-2.5 rounded-full bg-[#1E3832] text-white text-xs font-bold hover:bg-[#141413] transition-colors cursor-pointer shadow-sm"
+                className="px-5 py-2 rounded-xl bg-[#1E3832] text-white text-xs font-bold hover:bg-[#2A4D45] transition-all flex items-center gap-2 cursor-pointer shadow-xs"
               >
-                Mark as Dispatched &amp; Close
+                <CheckCircle2 className="w-4 h-4 text-[#E2A03F]" />
+                <span>Mark as Dispatched</span>
               </button>
             </div>
           </div>
