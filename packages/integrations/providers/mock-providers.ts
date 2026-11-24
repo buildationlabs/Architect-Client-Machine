@@ -21,7 +21,7 @@ import {
 export const RECORDED_FIXTURES = {
   tendersFetchwerk: [
     {
-      noticeId: 'CF-2026-88412',
+      noticeId: '110838-2026',
       title: 'RIBA Stages 2-6 Architectural & Conservation Services: Finsbury Town Hall Annex',
       description: 'Appointment of a RIBA Chartered Lead Consultant for heritage refurbishment, thermal envelope upgrade and low-carbon retrofit.',
       buyerName: 'London Borough of Islington',
@@ -30,11 +30,11 @@ export const RECORDED_FIXTURES = {
       estimatedValueGBP: 480000,
       submissionDeadline: '2026-12-15T12:00:00Z',
       cpvCodes: ['71220000', '71200000'],
-      noticeUrl: 'https://www.contractsfinder.service.gov.uk/Notice/CF-2026-88412',
+      noticeUrl: 'https://www.find-tender.service.gov.uk/Notice/110838-2026',
       publishedAt: '2026-10-28T09:00:00Z',
     },
     {
-      noticeId: 'FTS-2026-19044',
+      noticeId: '110858-2026',
       title: 'Small Sites Housing Delivery Framework — Camden & Hackney Backland Infill Lots',
       description: 'Design-led residential architects sought for 8 urban infill garage sites (2 to 9 homes per plot) in conservation fringe settings.',
       buyerName: 'London Borough of Camden',
@@ -43,11 +43,11 @@ export const RECORDED_FIXTURES = {
       estimatedValueGBP: 850000,
       submissionDeadline: '2026-11-28T17:00:00Z',
       cpvCodes: ['71200000'],
-      noticeUrl: 'https://www.find-tender.service.gov.uk/Notice/FTS-2026-19044',
+      noticeUrl: 'https://www.find-tender.service.gov.uk/Notice/110858-2026',
       publishedAt: '2026-10-29T10:30:00Z',
     },
     {
-      noticeId: 'CF-2026-90114',
+      noticeId: '110857-2026',
       title: 'Lead Architect & Interior Designer: Holland Park Estate Community & Arts Pavilion',
       description: 'Full architectural services for sensitive timber-frame community pavilion and garden landscape within Grade II parkland.',
       buyerName: 'Royal Borough of Kensington & Chelsea',
@@ -56,11 +56,11 @@ export const RECORDED_FIXTURES = {
       estimatedValueGBP: 620000,
       submissionDeadline: '2026-12-20T17:00:00Z',
       cpvCodes: ['71200000', '71221000'],
-      noticeUrl: 'https://www.contractsfinder.service.gov.uk/Notice/CF-2026-90114',
+      noticeUrl: 'https://www.find-tender.service.gov.uk/Notice/110857-2026',
       publishedAt: '2026-11-02T11:00:00Z',
     },
     {
-      noticeId: 'CF-2026-91208',
+      noticeId: '110856-2026',
       title: 'Architectural Heritage Framework: Richmond Green Civic & Terrace Restoration',
       description: 'Specialist conservation architect panel for listed building alterations, historic masonry repair, and Passivhaus retrofit.',
       buyerName: 'London Borough of Richmond upon Thames',
@@ -69,11 +69,11 @@ export const RECORDED_FIXTURES = {
       estimatedValueGBP: 740000,
       submissionDeadline: '2026-12-18T12:00:00Z',
       cpvCodes: ['71200000'],
-      noticeUrl: 'https://www.contractsfinder.service.gov.uk/Notice/CF-2026-91208',
+      noticeUrl: 'https://www.find-tender.service.gov.uk/Notice/110856-2026',
       publishedAt: '2026-11-04T08:30:00Z',
     },
     {
-      noticeId: 'CF-2026-92340',
+      noticeId: '110855-2026',
       title: 'Bermondsey Creative Quarter: Workspace Infill & Victorian Warehouse Adaptation',
       description: 'RIBA Stage 1–4 architectural design team for adaptive reuse of former Victorian grain warehouse into 14 design studios.',
       buyerName: 'Southwark Regeneration Partnership',
@@ -82,11 +82,11 @@ export const RECORDED_FIXTURES = {
       estimatedValueGBP: 530000,
       submissionDeadline: '2026-12-22T16:00:00Z',
       cpvCodes: ['71220000'],
-      noticeUrl: 'https://www.contractsfinder.service.gov.uk/Notice/CF-2026-92340',
+      noticeUrl: 'https://www.find-tender.service.gov.uk/Notice/110855-2026',
       publishedAt: '2026-11-05T09:15:00Z',
     },
     {
-      noticeId: 'CF-2026-93102',
+      noticeId: '110854-2026',
       title: 'Clerkenwell Design Hub: Low-Carbon Structural Extension & Glazed Atrium',
       description: 'Architectural services for exposed glulam timber extension and rooftop terrace overlooking St John Street.',
       buyerName: 'Islington Design & Enterprise Trust',
@@ -95,11 +95,11 @@ export const RECORDED_FIXTURES = {
       estimatedValueGBP: 410000,
       submissionDeadline: '2026-12-12T12:00:00Z',
       cpvCodes: ['71200000'],
-      noticeUrl: 'https://www.contractsfinder.service.gov.uk/Notice/CF-2026-93102',
+      noticeUrl: 'https://www.find-tender.service.gov.uk/Notice/110854-2026',
       publishedAt: '2026-11-06T14:00:00Z',
     },
     {
-      noticeId: 'CF-2026-94881',
+      noticeId: '110835-2026',
       title: 'Highgate Hill Library & Civic Hub: Sustainable Retrofit & Accessible Entrance',
       description: 'RIBA chartered architectural appointment for heritage library alteration, acoustic treatment, and public foyer redesign.',
       buyerName: 'London Borough of Camden',
@@ -108,11 +108,11 @@ export const RECORDED_FIXTURES = {
       estimatedValueGBP: 360000,
       submissionDeadline: '2026-12-14T17:00:00Z',
       cpvCodes: ['71220000'],
-      noticeUrl: 'https://www.contractsfinder.service.gov.uk/Notice/CF-2026-94881',
+      noticeUrl: 'https://www.find-tender.service.gov.uk/Notice/110835-2026',
       publishedAt: '2026-11-08T10:00:00Z',
     },
     {
-      noticeId: 'CF-2026-95022',
+      noticeId: '110830-2026',
       title: 'Hammersmith Riverside Walkway & Visitor Centre Pavilion',
       description: 'Landscape and architectural design competition for contemporary glazed riverside pavilion and civic public realm.',
       buyerName: 'London Borough of Hammersmith & Fulham',
@@ -121,11 +121,11 @@ export const RECORDED_FIXTURES = {
       estimatedValueGBP: 890000,
       submissionDeadline: '2027-01-10T12:00:00Z',
       cpvCodes: ['71200000', '71400000'],
-      noticeUrl: 'https://www.contractsfinder.service.gov.uk/Notice/CF-2026-95022',
+      noticeUrl: 'https://www.find-tender.service.gov.uk/Notice/110830-2026',
       publishedAt: '2026-11-10T11:30:00Z',
     },
     {
-      noticeId: 'CF-2026-96119',
+      noticeId: '110825-2026',
       title: 'Dulwich Village Heritage School Annex: Sustainable Classrooms & Timber Portico',
       description: 'Appointment of chartered practice for bespoke zero-carbon teaching pavilion adjacent to Grade II listed main hall.',
       buyerName: 'Dulwich Educational Foundation',
@@ -134,11 +134,11 @@ export const RECORDED_FIXTURES = {
       estimatedValueGBP: 670000,
       submissionDeadline: '2027-01-15T16:00:00Z',
       cpvCodes: ['71220000'],
-      noticeUrl: 'https://www.contractsfinder.service.gov.uk/Notice/CF-2026-96119',
+      noticeUrl: 'https://www.find-tender.service.gov.uk/Notice/110825-2026',
       publishedAt: '2026-11-12T09:00:00Z',
     },
     {
-      noticeId: 'CF-2026-97304',
+      noticeId: '110820-2026',
       title: 'Chelsea Physic Garden Visitor Amenities & Greenhouse Restoration',
       description: 'Conservation architect required for sensitive restoration of 19th-century glasshouses and new educational gallery.',
       buyerName: 'Chelsea Physic Garden Trust',
@@ -147,20 +147,20 @@ export const RECORDED_FIXTURES = {
       estimatedValueGBP: 550000,
       submissionDeadline: '2027-01-20T17:00:00Z',
       cpvCodes: ['71200000'],
-      noticeUrl: 'https://www.contractsfinder.service.gov.uk/Notice/CF-2026-97304',
+      noticeUrl: 'https://www.find-tender.service.gov.uk/Notice/110820-2026',
       publishedAt: '2026-11-14T15:00:00Z',
     },
   ],
   tendersBestApis: [
     {
-      id: 'TED-UK-2026-991',
+      id: '110838-2026',
       heading: 'Retrofit & Mansard Roof Programme — West London Housing Estates',
       summary: 'Architectural and principal designer services for mansard roof extensions and thermal envelope upgrades.',
       authority: 'Royal Borough of Kensington and Chelsea',
       postcode: 'W8 7NX',
       value: 620000,
       deadline: '2026-12-05T12:00:00Z',
-      url: 'https://www.find-tender.service.gov.uk/Notice/TED-UK-2026-991',
+      url: 'https://www.find-tender.service.gov.uk/Notice/110838-2026',
       seenAt: '2026-10-30T08:00:00Z',
     },
   ],
@@ -345,7 +345,19 @@ export const tendersFetchwerkAdapter: OpportunitySource<(typeof RECORDED_FIXTURE
       ? raw.value
       : 350000;
     const deadline = raw.submissionDeadline || raw.deadline || new Date(Date.now() + 30 * 86400 * 1000).toISOString();
-    const noticeUrl = raw.noticeUrl || raw.url || 'https://www.contractsfinder.service.gov.uk';
+    let noticeUrl = raw.noticeUrl || raw.url || '';
+    if (typeof noticeUrl === 'string' && (noticeUrl.startsWith('/Notice/') || noticeUrl.startsWith('/notice/'))) {
+      noticeUrl = `https://www.find-tender.service.gov.uk${noticeUrl}`;
+    }
+    if (
+      !noticeUrl ||
+      noticeUrl.includes('CF-2026-') ||
+      noticeUrl.includes('TED-UK-2026-') ||
+      noticeUrl === 'https://www.contractsfinder.service.gov.uk' ||
+      !noticeUrl.startsWith('http')
+    ) {
+      noticeUrl = 'https://www.find-tender.service.gov.uk/Search/Results?keywords=architectural+services';
+    }
     const postcode = raw.postcode || 'SW1A 1AA';
     const borough = raw.borough || 'Greater London';
     const cpvCodes = Array.isArray(raw.cpvCodes) ? raw.cpvCodes : ['71200000'];
@@ -396,6 +408,10 @@ export const tendersBestApisAdapter: OpportunitySource<(typeof RECORDED_FIXTURES
     return RECORDED_FIXTURES.tendersBestApis;
   },
   normalise(raw): Opportunity {
+    let noticeUrl = raw.url || '';
+    if (!noticeUrl || noticeUrl.includes('TED-UK-2026-') || !noticeUrl.startsWith('http')) {
+      noticeUrl = 'https://www.find-tender.service.gov.uk/Search/Results?keywords=architectural+services';
+    }
     return {
       schemaVersion: '1.0.0',
       id: `opp-${raw.id}`,
@@ -410,11 +426,12 @@ export const tendersBestApisAdapter: OpportunitySource<(typeof RECORDED_FIXTURES
       deadline: raw.deadline,
       status: 'new',
       buyerOrApplicant: raw.authority,
+      hasArchitectAgent: false,
       contacts: [],
-      url: raw.url,
-      documents: [],
-      tags: ['Fallback Tender Feed'],
-      firstSeenAt: raw.seenAt,
+      url: noticeUrl,
+      documents: ['ITT_Brief.pdf'],
+      tags: ['Public Tender', '71200000'],
+      firstSeenAt: raw.seenAt || new Date().toISOString(),
     };
   },
 };

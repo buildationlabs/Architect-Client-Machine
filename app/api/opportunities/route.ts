@@ -12,9 +12,22 @@ const UpdateOpportunitySchema = z.object({
   sendOneToOneOutreach: z.boolean().optional(),
 });
 
+const cleanNoticeUrl = (url?: string): string => {
+  if (!url || url.includes('CF-2026-') || url.includes('TED-UK-2026-') || url === 'https://www.contractsfinder.service.gov.uk' || !url.startsWith('http')) {
+    return 'https://www.find-tender.service.gov.uk/Search/Results?keywords=architectural+services';
+  }
+  return url;
+};
+
 export async function GET(req: NextRequest) {
   const clientId = req.nextUrl.searchParams.get('client') ?? undefined;
-  const opportunities = await architectStore.refreshOpportunities(clientId);
+  const rawOpportunities = await architectStore.refreshOpportunities(clientId);
+  const opportunities = rawOpportunities.map((o) => {
+    if (o.kind === 'tender') {
+      return { ...o, url: cleanNoticeUrl(o.url) };
+    }
+    return o;
+  });
   const quota = architectStore.getOutreachQuotaStatus();
   const extrasById = Object.fromEntries(
     opportunities.map((o) => [o.id, architectStore.getOpportunityExtras(o.id)])
@@ -34,7 +47,13 @@ export async function POST(req: NextRequest) {
     const actorId = process.env.APIFY_TENDERS_ACTOR_ID || 'ciel_labs/uk-government-tenders-contracts-finder';
 
     // 1. Refresh opportunities via pipeline runner
-    const opportunities = await architectStore.refreshOpportunities(clientId);
+    const rawOpportunities = await architectStore.refreshOpportunities(clientId);
+    const opportunities = rawOpportunities.map((o) => {
+      if (o.kind === 'tender') {
+        return { ...o, url: cleanNoticeUrl(o.url) };
+      }
+      return o;
+    });
 
     return NextResponse.json({
       ok: true,
