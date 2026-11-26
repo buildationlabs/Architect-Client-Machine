@@ -56,6 +56,8 @@ export const OpportunitySchema = z.object({
     )
     .default([]),
   url: z.string().optional(),
+  procurementStage: z.enum(['tender', 'planning']).optional(),
+  cpvCodes: z.array(z.string()).optional(),
   documents: z.array(z.string()).default([]),
   tags: z.array(z.string()).default([]),
   matchScore: z.number().min(0).max(100).optional(),

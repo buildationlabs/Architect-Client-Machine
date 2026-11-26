@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { architectStore } from '../../../packages/integrations/pipeline/enquiry-pipeline';
 
+export const dynamic = 'force-dynamic';
+
 const UpdateOpportunitySchema = z.object({
   oppId: z.string().min(1),
   status: z
@@ -12,22 +14,15 @@ const UpdateOpportunitySchema = z.object({
   sendOneToOneOutreach: z.boolean().optional(),
 });
 
-const cleanNoticeUrl = (url?: string): string => {
-  if (!url || url.includes('CF-2026-') || url.includes('TED-UK-2026-') || url === 'https://www.contractsfinder.service.gov.uk' || !url.startsWith('http')) {
-    return 'https://www.find-tender.service.gov.uk/Search/Results?keywords=architectural+services';
-  }
-  return url;
-};
-
 export async function GET(req: NextRequest) {
   const clientId = req.nextUrl.searchParams.get('client') ?? undefined;
-  const rawOpportunities = await architectStore.refreshOpportunities(clientId);
-  const opportunities = rawOpportunities.map((o) => {
-    if (o.kind === 'tender') {
-      return { ...o, url: cleanNoticeUrl(o.url) };
-    }
-    return o;
+  const forceRefresh = req.nextUrl.searchParams.get('fresh') === '1';
+
+  const opportunities = await architectStore.refreshOpportunities(clientId, {
+    forceRefresh,
   });
+  const errors = architectStore.getLastOpportunityErrors();
+  const fetchedAt = architectStore.getLastOpportunityFetchedAt();
   const quota = architectStore.getOutreachQuotaStatus();
   const extrasById = Object.fromEntries(
     opportunities.map((o) => [o.id, architectStore.getOpportunityExtras(o.id)])
@@ -35,6 +30,8 @@ export async function GET(req: NextRequest) {
 
   return NextResponse.json({
     opportunities,
+    errors,
+    fetchedAt,
     extrasById,
     quota,
   });
@@ -45,28 +42,33 @@ export async function POST(req: NextRequest) {
     const body = await req.json().catch(() => ({}));
     const clientId = req.nextUrl.searchParams.get('client') || body?.clientId || 'demo-architect';
 
-    // 1. Refresh opportunities via pipeline runner (Direct GOV.UK Procurement & Borough Planning)
-    const rawOpportunities = await architectStore.refreshOpportunities(clientId);
-    const opportunities = rawOpportunities.map((o) => {
-      if (o.kind === 'tender') {
-        return { ...o, url: cleanNoticeUrl(o.url) };
-      }
-      return o;
+    // Force fresh live sync from Find a Tender, Contracts Finder & GLA London Datahub
+    const opportunities = await architectStore.refreshOpportunities(clientId, {
+      forceRefresh: true,
     });
+    const errors = architectStore.getLastOpportunityErrors();
+    const fetchedAt = architectStore.getLastOpportunityFetchedAt();
 
     return NextResponse.json({
       ok: true,
-      message: 'Successfully queried official UK public tenders & local planning registers.',
-      source: 'https://www.find-tender.service.gov.uk',
+      message: 'Queried live UK Government Find a Tender, Contracts Finder & GLA Planning London Datahub.',
+      sources: [
+        'https://www.find-tender.service.gov.uk',
+        'https://www.contractsfinder.service.gov.uk',
+        'https://planningdata.london.gov.uk',
+      ],
       syncedCount: opportunities.length,
+      errors,
+      fetchedAt,
       opportunities,
     });
   } catch (error) {
-    console.error('Tender sync error:', error);
+    console.error('Live procurement sync error:', error);
     return NextResponse.json(
       {
         ok: false,
-        error: error instanceof Error ? error.message : 'Failed to sync public procurement opportunities.',
+        error: error instanceof Error ? error.message : 'Failed to query live UK Government procurement registers.',
+        opportunities: [],
       },
       { status: 500 }
     );
@@ -117,8 +119,8 @@ export async function PATCH(req: NextRequest) {
       );
     }
     return NextResponse.json(
-      { error: 'Unable to update opportunity record' },
-      { status: 500 }
+      { error: 'Unable to update opportunity status' },
+      { status: 400 }
     );
   }
 }

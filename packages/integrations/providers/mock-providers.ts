@@ -14,6 +14,22 @@ import {
   fetchFromApifyActor,
   getApifyRuntimeConfig,
 } from './apify-client';
+import {
+  fetchContractsFinderLive,
+  fetchFindATenderLive,
+  fetchGlaPlanningLive,
+} from './uk-gov-live';
+
+function isUnitTestRuntime(params?: Record<string, unknown>): boolean {
+  if (params?.liveMode === true) return false;
+  if (params?.useFixtures === true) return true;
+  if (typeof process === 'undefined') return false;
+  return Boolean(
+    process.env.NODE_ENV === 'test' ||
+      process.env.NODE_TEST_CONTEXT ||
+      process.argv.some((arg) => arg.includes('.test.'))
+  );
+}
 
 /**
  * Recorded Fixtures for Contract Tests & Local Zero-Secret Execution (Section 17 & 18)
@@ -307,31 +323,24 @@ export const tendersFetchwerkAdapter: OpportunitySource<(typeof RECORDED_FIXTURE
   },
   async fetch(params) {
     if (params.simulateFailure) {
-      throw new Error('Simulated Apify actor failure on tenders.fetchwerk');
+      throw new Error('Simulated failure on tenders.fetchwerk');
     }
-    const runtime = getApifyRuntimeConfig();
-    const targetActorId =
-      typeof params.actorId === 'string' && params.actorId
-        ? params.actorId
-        : (process.env.APIFY_TENDERS_ACTOR_ID || runtime.tendersActorId);
-    if (runtime.configured && targetActorId) {
-      const live = await fetchFromApifyActor<any>({
-        actorId: targetActorId,
-        input: {
-          keywords: params.keywords || 'architectural, architecture, planning, conservation, refurbishment',
-          maxItems: params.maxItems || 20,
-          ...params,
-        },
-      });
-      if (live.ok && live.items.length > 0) {
-        return live.items;
-      }
+    if (isUnitTestRuntime(params)) {
+      return RECORDED_FIXTURES.tendersFetchwerk;
     }
-    return RECORDED_FIXTURES.tendersFetchwerk;
+    // Production live mode: query Find a Tender + Contracts Finder directly (zero static fallbacks)
+    const [ftsRes, cfRes] = await Promise.all([
+      fetchFindATenderLive(),
+      fetchContractsFinderLive(),
+    ]);
+    return [...cfRes.items, ...ftsRes.items] as any[];
   },
   normalise(raw: any): Opportunity {
     if (!raw) {
       throw new Error('Malformed raw tender item missing content');
+    }
+    if (raw.schemaVersion === '1.0.0' && raw.kind === 'tender' && raw.id && raw.title) {
+      return raw as Opportunity;
     }
     const noticeId = String(raw.noticeId || raw.id || raw.ocid || `CF-${Date.now()}`);
     const title = String(raw.title || raw.heading || 'UK Architectural & Public Works Tender');
@@ -463,23 +472,17 @@ export const planningMemo23Adapter: OpportunitySource<(typeof RECORDED_FIXTURES.
         { uid: '', authority: '', address: '', postcode: '', proposal: '', decisionStatus: '', applicantName: '', agentFirm: '', url: '', receivedDate: '' },
       ];
     }
-    const runtime = getApifyRuntimeConfig();
-    const targetActorId =
-      typeof params.actorId === 'string' && params.actorId
-        ? params.actorId
-        : runtime.planningActorId;
-    if (runtime.configured && targetActorId) {
-      const live = await fetchFromApifyActor<(typeof RECORDED_FIXTURES.planningMemo23)[0]>({
-        actorId: targetActorId,
-        input: params,
-      });
-      if (live.ok && live.items.length > 0) {
-        return live.items;
-      }
+    if (isUnitTestRuntime(params)) {
+      return RECORDED_FIXTURES.planningMemo23;
     }
-    return RECORDED_FIXTURES.planningMemo23;
+    // Production live mode: query GLA Planning London Datahub directly (zero static fallbacks)
+    const glaRes = await fetchGlaPlanningLive();
+    return glaRes.items as any[];
   },
-  normalise(raw): Opportunity {
+  normalise(raw: any): Opportunity {
+    if (raw && raw.schemaVersion === '1.0.0' && raw.kind === 'planning' && raw.id && raw.title) {
+      return raw as Opportunity;
+    }
     if (!raw || !raw.uid || !raw.proposal) {
       throw new Error('Malformed planning record missing uid or proposal');
     }

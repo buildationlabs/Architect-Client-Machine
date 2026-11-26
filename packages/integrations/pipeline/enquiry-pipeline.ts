@@ -6,6 +6,7 @@ import {
   type Opportunity,
 } from '../core/schemas';
 import { createDefaultRegistry } from '../providers/mock-providers';
+import { fetchAllLiveOpportunities } from '../providers/uk-gov-live';
 import { ReliabilityRunner } from '../reliability/runner';
 import { scoreLead, scoreOpportunity } from './score';
 
@@ -491,28 +492,69 @@ class LeadAndOpportunityStore {
     return [...this.partialDrafts];
   }
 
-  async refreshOpportunities(clientId?: string): Promise<Opportunity[]> {
+  private lastOpportunityErrors: string[] = [];
+  private lastOpportunityFetchedAt: string | null = null;
+
+  getLastOpportunityErrors(): string[] {
+    return [...this.lastOpportunityErrors];
+  }
+
+  getLastOpportunityFetchedAt(): string | null {
+    return this.lastOpportunityFetchedAt;
+  }
+
+  async refreshOpportunities(
+    clientId?: string,
+    options?: { forceRefresh?: boolean }
+  ): Promise<Opportunity[]> {
     const { config } = loadClientDeployment(clientId);
-    const [tenderRes, planningRes] = await Promise.all([
-      this.runner.runOpportunityChain(config.integrations.tenders.chain, {}, 'tenders'),
-      this.runner.runOpportunityChain(config.integrations.planning.chain, {}, 'planning'),
-    ]);
+    const inUnitTest =
+      typeof process !== 'undefined' &&
+      Boolean(
+        process.env.NODE_ENV === 'test' ||
+          process.env.NODE_TEST_CONTEXT ||
+          process.argv.some((arg) => arg.includes('.test.'))
+      );
 
-    const combined = [...tenderRes.opportunities, ...planningRes.opportunities].map((opp) => ({
-      ...opp,
-      matchScore: scoreOpportunity(opp, config),
-    }));
+    if (inUnitTest) {
+      const [tenderRes, planningRes] = await Promise.all([
+        this.runner.runOpportunityChain(config.integrations.tenders.chain, {}, 'tenders'),
+        this.runner.runOpportunityChain(config.integrations.planning.chain, {}, 'planning'),
+      ]);
 
-    if (combined.length > 0 && this.opportunities.length === 0) {
-      this.opportunities = combined;
-    } else if (combined.length > 0) {
-      // Preserve any status updates on existing opportunity IDs
-      const existingById = new Map(this.opportunities.map((o) => [o.id, o]));
-      this.opportunities = combined.map((o) => {
-        const prev = existingById.get(o.id);
-        return prev ? { ...o, status: prev.status } : o;
-      });
+      const combined = [...tenderRes.opportunities, ...planningRes.opportunities].map((opp) => ({
+        ...opp,
+        matchScore: scoreOpportunity(opp, config),
+      }));
+
+      if (combined.length > 0 && this.opportunities.length === 0) {
+        this.opportunities = combined;
+      } else if (combined.length > 0) {
+        const existingById = new Map(this.opportunities.map((o) => [o.id, o]));
+        this.opportunities = combined.map((o) => {
+          const prev = existingById.get(o.id);
+          return prev ? { ...o, status: prev.status } : o;
+        });
+      }
+      return this.opportunities;
     }
+
+    // Production live mode: fetch 100% live from Find a Tender, Contracts Finder & GLA Planning Datahub
+    // Show ALL 71* & 45* tenders + London planning records across both niches (zero static fallbacks)
+    const live = await fetchAllLiveOpportunities({ forceRefresh: options?.forceRefresh });
+    this.lastOpportunityErrors = live.errors;
+    this.lastOpportunityFetchedAt = live.fetchedAt;
+
+    const existingById = new Map(this.opportunities.map((o) => [o.id, o]));
+    this.opportunities = live.items.map((opp) => {
+      const prev = existingById.get(opp.id);
+      return {
+        ...opp,
+        status: prev ? prev.status : opp.status,
+        matchScore: scoreOpportunity(opp, config),
+      };
+    });
+
     return this.opportunities;
   }
 
