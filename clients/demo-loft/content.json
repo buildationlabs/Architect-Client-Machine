@@ -120,7 +120,7 @@
       "published": true,
       "order": 1,
       "heroImage": {
-        "url": "/plates/fulham-mansard.svg",
+        "url": "/images/home/portfolio/home-portfolio-project-04.jpg",
         "alt": "Peterborough Road Mansard Loft Conversion in Welsh slate and lead dormers",
         "caption": "Natural Welsh slate mansard and double-glazed timber sash dormers, SW6",
         "aspectRatio": "16:9",
@@ -128,11 +128,32 @@
       },
       "gallery": [
         {
-          "url": "/plates/fulham-mansard.svg",
-          "alt": "Mansard loft elevation",
-          "caption": "01. Rear mansard profile matching the Fulham terrace rhythm",
+          "url": "/images/home/services/home-services-heritage-conservation.jpg",
+          "alt": "Fulham Lion House terrace roof profile before and after conversion",
+          "caption": "01. Site Context: Matching Fulham Lion House ridge and party-wall geometry",
           "aspectRatio": "16:9",
-          "architecturalPlateSvg": "fulham"
+          "architecturalPlateSvg": "home-services-heritage"
+        },
+        {
+          "url": "/images/home/process/home-process-design-planning.jpg",
+          "alt": "Structural steel ridge calculation and stair continuation drawings",
+          "caption": "02. Engineering Strategy: External crane lift and late week-8 stair breakthrough",
+          "aspectRatio": "16:9",
+          "architecturalPlateSvg": "home-process-planning"
+        },
+        {
+          "url": "/images/home/services/home-services-interior-design.jpg",
+          "alt": "Principal bedroom suite and bespoke eaves wardrobe joinery",
+          "caption": "03. Interior Finish: +48 sqm bright principal suite and study",
+          "aspectRatio": "16:9",
+          "architecturalPlateSvg": "home-services-interior"
+        },
+        {
+          "url": "/images/shared/architectural-details/shared-detail-stone-joinery.jpg",
+          "alt": "Juliet balcony detailing and bespoke timber sash dormer joinery",
+          "caption": "04. Craft Detailing: Matched Victorian banister profile and acoustic glazing",
+          "aspectRatio": "16:9",
+          "architecturalPlateSvg": "shared-detail-stone"
         }
       ],
       "keyFacts": [
@@ -165,7 +186,7 @@
       "published": true,
       "order": 2,
       "heroImage": {
-        "url": "/plates/belsize-timber.svg",
+        "url": "/images/home/portfolio/home-portfolio-project-02.jpg",
         "alt": "Clapham Old Town side-return kitchen extension and L-shaped dormer",
         "caption": "Side-return structural glazing and L-shaped zinc dormer in SW4",
         "aspectRatio": "16:9",
@@ -173,11 +194,32 @@
       },
       "gallery": [
         {
-          "url": "/plates/belsize-timber.svg",
-          "alt": "Side-return kitchen interior",
-          "caption": "01. Full-width sliding doors opening onto flush patio",
+          "url": "/images/home/about/home-about-courtyard-elevation.jpg",
+          "alt": "Rear Victorian outrigger and side-alley footprint prior to extension",
+          "caption": "01. Brief & Context: Unifying side-return alley with simultaneous L-shaped loft",
           "aspectRatio": "16:9",
-          "architecturalPlateSvg": "belsize"
+          "architecturalPlateSvg": "home-about-courtyard"
+        },
+        {
+          "url": "/images/home/services/home-services-architecture.jpg",
+          "alt": "Structural glass pitch roof and steel portal frame sequence",
+          "caption": "02. Combined Sequencing: Parallel superstructure & groundworks saving 8 weeks",
+          "aspectRatio": "16:9",
+          "architecturalPlateSvg": "home-services-architecture"
+        },
+        {
+          "url": "/images/home/services/home-services-interior-design.jpg",
+          "alt": "Open-plan kitchen diner with full-width sliding doors onto patio",
+          "caption": "03. Kitchen-Diner Outcome: Flush garden threshold and wet underfloor heating",
+          "aspectRatio": "16:9",
+          "architecturalPlateSvg": "home-services-interior"
+        },
+        {
+          "url": "/images/home/hero/home-hero-secondary-pavilion.jpg",
+          "alt": "Evening rear elevation showing illuminated kitchen and dormer above",
+          "caption": "04. Completed Whole-House Transformation: +64 sqm total added area",
+          "aspectRatio": "16:9",
+          "architecturalPlateSvg": "home-hero-secondary"
         }
       ],
       "keyFacts": [
@@ -209,7 +251,7 @@
       "published": true,
       "order": 3,
       "heroImage": {
-        "url": "/plates/de-beauvoir-mews.svg",
+        "url": "/images/home/portfolio/home-portfolio-project-03.jpg",
         "alt": "Chiswick Hip-to-Gable Loft Conversion",
         "caption": "Standing-seam zinc rear dormer and full-width glazing, Chiswick W4",
         "aspectRatio": "16:9",
@@ -217,11 +259,32 @@
       },
       "gallery": [
         {
-          "url": "/plates/de-beauvoir-mews.svg",
-          "alt": "Chiswick dormer view",
-          "caption": "01. Rear dormer elevation",
+          "url": "/images/home/services/home-services-urban-infill.jpg",
+          "alt": "1930s semi-detached hipped roof flank extended to vertical gable",
+          "caption": "01. Context: Extending hipped side flank in matching reclaim roof tiles",
           "aspectRatio": "16:9",
-          "architecturalPlateSvg": "debeauvoir"
+          "architecturalPlateSvg": "home-services-infill"
+        },
+        {
+          "url": "/images/home/news/home-news-article-01.jpg",
+          "alt": "50 cubic metre Permitted Development volume compliance drawings",
+          "caption": "02. Permitted Development: Lawful Development Certificate within 50m³ allowance",
+          "aspectRatio": "16:9",
+          "architecturalPlateSvg": "home-news-article-01"
+        },
+        {
+          "url": "/images/home/services/home-services-interior-design.jpg",
+          "alt": "2.35m ridge-height master suite with walk-in wardrobe",
+          "caption": "03. Principal Suite: 2.35m internal head height and bespoke wardrobe joinery",
+          "aspectRatio": "16:9",
+          "architecturalPlateSvg": "home-services-interior"
+        },
+        {
+          "url": "/images/home/testimonials/home-testimonials-residence.jpg",
+          "alt": "Completed rear zinc dormer overlook garden in W4",
+          "caption": "04. Completion: Delivered in 9 weeks with full Building Control sign-off",
+          "aspectRatio": "16:9",
+          "architecturalPlateSvg": "home-testimonials-residence"
         }
       ],
       "keyFacts": [

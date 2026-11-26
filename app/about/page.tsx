@@ -5,6 +5,11 @@ import { headlessCmsStore } from '../../packages/cms/cms-service';
 import { SiteShell, withClientParam } from '../../packages/ui/site-shell';
 import { PageHeaderBanner } from '../../packages/ui/page-header-banner';
 import { MarqueeTicker } from '../../packages/ui/marquee-ticker';
+import {
+  RevealOnScroll,
+  BidirectionalStaggerGrid,
+  BidirectionalStaggerItem,
+} from '../../packages/ui/motion-primitives';
 import { ArrowUpRight, Award, Play } from 'lucide-react';
 
 export const dynamic = 'force-dynamic';
@@ -37,7 +42,7 @@ export default async function AboutPage({
       />
 
       {/* 2. Hero Video / Studio Showcase Frame with Asymmetric Cut-Corners */}
-      <section className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 pt-16 sm:pt-20">
+      <RevealOnScroll className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 pt-16 sm:pt-20">
         <div className="relative aspect-[16/8] sm:aspect-[21/9] rounded-tl-[48px] sm:rounded-tl-[80px] rounded-br-[48px] sm:rounded-br-[80px] rounded-tr-3xl rounded-bl-3xl overflow-hidden border border-[#E5E3DC] shadow-xl bg-[#1E3832]/5">
           <Image
             src="/images/home/about/home-about-studio.jpg"
@@ -52,13 +57,13 @@ export default async function AboutPage({
             </div>
           </div>
         </div>
-      </section>
+      </RevealOnScroll>
 
       {/* 3. "Turning Your Dream Home into Reality" Bento Stage */}
       <section className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
           {/* Left: 18 / 11 Years Experience Cut-Corner Card */}
-          <div className="lg:col-span-5 flex justify-center">
+          <RevealOnScroll delay={0.05} className="lg:col-span-5 flex justify-center">
             <div className="w-full max-w-[420px] aspect-square bg-[#FAF9F5] border border-[#E5E3DC] rounded-tl-[64px] rounded-br-[64px] rounded-tr-3xl rounded-bl-3xl p-8 sm:p-12 flex flex-col items-center justify-center text-center shadow-lg relative overflow-hidden group">
               <div className="absolute -top-12 -right-12 w-40 h-40 bg-[#E2A03F]/10 rounded-full blur-2xl pointer-events-none" />
               <span className="font-sans text-7xl sm:text-8xl font-black tracking-tighter text-[#1E3832]">
@@ -73,10 +78,10 @@ export default async function AboutPage({
                   : 'Chartered architectural leadership across Grade II listed residences and prime estates.'}
               </p>
             </div>
-          </div>
+          </RevealOnScroll>
 
           {/* Right: Narrative, 3 Metrics, Signature */}
-          <div className="lg:col-span-7 space-y-8">
+          <RevealOnScroll delay={0.1} className="lg:col-span-7 space-y-8">
             <div className="space-y-3">
               <p className="text-xs font-semibold uppercase tracking-widest text-[#57554F]">
                 — ABOUT US
@@ -134,14 +139,14 @@ export default async function AboutPage({
                 <p>{isLoft ? 'Managing Director' : 'Principal Architect · RIBA'}</p>
               </div>
             </div>
-          </div>
+          </RevealOnScroll>
         </div>
       </section>
 
       {/* 4. "Our Award-Winning Journey" Laurel Wreath Grid */}
       <section className="bg-[#FAF9F5] py-20 sm:py-24 border-y border-[#E5E3DC]">
         <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
-          <div className="text-center space-y-3 max-w-xl mx-auto">
+          <RevealOnScroll className="text-center space-y-3 max-w-xl mx-auto">
             <p className="text-xs font-semibold uppercase tracking-widest text-[#57554F]">
               — OUR AWARDS
             </p>
@@ -152,9 +157,9 @@ export default async function AboutPage({
               </span>{' '}
               Journey
             </h2>
-          </div>
+          </RevealOnScroll>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+          <BidirectionalStaggerGrid staggerDelay={0.065} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
             {[
               {
                 year: '2024',
@@ -177,31 +182,32 @@ export default async function AboutPage({
                 detail: "Don't Move, Improve! Selected London residential practice.",
               },
             ].map((item, idx) => (
-              <div
-                key={idx}
-                className="bg-white rounded-3xl p-8 border border-[#E5E3DC] flex flex-col items-center text-center space-y-4 hover:shadow-lg transition-shadow"
-              >
-                <div className="w-16 h-16 rounded-full bg-[#1E3832]/5 text-[#E2A03F] flex items-center justify-center">
-                  <Award className="w-8 h-8" />
+              <BidirectionalStaggerItem key={idx}>
+                <div
+                  className="bg-white rounded-3xl p-8 border border-[#E5E3DC] flex flex-col items-center text-center space-y-4 hover:shadow-lg transition-shadow h-full"
+                >
+                  <div className="w-16 h-16 rounded-full bg-[#1E3832]/5 text-[#E2A03F] flex items-center justify-center">
+                    <Award className="w-8 h-8" />
+                  </div>
+                  <span className="text-xs font-mono font-bold text-[#E2A03F] uppercase tracking-wider">
+                    {item.year}
+                  </span>
+                  <h3 className="font-sans text-lg font-bold text-[#141413]">
+                    {item.award}
+                  </h3>
+                  <p className="text-xs text-[#57554F] leading-relaxed">
+                    {item.detail}
+                  </p>
                 </div>
-                <span className="text-xs font-mono font-bold text-[#E2A03F] uppercase tracking-wider">
-                  {item.year}
-                </span>
-                <h3 className="font-sans text-lg font-bold text-[#141413]">
-                  {item.award}
-                </h3>
-                <p className="text-xs text-[#57554F] leading-relaxed">
-                  {item.detail}
-                </p>
-              </div>
+              </BidirectionalStaggerItem>
             ))}
-          </div>
+          </BidirectionalStaggerGrid>
         </div>
       </section>
 
       {/* 5. "Meet Our Expert Team" Arched Frames */}
       <section className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28 space-y-16">
-        <div className="text-center space-y-3 max-w-xl mx-auto">
+        <RevealOnScroll className="text-center space-y-3 max-w-xl mx-auto">
           <p className="text-xs font-semibold uppercase tracking-widest text-[#57554F]">
             — OUR TEAM
           </p>
@@ -211,9 +217,9 @@ export default async function AboutPage({
               Expert Team
             </span>
           </h2>
-        </div>
+        </RevealOnScroll>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 sm:gap-12">
+        <BidirectionalStaggerGrid staggerDelay={0.07} className="grid grid-cols-1 md:grid-cols-3 gap-8 sm:gap-12">
           {[
             {
               name: isLoft ? 'Darlene Robertson' : 'Julian Alder',
@@ -223,7 +229,7 @@ export default async function AboutPage({
             {
               name: isLoft ? 'Dianne Russell' : 'Clara Vance',
               role: isLoft ? 'Lead Interior Designer' : 'Design & Planning Director · ARB',
-              image: '/images/home/services/home-services-interior.jpg',
+              image: '/images/home/services/home-services-interior-design.jpg',
             },
             {
               name: isLoft ? 'Devon Lane' : 'Marcus Thorne',
@@ -231,24 +237,26 @@ export default async function AboutPage({
               image: '/images/home/process/home-process-design-planning.jpg',
             },
           ].map((member, idx) => (
-            <div key={idx} className="space-y-4 text-center group">
-              <div className="aspect-[3/4] rounded-t-[140px] rounded-b-3xl overflow-hidden relative border border-[#E5E3DC] shadow-md bg-[#FAF9F5]">
-                <Image
-                  src={member.image}
-                  alt={member.name}
-                  fill
-                  className="object-cover group-hover:scale-105 transition-transform duration-500"
-                />
+            <BidirectionalStaggerItem key={idx}>
+              <div className="space-y-4 text-center group">
+                <div className="aspect-[3/4] rounded-t-[140px] rounded-b-3xl overflow-hidden relative border border-[#E5E3DC] shadow-md bg-[#FAF9F5]">
+                  <Image
+                    src={member.image}
+                    alt={member.name}
+                    fill
+                    className="object-cover group-hover:scale-105 transition-transform duration-500"
+                  />
+                </div>
+                <div>
+                  <h3 className="font-sans text-xl font-bold text-[#141413]">
+                    {member.name}
+                  </h3>
+                  <p className="text-xs text-[#57554F] pt-0.5">{member.role}</p>
+                </div>
               </div>
-              <div>
-                <h3 className="font-sans text-xl font-bold text-[#141413]">
-                  {member.name}
-                </h3>
-                <p className="text-xs text-[#57554F] pt-0.5">{member.role}</p>
-              </div>
-            </div>
+            </BidirectionalStaggerItem>
           ))}
-        </div>
+        </BidirectionalStaggerGrid>
       </section>
 
       {/* 6. "Our Work Process" 4 Steps */}

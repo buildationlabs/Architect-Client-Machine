@@ -128,7 +128,7 @@
       "published": true,
       "order": 1,
       "heroImage": {
-        "url": "/plates/canonbury-courtyard.svg",
+        "url": "/images/home/portfolio/home-portfolio-project-01.jpg",
         "alt": "Canonbury Courtyard House rear elevation showing Portland stone piers and bronze glazing",
         "caption": "South-west courtyard elevation in honed Portland stone and patinated bronze",
         "aspectRatio": "16:9",
@@ -136,25 +136,32 @@
       },
       "gallery": [
         {
-          "url": "/plates/canonbury-courtyard.svg",
-          "alt": "Garden pavilion elevation at dusk",
-          "caption": "01. Exterior perspective from the sunken yorkstone terrace",
+          "url": "/images/home/about/home-about-courtyard-elevation.jpg",
+          "alt": "Lower-ground garden courtyard context and historic masonry return",
+          "caption": "01. Site Context: South-facing courtyard aspect prior to structural glazing",
           "aspectRatio": "16:9",
-          "architecturalPlateSvg": "canonbury"
+          "architecturalPlateSvg": "home-about-courtyard"
         },
         {
-          "url": "/plates/belsize-timber.svg",
-          "alt": "Longitudinal section through lower ground floor",
-          "caption": "02. Daylight section showing the 3.4m ceiling height in the new kitchen",
+          "url": "/images/home/services/home-services-heritage-conservation.jpg",
+          "alt": "Sensitive Grade II heritage junction between stone pavilion and stock brick",
+          "caption": "02. Planning Strategy: 450mm shadow-gap connection to historic spine wall",
           "aspectRatio": "16:9",
-          "architecturalPlateSvg": "belsize"
+          "architecturalPlateSvg": "home-services-heritage"
         },
         {
-          "url": "/plates/richmond-orangerie.svg",
-          "alt": "Restored Regency drawing room joinery",
-          "caption": "03. Acoustic lime plaster and Douglas fir library joinery on the upper ground floor",
+          "url": "/images/home/services/home-services-interior-design.jpg",
+          "alt": "Acoustic lime plaster and Douglas fir kitchen joinery on lower ground floor",
+          "caption": "03. Interior Architecture: Bespoke oak joinery and zenithal daylighting slot",
           "aspectRatio": "16:9",
-          "architecturalPlateSvg": "richmond"
+          "architecturalPlateSvg": "home-services-interior"
+        },
+        {
+          "url": "/images/shared/architectural-details/shared-detail-stone-joinery.jpg",
+          "alt": "Portland stone sill junction and patinated bronze casement detail",
+          "caption": "04. Technical Detail: Honed limestone threshold and breathable wood-fibre build-up",
+          "aspectRatio": "16:9",
+          "architecturalPlateSvg": "shared-detail-stone"
         }
       ],
       "keyFacts": [
@@ -189,7 +196,7 @@
       "published": true,
       "order": 2,
       "heroImage": {
-        "url": "/plates/belsize-timber.svg",
+        "url": "/images/home/portfolio/home-portfolio-project-02.jpg",
         "alt": "Belsize Park Timber Pavilion interior showing exposed Douglas fir ceiling",
         "caption": "Exposed Douglas fir coffers and Petersen D71 brickwork looking toward the garden",
         "aspectRatio": "16:9",
@@ -197,18 +204,32 @@
       },
       "gallery": [
         {
-          "url": "/plates/belsize-timber.svg",
-          "alt": "Exposed Douglas fir roof structure",
-          "caption": "01. Diagrid timber ceiling framing views of the mature magnolia canopy",
+          "url": "/images/home/services/home-services-architecture.jpg",
+          "alt": "Exposed Douglas fir diagrid roof framing garden canopy views",
+          "caption": "01. Client Brief: Floating diagrid canopy preserving mature magnolia tree",
           "aspectRatio": "16:9",
-          "architecturalPlateSvg": "belsize"
+          "architecturalPlateSvg": "home-services-architecture"
         },
         {
-          "url": "/plates/canonbury-courtyard.svg",
-          "alt": "Brick masonry detail",
-          "caption": "02. Flush lime mortar pointing and bespoke pre-cast lintels",
+          "url": "/images/home/process/home-process-design-planning.jpg",
+          "alt": "1:50 section drawings and natural timber and Petersen brick material palette",
+          "caption": "02. Design Approach: Screw-pile structural engineering avoiding root zone",
           "aspectRatio": "16:9",
-          "architecturalPlateSvg": "canonbury"
+          "architecturalPlateSvg": "home-process-planning"
+        },
+        {
+          "url": "/images/home/services/home-services-interior-design.jpg",
+          "alt": "Split-level solid oak staircase descending into 6.8m dining studio",
+          "caption": "03. Spatial Flow: Split-level dining volume with clerestory south light",
+          "aspectRatio": "16:9",
+          "architecturalPlateSvg": "home-services-interior"
+        },
+        {
+          "url": "/images/home/testimonials/home-testimonials-residence.jpg",
+          "alt": "Flush lime-mortared Petersen brickwork and garden threshold",
+          "caption": "04. Garden Elevation: Low-embodied-carbon larch and handmade brick facade",
+          "aspectRatio": "16:9",
+          "architecturalPlateSvg": "home-testimonials-residence"
         }
       ],
       "keyFacts": [
@@ -242,7 +263,7 @@
       "published": true,
       "order": 3,
       "heroImage": {
-        "url": "/plates/de-beauvoir-mews.svg",
+        "url": "/images/home/portfolio/home-portfolio-project-03.jpg",
         "alt": "De Beauvoir Infill Mews sawtooth brick roofline and central birch courtyard",
         "caption": "Sawtooth brick parapet and central silver-birch courtyard",
         "aspectRatio": "16:9",
@@ -250,11 +271,32 @@
       },
       "gallery": [
         {
-          "url": "/plates/de-beauvoir-mews.svg",
-          "alt": "Central courtyard view",
-          "caption": "01. Internal courtyard bringing south light deep into the plan",
+          "url": "/images/home/services/home-services-urban-infill.jpg",
+          "alt": "Constrained urban backland garage infill plot perimeter study",
+          "caption": "01. Site Context: Backland plot bounded by 14 neighbouring gardens",
           "aspectRatio": "16:9",
-          "architecturalPlateSvg": "debeauvoir"
+          "architecturalPlateSvg": "home-services-infill"
+        },
+        {
+          "url": "/images/home/news/home-news-article-01.jpg",
+          "alt": "BRE 25-degree daylight envelope drawings and massing study",
+          "caption": "02. Planning Strategy: Sculpted sawtooth geometry meeting strict BRE daylight tests",
+          "aspectRatio": "16:9",
+          "architecturalPlateSvg": "home-news-article-01"
+        },
+        {
+          "url": "/images/home/hero/home-hero-secondary-pavilion.jpg",
+          "alt": "Planted internal lightwell courtyard bringing daylight into bedrooms",
+          "caption": "03. Internal Courtyard: Silver-birch lightwell eliminating overlooking",
+          "aspectRatio": "16:9",
+          "architecturalPlateSvg": "home-hero-secondary"
+        },
+        {
+          "url": "/images/home/about/home-about-studio.jpg",
+          "alt": "Material sample board showing zinc standing seam and handmade brick",
+          "caption": "04. Material Specification: Standing-seam zinc roof and ASHP net-zero services",
+          "aspectRatio": "16:9",
+          "architecturalPlateSvg": "home-about-studio"
         }
       ],
       "keyFacts": [
@@ -287,7 +329,7 @@
       "published": true,
       "order": 4,
       "heroImage": {
-        "url": "/plates/richmond-orangerie.svg",
+        "url": "/images/home/portfolio/home-portfolio-project-04.jpg",
         "alt": "Richmond Green Orangerie limestone colonnade and structural glass link",
         "caption": "Limestone colonnade linking the 1720 main house and coach house",
         "aspectRatio": "16:9",
@@ -295,11 +337,32 @@
       },
       "gallery": [
         {
-          "url": "/plates/richmond-orangerie.svg",
-          "alt": "Richmond Orangerie colonnade",
-          "caption": "01. Evening view across the parterre garden",
+          "url": "/images/home/contact/home-contact-studio-exterior.jpg",
+          "alt": "Historic Queen Anne brickwork and coach house perimeter elevation",
+          "caption": "01. Heritage Context: Grade II* setting along Richmond Green conservation boundary",
           "aspectRatio": "16:9",
-          "architecturalPlateSvg": "richmond"
+          "architecturalPlateSvg": "home-contact-studio"
+        },
+        {
+          "url": "/images/home/hero/home-hero-main-building.jpg",
+          "alt": "Illuminated structural glass colonnade at dusk",
+          "caption": "02. Reversible Intervention: Minimal low-iron glass link with lead movement joints",
+          "aspectRatio": "16:9",
+          "architecturalPlateSvg": "home-hero-main"
+        },
+        {
+          "url": "/images/shared/architectural-details/shared-detail-stone-joinery.jpg",
+          "alt": "Lime-mortared ashlar stone pier detail meeting historic brick",
+          "caption": "03. Conservation Craft: Ashlar limestone piers preserving historic masonry legibility",
+          "aspectRatio": "16:9",
+          "architecturalPlateSvg": "shared-detail-stone"
+        },
+        {
+          "url": "/images/home/testimonials/home-testimonials-residence.jpg",
+          "alt": "Accessible winter garden and music room opening onto parterre",
+          "caption": "04. Completed Estate: Parterre garden integration and accessible guest wing",
+          "aspectRatio": "16:9",
+          "architecturalPlateSvg": "home-testimonials-residence"
         }
       ],
       "keyFacts": [

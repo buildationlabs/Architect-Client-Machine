@@ -4,6 +4,7 @@ import { SiteShell, withClientParam } from '../../packages/ui/site-shell';
 import { PageHeaderBanner } from '../../packages/ui/page-header-banner';
 import { ProjectsGrid } from '../../packages/ui/projects-grid';
 import { MarqueeTicker } from '../../packages/ui/marquee-ticker';
+import { RevealOnScroll } from '../../packages/ui/motion-primitives';
 
 export const dynamic = 'force-dynamic';
 
@@ -41,7 +42,7 @@ export default async function ProjectsIndexPage({
       {/* 2. Main Portfolio Section */}
       <section className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24 space-y-12">
         {/* Section Heading matching New Screens/projects page.png */}
-        <div className="text-center space-y-3 max-w-3xl mx-auto">
+        <RevealOnScroll className="text-center space-y-3 max-w-3xl mx-auto">
           <p className="text-xs font-semibold uppercase tracking-widest text-[#57554F]">
             — OUR PROJECTS
           </p>
@@ -53,10 +54,10 @@ export default async function ProjectsIndexPage({
             of Featured Projects
           </h2>
           <p className="text-sm sm:text-base text-[#57554F] leading-relaxed">
-            Search by project title or London borough in real-time, or filter our built work by
-            architectural style, commission type, and conservation area status.
+            Search by project title or London borough in real-time, or click the filter icon to
+            narrow works by architectural style, commission type, and borough.
           </p>
-        </div>
+        </RevealOnScroll>
 
         {/* 3. Interactive Projects Grid with Pills & Search */}
         <ProjectsGrid

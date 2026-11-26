@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { PageHeaderBanner } from '../../packages/ui/page-header-banner';
 import { MarqueeTicker } from '../../packages/ui/marquee-ticker';
 import { ContactQuoteSplit } from '../../packages/ui/contact-quote-split';
+import { RevealOnScroll } from '../../packages/ui/motion-primitives';
 import { ArrowUpRight, Plus, Minus } from 'lucide-react';
 import { loadClientDeployment } from '../../packages/config/loader';
 import { SiteShell, withClientParam } from '../../packages/ui/site-shell';
@@ -80,7 +81,7 @@ export default function FaqPage() {
       {/* 2. Main FAQs Stage */}
       <section className="max-w-[1040px] mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24 space-y-12">
         {/* Section Header */}
-        <div className="text-center space-y-3">
+        <RevealOnScroll className="text-center space-y-3">
           <p className="text-xs font-semibold uppercase tracking-widest text-[#57554F]">
             — FAQ
           </p>
@@ -90,21 +91,21 @@ export default function FaqPage() {
               Look here.
             </span>
           </h2>
-        </div>
+        </RevealOnScroll>
 
         {/* Accordion List */}
         <div className="space-y-4">
-          {FAQS.map((faq) => {
+          {FAQS.map((faq, idx) => {
             const isOpen = openId === faq.id;
             return (
-              <div
-                key={faq.id}
-                className={`rounded-2xl transition-all duration-300 border overflow-hidden ${
-                  isOpen
-                    ? 'bg-[#1E3832] text-white border-[#1E3832] shadow-lg'
-                    : 'bg-[#FAF9F5] text-[#141413] border-[#E5E3DC] hover:border-[#1E3832]/30'
-                }`}
-              >
+              <RevealOnScroll key={faq.id} delay={idx * 0.04}>
+                <div
+                  className={`rounded-2xl transition-all duration-300 border overflow-hidden ${
+                    isOpen
+                      ? 'bg-[#1E3832] text-white border-[#1E3832] shadow-lg'
+                      : 'bg-[#FAF9F5] text-[#141413] border-[#E5E3DC] hover:border-[#1E3832]/30'
+                  }`}
+                >
                 <button
                   type="button"
                   onClick={() => setOpenId(isOpen ? null : faq.id)}
@@ -137,7 +138,8 @@ export default function FaqPage() {
                     <p>{faq.answer}</p>
                   </div>
                 )}
-              </div>
+                </div>
+              </RevealOnScroll>
             );
           })}
         </div>

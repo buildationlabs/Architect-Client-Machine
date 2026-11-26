@@ -61,6 +61,8 @@ export function AiChatWidget({
   defaultBudgetBand,
 }: AiChatWidgetProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const [isFolded, setIsFolded] = useState(false);
+  const monogram = clientId === 'demo-loft' ? 'K' : 'A';
   const [selectedModel, setSelectedModel] =
     useState<GeminiModelOption>('gemini-3.8-flash');
   const [sessionId] = useState(
@@ -255,17 +257,43 @@ export function AiChatWidget({
   return (
     <div className="fixed bottom-5 right-5 z-50">
       {!isOpen ? (
-        <button
-          type="button"
-          onClick={() => setIsOpen(true)}
-          aria-label="Open Studio AI Enquiry Assistant"
-          className="group flex items-center gap-3 rounded-full border border-[#161514] bg-[#161514] px-5 py-3.5 text-xs uppercase tracking-[0.18em] text-[#F7F4EF] shadow-xl transition-all hover:bg-[#8C5A3C]"
-        >
-          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#25D366] text-white shadow-sm transition-transform group-hover:scale-105">
-            <WhatsAppIcon className="h-4 w-4" />
-          </span>
-          <span>Ask Studio Assistant</span>
-        </button>
+        isFolded ? (
+          <button
+            type="button"
+            onClick={() => setIsFolded(false)}
+            aria-label={`Restore ${brandName} Assistant Icon`}
+            title="Open Studio Assistant"
+            className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E2A03F]/60 bg-[#1E3832]/90 text-xs font-serif font-bold text-white shadow-md backdrop-blur-sm transition-all hover:scale-110 hover:bg-[#1E3832] cursor-pointer"
+          >
+            {monogram}
+          </button>
+        ) : (
+          <div className="relative inline-flex items-center">
+            <button
+              type="button"
+              onClick={() => setIsOpen(true)}
+              aria-label="Open Studio AI Enquiry Assistant"
+              title="Ask Studio Assistant"
+              className="group flex h-14 w-14 items-center justify-center rounded-full border-2 border-[#E2A03F] bg-[#1E3832] text-white shadow-xl transition-all hover:scale-105 hover:bg-[#142722] cursor-pointer"
+            >
+              <span className="font-serif text-2xl font-bold leading-none text-white">
+                {monogram}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setIsFolded(true);
+              }}
+              aria-label="Minimize Studio Assistant"
+              title="Hide assistant"
+              className="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full border border-white/25 bg-[#141413] text-white shadow-sm transition-transform hover:scale-110 hover:bg-[#9E3B24] cursor-pointer"
+            >
+              <X className="h-3 w-3" />
+            </button>
+          </div>
+        )
       ) : (
         <div
           role="dialog"

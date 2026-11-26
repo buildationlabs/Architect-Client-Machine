@@ -31,7 +31,11 @@ export function ProjectGalleryLightbox({
               onClick={() => setActiveIndex(idx)}
             >
               <ArchitecturalPlate
-                plate={img.architecturalPlateSvg ?? 'canonbury'}
+                plate={
+                  img.url?.startsWith('/images/')
+                    ? img.url
+                    : (img.architecturalPlateSvg ?? 'canonbury')
+                }
                 title={img.alt}
                 className="w-full h-full"
               />
@@ -80,7 +84,11 @@ export function ProjectGalleryLightbox({
 
           <div className="my-auto max-w-5xl w-full mx-auto aspect-[16/9] border border-neutral-800">
             <ArchitecturalPlate
-              plate={images[activeIndex].architecturalPlateSvg ?? 'canonbury'}
+              plate={
+                images[activeIndex].url?.startsWith('/images/')
+                  ? images[activeIndex].url
+                  : (images[activeIndex].architecturalPlateSvg ?? 'canonbury')
+              }
               title={images[activeIndex].alt}
               className="w-full h-full"
             />

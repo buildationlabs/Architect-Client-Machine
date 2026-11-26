@@ -7,9 +7,12 @@ import { ArchitecturalPlate } from '../packages/ui/architectural-plates';
 import { FaqAccordion } from '../packages/ui/faq-accordion';
 import { MarqueeTicker } from '../packages/ui/marquee-ticker';
 import { BeforeAfterSlider } from '../packages/ui/before-after-slider';
+import { HeroImageSlider } from '../packages/ui/hero-image-slider';
 import {
   RevealOnScroll,
-  ParallaxFrame,
+  HeroSettleEntrance,
+  BidirectionalStaggerGrid,
+  BidirectionalStaggerItem,
 } from '../packages/ui/motion-primitives';
 import {
   ArrowRight,
@@ -60,6 +63,52 @@ export default async function HomePage({
   const heroYears = isLoft ? '2016' : '2014';
   const experienceYears = isLoft ? '9' : '11';
 
+  const heroSlides = isLoft
+    ? [
+        {
+          src: '/images/home/hero/home-hero-secondary-pavilion.jpg',
+          alt: 'Bespoke mansard loft extension and rear garden terrace elevation',
+        },
+        {
+          src: '/images/home/portfolio/home-portfolio-project-02.jpg',
+          alt: 'Cantilevered timber and brick side-return kitchen extension',
+        },
+        {
+          src: '/images/home/services/home-services-interior-design.jpg',
+          alt: 'Daylit open-plan interior architecture and bespoke oak joinery',
+        },
+        {
+          src: '/images/home/hero/home-hero-main-building.jpg',
+          alt: 'Evening architectural facade with full structural glazing',
+        },
+        {
+          src: '/images/home/portfolio/home-portfolio-project-03.jpg',
+          alt: 'Standing-seam zinc dormer and courtyard daylighting study',
+        },
+      ]
+    : [
+        {
+          src: '/images/home/hero/home-hero-main-building.jpg',
+          alt: 'Contemporary Portland stone and bronze-framed courtyard pavilion at dusk',
+        },
+        {
+          src: '/images/home/portfolio/home-portfolio-project-01.jpg',
+          alt: 'Canonbury Courtyard House sunken yorkstone garden elevation',
+        },
+        {
+          src: '/images/home/hero/home-hero-secondary-pavilion.jpg',
+          alt: 'Residential garden pavilion and limestone colonnade elevation',
+        },
+        {
+          src: '/images/home/portfolio/home-portfolio-project-04.jpg',
+          alt: 'Richmond Green Orangerie structural glass and ashlar pier link',
+        },
+        {
+          src: '/images/home/services/home-services-architecture.jpg',
+          alt: 'Exposed Douglas fir ceiling and bronze-mullioned living space',
+        },
+      ];
+
   return (
     <SiteShell
       config={config}
@@ -68,13 +117,13 @@ export default async function HomePage({
       cmsEnvelope={cmsEnvelope}
     >
       {/* ====================================================================
-          1. HERO SECTION (Deep Forest Green #1E3832 from New Screens)
+          1. HERO SECTION (Deep Forest Green #1E3832 with Settle & 5-Image Slider)
           ==================================================================== */}
       <section className="bg-[#1E3832] text-white pt-10 pb-16 sm:pb-24 px-4 sm:px-6 lg:px-8">
         <div className="max-w-[1360px] mx-auto">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
             {/* Left Content */}
-            <div className="lg:col-span-6 space-y-6">
+            <HeroSettleEntrance delay={0.02} className="lg:col-span-6 space-y-6">
               {/* Kicker with warm gold line */}
               <div className="inline-flex items-center gap-2.5 text-xs font-mono uppercase tracking-widest text-[#E2A03F] font-semibold">
                 <span className="w-6 h-[2px] bg-[#E2A03F]" />
@@ -117,96 +166,72 @@ export default async function HomePage({
                   <ArrowUpRight className="w-4 h-4 text-[#E2A03F]" />
                 </Link>
               </div>
-            </div>
+            </HeroSettleEntrance>
 
-            {/* Right Photo Frame with Asymmetric Cut-Corner & Floating Badge */}
-            <div className="lg:col-span-6 relative">
-              <div className="relative arch-cut-corner-frame aspect-[4/3] w-full border-2 border-white/15 shadow-2xl overflow-hidden bg-[#142722]">
-                <Image
-                  src="/images/home/hero/home-hero-main-building.jpg"
-                  alt={content.hero.heroImage.alt}
-                  fill
-                  sizes="(max-width: 1024px) 100vw, 600px"
-                  className="object-cover"
-                  priority
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
-
-                {/* Floating Circular Badge (EST. IN 2014) */}
-                <div className="absolute top-5 right-5 w-20 h-20 rounded-full bg-[#E2A03F] text-[#141413] p-1.5 flex items-center justify-center shadow-lg border-2 border-white/20">
-                  <div className="w-full h-full rounded-full border border-dashed border-[#141413]/50 flex flex-col items-center justify-center text-center">
-                    <span className="text-[9px] font-mono font-bold tracking-widest uppercase">EST. IN</span>
-                    <span className="text-sm font-bold font-mono">{heroYears}</span>
-                  </div>
-                </div>
-
-                {/* Bottom Room Tag Pills */}
-                <div className="absolute bottom-4 left-4 right-4 flex flex-wrap items-center gap-2">
-                  {(isLoft
-                    ? ['Mansard Lofts', 'Dormer Windows', 'Kitchen Pods', 'Structural Steel', 'Conservation Consent']
-                    : ['Living Room', 'Garden Pavilion', 'Kitchen Architecture', 'Heritage Masonry', 'Bespoke Joinery']
-                  ).map((tag) => (
-                    <span
-                      key={tag}
-                      className="px-3 py-1 rounded-full bg-black/55 backdrop-blur-md text-white text-[11px] font-medium border border-white/15"
-                    >
-                      {tag}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            </div>
+            {/* Right Photo Frame: 5-Image Sliding & Crossfading Cut-Corner Showcase */}
+            <HeroSettleEntrance delay={0.09} className="lg:col-span-6 relative">
+              <HeroImageSlider slides={heroSlides} heroYears={heroYears} intervalMs={8000} />
+            </HeroSettleEntrance>
           </div>
         </div>
       </section>
 
       {/* ====================================================================
-          2. THREE VALUE PILLARS STRIP
+          2. THREE VALUE PILLARS STRIP (Fast Staggered Bidirectional Pop-In)
           ==================================================================== */}
       <section className="bg-white py-8 border-b border-[#EBE8E1]">
         <div className="max-w-[1360px] mx-auto px-4 sm:px-6">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="flex items-center gap-4 p-4 rounded-2xl bg-[#FAF9F5] border border-[#EBE8E1]">
-              <div className="w-12 h-12 rounded-full bg-[#FBF3E2] text-[#E2A03F] flex items-center justify-center shrink-0">
-                <CheckCircle2 className="w-6 h-6" />
+          <BidirectionalStaggerGrid
+            staggerDelay={0.07}
+            className="grid grid-cols-1 md:grid-cols-3 gap-6"
+          >
+            <BidirectionalStaggerItem>
+              <div className="flex items-center gap-4 p-4 rounded-2xl bg-[#FAF9F5] border border-[#EBE8E1] h-full">
+                <div className="w-12 h-12 rounded-full bg-[#FBF3E2] text-[#E2A03F] flex items-center justify-center shrink-0">
+                  <CheckCircle2 className="w-6 h-6" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-sm text-[#141413]">Reasonable &amp; Fixed Pricing</h3>
+                  <p className="text-xs text-[#57554F]">Transparent RIBA stage fees with zero surprise overruns.</p>
+                </div>
               </div>
-              <div>
-                <h3 className="font-bold text-sm text-[#141413]">Reasonable &amp; Fixed Pricing</h3>
-                <p className="text-xs text-[#57554F]">Transparent RIBA stage fees with zero surprise overruns.</p>
-              </div>
-            </div>
+            </BidirectionalStaggerItem>
 
-            <div className="flex items-center gap-4 p-4 rounded-2xl bg-[#FAF9F5] border border-[#EBE8E1]">
-              <div className="w-12 h-12 rounded-full bg-[#FBF3E2] text-[#E2A03F] flex items-center justify-center shrink-0">
-                <Clock className="w-6 h-6" />
+            <BidirectionalStaggerItem>
+              <div className="flex items-center gap-4 p-4 rounded-2xl bg-[#FAF9F5] border border-[#EBE8E1] h-full">
+                <div className="w-12 h-12 rounded-full bg-[#FBF3E2] text-[#E2A03F] flex items-center justify-center shrink-0">
+                  <Clock className="w-6 h-6" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-sm text-[#141413]">Timely Project Delivery</h3>
+                  <p className="text-xs text-[#57554F]">Disciplined schedule milestones from concept to completion.</p>
+                </div>
               </div>
-              <div>
-                <h3 className="font-bold text-sm text-[#141413]">Timely Project Delivery</h3>
-                <p className="text-xs text-[#57554F]">Disciplined schedule milestones from concept to completion.</p>
-              </div>
-            </div>
+            </BidirectionalStaggerItem>
 
-            <div className="flex items-center gap-4 p-4 rounded-2xl bg-[#FAF9F5] border border-[#EBE8E1]">
-              <div className="w-12 h-12 rounded-full bg-[#FBF3E2] text-[#E2A03F] flex items-center justify-center shrink-0">
-                <Shield className="w-6 h-6" />
+            <BidirectionalStaggerItem>
+              <div className="flex items-center gap-4 p-4 rounded-2xl bg-[#FAF9F5] border border-[#EBE8E1] h-full">
+                <div className="w-12 h-12 rounded-full bg-[#FBF3E2] text-[#E2A03F] flex items-center justify-center shrink-0">
+                  <Shield className="w-6 h-6" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-sm text-[#141413]">Chartered Professional Team</h3>
+                  <p className="text-xs text-[#57554F]">Personally led by Founding Principals and Senior Architects.</p>
+                </div>
               </div>
-              <div>
-                <h3 className="font-bold text-sm text-[#141413]">Chartered Professional Team</h3>
-                <p className="text-xs text-[#57554F]">Personally led by Founding Principals and Senior Architects.</p>
-              </div>
-            </div>
-          </div>
+            </BidirectionalStaggerItem>
+          </BidirectionalStaggerGrid>
         </div>
       </section>
 
       {/* ====================================================================
-          3. ABOUT US SECTION (Cut-Corner 18/11 Years + Stats + Signature)
+          3. ABOUT US SECTION (Fast Sequential Reveal after Pillars)
           ==================================================================== */}
       <section className="py-16 sm:py-24 bg-white">
         <div className="max-w-[1360px] mx-auto px-4 sm:px-6">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
             {/* Left Cut-Corner Experience Card */}
-            <div className="lg:col-span-5 relative">
+            <RevealOnScroll delay={0.14} direction="down" className="lg:col-span-5 relative">
               <div className="arch-cut-corner-frame aspect-[4/3] relative bg-[#FAF9F5] border-2 border-[#1E3832] p-8 flex flex-col justify-between shadow-xl">
                 <div className="w-14 h-14 rounded-full bg-[#1E3832] text-[#E2A03F] flex items-center justify-center font-bold text-xl">
                   {config.niche === 'loft' ? 'K' : 'A'}
@@ -224,10 +249,10 @@ export default async function HomePage({
                   </p>
                 </div>
               </div>
-            </div>
+            </RevealOnScroll>
 
             {/* Right Story & Metrics */}
-            <div className="lg:col-span-7 space-y-6">
+            <RevealOnScroll delay={0.18} direction="down" className="lg:col-span-7 space-y-6">
               <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-[#E2A03F] font-semibold">
                 <span className="w-6 h-[2px] bg-[#E2A03F]" />
                 <span>ABOUT US</span>
@@ -285,7 +310,7 @@ export default async function HomePage({
                   Full Studio Story
                 </Link>
               </div>
-            </div>
+            </RevealOnScroll>
           </div>
         </div>
       </section>
@@ -296,7 +321,7 @@ export default async function HomePage({
       <section className="bg-[#1E3832] text-white py-16 sm:py-24">
         <div className="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-12">
           {/* Header Row */}
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6">
+          <RevealOnScroll className="flex flex-col sm:flex-row sm:items-end justify-between gap-6">
             <div className="space-y-2">
               <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-[#E2A03F] font-semibold">
                 <span className="w-6 h-[2px] bg-[#E2A03F]" />
@@ -317,43 +342,44 @@ export default async function HomePage({
               <span>View All Services</span>
               <ArrowUpRight className="w-4 h-4" />
             </Link>
-          </div>
+          </RevealOnScroll>
 
           {/* 3 Service Cards Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          <BidirectionalStaggerGrid staggerDelay={0.07} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {content.services.slice(0, 3).map((service, idx) => (
-              <article
-                key={service.id}
-                className="bg-white/5 border border-white/10 rounded-3xl p-6 sm:p-7 space-y-5 hover:bg-white/10 transition-colors group"
-              >
-                <div className="space-y-2">
-                  <h3 className="font-sans font-bold text-xl text-white group-hover:text-[#E2A03F] transition-colors">
-                    {service.title}
-                  </h3>
-                  <p className="text-xs text-white/70 line-clamp-2 leading-relaxed">
-                    {service.description}
-                  </p>
-                </div>
+              <BidirectionalStaggerItem key={service.id}>
+                <article
+                  className="bg-white/5 border border-white/10 rounded-3xl p-6 sm:p-7 space-y-5 hover:bg-white/10 transition-colors group h-full flex flex-col justify-between"
+                >
+                  <div className="space-y-2">
+                    <h3 className="font-sans font-bold text-xl text-white group-hover:text-[#E2A03F] transition-colors">
+                      {service.title}
+                    </h3>
+                    <p className="text-xs text-white/70 line-clamp-2 leading-relaxed">
+                      {service.description}
+                    </p>
+                  </div>
 
-                <div className="aspect-[16/10] w-full rounded-2xl overflow-hidden relative border border-white/10">
-                  <Image
-                    src={`/images/home/services/${idx === 0 ? 'home-services-architecture.jpg' : idx === 1 ? 'home-services-heritage-conservation.jpg' : 'home-services-interior-design.jpg'}`}
-                    alt={service.title}
-                    fill
-                    sizes="(max-width: 768px) 100vw, 400px"
-                    className="object-cover transition-transform duration-500 group-hover:scale-105"
-                  />
-                  <Link
-                    href={withClientParam(`/services#${service.slug}`, clientId)}
-                    className="absolute bottom-3 right-3 w-9 h-9 rounded-full bg-[#E2A03F] text-[#141413] flex items-center justify-center shadow-lg transition-transform group-hover:scale-110"
-                    aria-label={`View details on ${service.title}`}
-                  >
-                    <ArrowUpRight className="w-4 h-4" />
-                  </Link>
-                </div>
-              </article>
+                  <div className="aspect-[16/10] w-full rounded-2xl overflow-hidden relative border border-white/10">
+                    <Image
+                      src={`/images/home/services/${idx === 0 ? 'home-services-architecture.jpg' : idx === 1 ? 'home-services-heritage-conservation.jpg' : 'home-services-interior-design.jpg'}`}
+                      alt={service.title}
+                      fill
+                      sizes="(max-width: 768px) 100vw, 400px"
+                      className="object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                    <Link
+                      href={withClientParam(`/services#${service.slug}`, clientId)}
+                      className="absolute bottom-3 right-3 w-9 h-9 rounded-full bg-[#E2A03F] text-[#141413] flex items-center justify-center shadow-lg transition-transform group-hover:scale-110"
+                      aria-label={`View details on ${service.title}`}
+                    >
+                      <ArrowUpRight className="w-4 h-4" />
+                    </Link>
+                  </div>
+                </article>
+              </BidirectionalStaggerItem>
             ))}
-          </div>
+          </BidirectionalStaggerGrid>
         </div>
       </section>
 
@@ -367,7 +393,7 @@ export default async function HomePage({
           ==================================================================== */}
       <section className="py-16 sm:py-24 bg-white">
         <div className="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-14">
-          <div className="text-center space-y-3 max-w-2xl mx-auto">
+          <RevealOnScroll className="text-center space-y-3 max-w-2xl mx-auto">
             <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-[#E2A03F] font-semibold">
               <span className="w-6 h-[2px] bg-[#E2A03F]" />
               <span>OUR WORK PROCESS</span>
@@ -379,29 +405,31 @@ export default async function HomePage({
                 Crafting Architectural Excellence
               </span>
             </h2>
-          </div>
+          </RevealOnScroll>
 
           {/* 4 Connected Process Steps */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 relative">
+          <BidirectionalStaggerGrid staggerDelay={0.07} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 relative">
             {[
               { num: '01', title: 'Survey & Feasibility', desc: 'Detailed measured survey, 3D laser scan, and statutory council planning audit.', icon: <Building2 className="w-5 h-5" /> },
               { num: '02', title: 'Design & Consent', desc: 'Concept floor plans, spatial 3D visualization, and planning permission submission.', icon: <FileCheck className="w-5 h-5" /> },
               { num: '03', title: 'Construct & Tender', desc: 'Full building regulations pack, competitive contractor tender, and site admin.', icon: <Hammer className="w-5 h-5" /> },
               { num: '04', title: 'Final Handover', desc: 'Practical completion certificates, sign-offs, and seamless building handover.', icon: <Key className="w-5 h-5" /> },
             ].map((step) => (
-              <div key={step.num} className="text-center space-y-4 p-6 rounded-3xl bg-[#FAF9F5] border border-[#EBE8E1] relative group hover:border-[#E2A03F] transition-colors">
-                <div className="w-14 h-14 rounded-full bg-[#1E3832] text-[#E2A03F] flex items-center justify-center mx-auto shadow-md relative">
-                  {step.icon}
-                  <span className="absolute -top-1.5 -right-1.5 w-6 h-6 rounded-full bg-[#E2A03F] text-[#141413] text-[10px] font-mono font-bold flex items-center justify-center">
-                    {step.num}
-                  </span>
-                </div>
+              <BidirectionalStaggerItem key={step.num}>
+                <div className="text-center space-y-4 p-6 rounded-3xl bg-[#FAF9F5] border border-[#EBE8E1] relative group hover:border-[#E2A03F] transition-colors h-full">
+                  <div className="w-14 h-14 rounded-full bg-[#1E3832] text-[#E2A03F] flex items-center justify-center mx-auto shadow-md relative">
+                    {step.icon}
+                    <span className="absolute -top-1.5 -right-1.5 w-6 h-6 rounded-full bg-[#E2A03F] text-[#141413] text-[10px] font-mono font-bold flex items-center justify-center">
+                      {step.num}
+                    </span>
+                  </div>
 
-                <h3 className="font-sans font-bold text-lg text-[#141413]">{step.title}</h3>
-                <p className="text-xs text-[#57554F] leading-relaxed">{step.desc}</p>
-              </div>
+                  <h3 className="font-sans font-bold text-lg text-[#141413]">{step.title}</h3>
+                  <p className="text-xs text-[#57554F] leading-relaxed">{step.desc}</p>
+                </div>
+              </BidirectionalStaggerItem>
             ))}
-          </div>
+          </BidirectionalStaggerGrid>
         </div>
       </section>
 
@@ -416,7 +444,7 @@ export default async function HomePage({
       <section className="py-16 sm:py-24 bg-white">
         <div className="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-12">
           {/* Header */}
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6">
+          <RevealOnScroll className="flex flex-col sm:flex-row sm:items-end justify-between gap-6">
             <div className="space-y-2">
               <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-[#E2A03F] font-semibold">
                 <span className="w-6 h-[2px] bg-[#E2A03F]" />
@@ -438,10 +466,10 @@ export default async function HomePage({
               <span>View All Projects</span>
               <ArrowUpRight className="w-4 h-4" />
             </Link>
-          </div>
+          </RevealOnScroll>
 
           {/* Filter Pills */}
-          <div className="flex items-center gap-2.5 overflow-x-auto pb-2 text-xs font-medium">
+          <RevealOnScroll delay={0.05} className="flex items-center gap-2.5 overflow-x-auto pb-2 text-xs font-medium">
             <span className="px-4 py-1.5 rounded-full bg-[#E2A03F] text-[#141413] font-bold shadow-2xs shrink-0">
               All Works
             </span>
@@ -454,53 +482,54 @@ export default async function HomePage({
                 {f}
               </Link>
             ))}
-          </div>
+          </RevealOnScroll>
 
           {/* 2 Flagship Project Cards (matching New Screens Layout) */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          <BidirectionalStaggerGrid staggerDelay={0.08} className="grid grid-cols-1 lg:grid-cols-2 gap-8">
             {publishedProjects.slice(0, 2).map((project, idx) => (
-              <article
-                key={project.id}
-                className="arch-cut-corner-frame relative aspect-[16/10] border-2 border-[#1E3832] overflow-hidden group shadow-lg"
-              >
-                <Image
-                  src={`/images/home/portfolio/${idx === 0 ? 'home-portfolio-project-01.jpg' : 'home-portfolio-project-02.jpg'}`}
-                  alt={project.title}
-                  fill
-                  sizes="(max-width: 1024px) 100vw, 650px"
-                  className="object-cover transition-transform duration-700 group-hover:scale-105"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
+              <BidirectionalStaggerItem key={project.id}>
+                <article
+                  className="arch-cut-corner-frame relative aspect-[16/10] border-2 border-[#1E3832] overflow-hidden group shadow-lg"
+                >
+                  <Image
+                    src={`/images/home/portfolio/${idx === 0 ? 'home-portfolio-project-01.jpg' : 'home-portfolio-project-02.jpg'}`}
+                    alt={project.title}
+                    fill
+                    sizes="(max-width: 1024px) 100vw, 650px"
+                    className="object-cover transition-transform duration-700 group-hover:scale-105"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
 
-                {/* Bottom Overlay Content */}
-                <div className="absolute bottom-6 left-6 right-6 flex items-end justify-between gap-4 text-white">
-                  <div className="space-y-2 max-w-md">
-                    <h3 className="font-sans font-bold text-xl sm:text-2xl text-white group-hover:text-[#E2A03F] transition-colors">
-                      {project.title}
-                    </h3>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="px-3 py-1 rounded-full bg-white/20 backdrop-blur-md text-[11px] font-mono">
-                        {project.year}
-                      </span>
-                      <span className="px-3 py-1 rounded-full bg-white/20 backdrop-blur-md text-[11px] font-mono">
-                        {project.borough}
-                      </span>
-                      <span className="px-3 py-1 rounded-full bg-[#E2A03F] text-[#141413] text-[11px] font-bold">
-                        {project.budgetBand}
-                      </span>
+                  {/* Bottom Overlay Content */}
+                  <div className="absolute bottom-6 left-6 right-6 flex items-end justify-between gap-4 text-white">
+                    <div className="space-y-2 max-w-md">
+                      <h3 className="font-sans font-bold text-xl sm:text-2xl text-white group-hover:text-[#E2A03F] transition-colors">
+                        {project.title}
+                      </h3>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="px-3 py-1 rounded-full bg-white/20 backdrop-blur-md text-[11px] font-mono">
+                          {project.year}
+                        </span>
+                        <span className="px-3 py-1 rounded-full bg-white/20 backdrop-blur-md text-[11px] font-mono">
+                          {project.borough}
+                        </span>
+                        <span className="px-3 py-1 rounded-full bg-[#E2A03F] text-[#141413] text-[11px] font-bold">
+                          {project.budgetBand}
+                        </span>
+                      </div>
                     </div>
-                  </div>
 
-                  <Link
-                    href={withClientParam(`/projects/${project.slug}`, clientId)}
-                    className="w-12 h-12 rounded-full bg-[#1E3832] text-white flex items-center justify-center shadow-lg border border-white/20 group-hover:bg-[#E2A03F] group-hover:text-[#141413] transition-all transform group-hover:scale-110 shrink-0"
-                  >
-                    <ArrowUpRight className="w-5 h-5" />
-                  </Link>
-                </div>
-              </article>
+                    <Link
+                      href={withClientParam(`/projects/${project.slug}`, clientId)}
+                      className="w-12 h-12 rounded-full bg-[#1E3832] text-white flex items-center justify-center shadow-lg border border-white/20 group-hover:bg-[#E2A03F] group-hover:text-[#141413] transition-all transform group-hover:scale-110 shrink-0"
+                    >
+                      <ArrowUpRight className="w-5 h-5" />
+                    </Link>
+                  </div>
+                </article>
+              </BidirectionalStaggerItem>
             ))}
-          </div>
+          </BidirectionalStaggerGrid>
         </div>
       </section>
 
@@ -509,7 +538,7 @@ export default async function HomePage({
           ==================================================================== */}
       <section className="py-14 bg-[#FAF9F5] border-t border-b border-[#EBE8E1]">
         <div className="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-10">
-          <div className="text-center space-y-2">
+          <RevealOnScroll className="text-center space-y-2">
             <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-[#E2A03F] font-semibold">
               <span className="w-6 h-[2px] bg-[#E2A03F]" />
               <span>OUR AWARDS</span>
@@ -522,25 +551,27 @@ export default async function HomePage({
               </span>{' '}
               Journey
             </h2>
-          </div>
+          </RevealOnScroll>
 
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 text-center">
+          <BidirectionalStaggerGrid staggerDelay={0.065} className="grid grid-cols-2 lg:grid-cols-4 gap-6 text-center">
             {[
               { year: '2024', name: 'RIBA London Shortlist', desc: 'Excellence in Conservation' },
               { year: '2023', name: 'British Homes Award', desc: 'Best Residential Transformation' },
               { year: '2022', name: 'Architects Journal Award', desc: 'Sustainable Heritage Infill' },
               { year: '2021', name: 'Historic England Commendation', desc: 'Grade II Listed Craftsmanship' },
             ].map((award) => (
-              <div key={award.year} className="p-6 rounded-2xl bg-white border border-[#EBE8E1] space-y-2 shadow-2xs">
-                <div className="w-12 h-12 rounded-full bg-[#FBF3E2] text-[#E2A03F] flex items-center justify-center mx-auto">
-                  <Award className="w-6 h-6" />
+              <BidirectionalStaggerItem key={award.year}>
+                <div className="p-6 rounded-2xl bg-white border border-[#EBE8E1] space-y-2 shadow-2xs h-full">
+                  <div className="w-12 h-12 rounded-full bg-[#FBF3E2] text-[#E2A03F] flex items-center justify-center mx-auto">
+                    <Award className="w-6 h-6" />
+                  </div>
+                  <p className="font-mono text-xs font-bold text-[#E2A03F]">{award.year}</p>
+                  <h3 className="font-bold text-sm text-[#141413]">{award.name}</h3>
+                  <p className="text-[11px] text-[#57554F]">{award.desc}</p>
                 </div>
-                <p className="font-mono text-xs font-bold text-[#E2A03F]">{award.year}</p>
-                <h3 className="font-bold text-sm text-[#141413]">{award.name}</h3>
-                <p className="text-[11px] text-[#57554F]">{award.desc}</p>
-              </div>
+              </BidirectionalStaggerItem>
             ))}
-          </div>
+          </BidirectionalStaggerGrid>
         </div>
       </section>
 
@@ -549,7 +580,7 @@ export default async function HomePage({
           ==================================================================== */}
       <section id="before-after" className="bg-[#1E3832] text-white py-16 sm:py-24 scroll-mt-20">
         <div className="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-10">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6">
+          <RevealOnScroll className="flex flex-col sm:flex-row sm:items-end justify-between gap-6">
             <div className="space-y-2">
               <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-[#E2A03F] font-semibold">
                 <span className="w-6 h-[2px] bg-[#E2A03F]" />
@@ -566,9 +597,11 @@ export default async function HomePage({
             <p className="text-xs sm:text-sm text-white/70 max-w-sm">
               Slide the handle horizontally to inspect the structural transformation before and after planning execution.
             </p>
-          </div>
+          </RevealOnScroll>
 
-          <BeforeAfterSlider pair={beforeAfterPair} />
+          <RevealOnScroll delay={0.07}>
+            <BeforeAfterSlider pair={beforeAfterPair} />
+          </RevealOnScroll>
         </div>
       </section>
 
@@ -578,7 +611,7 @@ export default async function HomePage({
       {content.testimonials.length > 0 && (
         <section className="py-16 sm:py-24 bg-white">
           <div className="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-12">
-            <div className="text-center space-y-2 max-w-xl mx-auto">
+            <RevealOnScroll className="text-center space-y-2 max-w-xl mx-auto">
               <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-[#E2A03F] font-semibold">
                 <span className="w-6 h-[2px] bg-[#E2A03F]" />
                 <span>TESTIMONIALS</span>
@@ -591,41 +624,43 @@ export default async function HomePage({
                 </span>{' '}
                 Say About Us
               </h2>
-            </div>
+            </RevealOnScroll>
 
             {/* Testimonials Carousel Card */}
-            <div className="max-w-4xl mx-auto arch-cut-corner-frame bg-[#FAF9F5] border-2 border-[#1E3832] p-8 sm:p-12 shadow-lg">
-              <div className="flex flex-col md:flex-row items-center gap-8">
-                <div className="w-32 h-32 rounded-2xl overflow-hidden relative shrink-0 border border-[#E5E3DC]">
-                  <Image
-                    src="/images/home/about/home-about-studio.jpg"
-                    alt={primaryTestimonial.clientName}
-                    fill
-                    className="object-cover"
-                  />
-                </div>
-
-                <div className="space-y-4 text-center md:text-left flex-1">
-                  <div className="flex items-center justify-center md:justify-start gap-1 text-[#E2A03F]">
-                    {[...Array(5)].map((_, i) => (
-                      <Star key={i} className="w-4 h-4 fill-current" />
-                    ))}
-                    <span className="text-xs font-bold text-[#141413] ml-2">5.0 / 5.0</span>
+            <RevealOnScroll delay={0.07}>
+              <div className="max-w-4xl mx-auto arch-cut-corner-frame bg-[#FAF9F5] border-2 border-[#1E3832] p-8 sm:p-12 shadow-lg">
+                <div className="flex flex-col md:flex-row items-center gap-8">
+                  <div className="w-32 h-32 rounded-2xl overflow-hidden relative shrink-0 border border-[#E5E3DC]">
+                    <Image
+                      src="/images/home/about/home-about-studio.jpg"
+                      alt={primaryTestimonial.clientName}
+                      fill
+                      className="object-cover"
+                    />
                   </div>
 
-                  <blockquote className="font-serif italic text-lg sm:text-2xl text-[#141413] leading-relaxed">
-                    &ldquo;{primaryTestimonial.quote}&rdquo;
-                  </blockquote>
+                  <div className="space-y-4 text-center md:text-left flex-1">
+                    <div className="flex items-center justify-center md:justify-start gap-1 text-[#E2A03F]">
+                      {[...Array(5)].map((_, i) => (
+                        <Star key={i} className="w-4 h-4 fill-current" />
+                      ))}
+                      <span className="text-xs font-bold text-[#141413] ml-2">5.0 / 5.0</span>
+                    </div>
 
-                  <div>
-                    <p className="font-bold text-sm text-[#141413]">{primaryTestimonial.clientName}</p>
-                    <p className="text-xs text-[#57554F] font-mono">
-                      {primaryTestimonial.clientRole} · {primaryTestimonial.projectTitle}
-                    </p>
+                    <blockquote className="font-serif italic text-lg sm:text-2xl text-[#141413] leading-relaxed">
+                      &ldquo;{primaryTestimonial.quote}&rdquo;
+                    </blockquote>
+
+                    <div>
+                      <p className="font-bold text-sm text-[#141413]">{primaryTestimonial.clientName}</p>
+                      <p className="text-xs text-[#57554F] font-mono">
+                        {primaryTestimonial.clientRole} · {primaryTestimonial.projectTitle}
+                      </p>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
+            </RevealOnScroll>
           </div>
         </section>
       )}
@@ -637,7 +672,7 @@ export default async function HomePage({
         <div className="max-w-[1360px] mx-auto px-4 sm:px-6">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
             {/* Left Form */}
-            <div className="lg:col-span-7 space-y-6">
+            <RevealOnScroll className="lg:col-span-7 space-y-6">
               <div className="space-y-2">
                 <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-[#E2A03F] font-semibold">
                   <span className="w-6 h-[2px] bg-[#E2A03F]" />
@@ -700,10 +735,10 @@ export default async function HomePage({
                   <ArrowRight className="w-4 h-4" />
                 </Link>
               </div>
-            </div>
+            </RevealOnScroll>
 
             {/* Right Dark Forest Green Studio Details Card (with Cut Corner) */}
-            <div className="lg:col-span-5">
+            <RevealOnScroll delay={0.08} className="lg:col-span-5">
               <div className="arch-cut-corner-frame bg-[#1E3832] text-white p-8 sm:p-10 space-y-8 shadow-xl">
                 <div className="space-y-2">
                   <h3 className="font-sans font-bold text-2xl text-white">Direct Studio Access</h3>
@@ -741,7 +776,7 @@ export default async function HomePage({
                   </Link>
                 </div>
               </div>
-            </div>
+            </RevealOnScroll>
           </div>
         </div>
       </section>
@@ -751,7 +786,7 @@ export default async function HomePage({
           ==================================================================== */}
       <section className="py-16 sm:py-24 bg-white">
         <div className="max-w-[1100px] mx-auto px-4 sm:px-6 space-y-10">
-          <div className="text-center space-y-2 max-w-xl mx-auto">
+          <RevealOnScroll className="text-center space-y-2 max-w-xl mx-auto">
             <h2 className="font-sans font-bold text-3xl sm:text-4xl text-[#141413] tracking-tight">
               Question?{' '}
               <span className="font-serif italic font-normal text-[#E2A03F]">
@@ -761,13 +796,15 @@ export default async function HomePage({
             <p className="text-xs sm:text-sm text-[#57554F]">
               Everything you need to know about planning permissions, fees, and timelines.
             </p>
-          </div>
+          </RevealOnScroll>
 
-          <FaqAccordion
-            config={config}
-            faqs={content.faqs.slice(0, 5)}
-            showCategoryFilter={false}
-          />
+          <RevealOnScroll delay={0.07}>
+            <FaqAccordion
+              config={config}
+              faqs={content.faqs.slice(0, 5)}
+              showCategoryFilter={false}
+            />
+          </RevealOnScroll>
         </div>
       </section>
 

@@ -6,6 +6,11 @@ export const metadata: Metadata = {
   title: 'The Architect Client Machine – Alder & Vance RIBA Architects',
   description:
     'Config-driven architecture practice portfolio, qualified lead engine, and CRM template by Buildation Labs.',
+  icons: {
+    icon: '/icon.svg',
+    shortcut: '/icon.svg',
+    apple: '/icon.svg',
+  },
   openGraph: {
     title: 'The Architect Client Machine – Alder & Vance RIBA Architects',
     description:

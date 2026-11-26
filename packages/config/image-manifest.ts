@@ -257,7 +257,24 @@ export const ARCHITECTURAL_IMAGE_MANIFEST: Record<string, ImageAssetEntry> = {
  * 'richmond', 'home-hero-main', 'home-about-studio', etc.) to its local ImageAssetEntry.
  */
 export function resolveArchitecturalImage(plateOrKey = 'canonbury'): ImageAssetEntry {
-  const normalized = plateOrKey.toLowerCase().trim();
+  const trimmed = plateOrKey.trim();
+  if (trimmed.startsWith('/images/')) {
+    const filename = trimmed.split('/').pop() || 'architectural-study.jpg';
+    return {
+      key: trimmed,
+      page: 'Project Detail',
+      section: 'Architectural Photography',
+      filename,
+      localPath: trimmed,
+      sourcePlatform: 'Local Architectural Archive',
+      sourceUrl: trimmed,
+      licenseNote: 'Practice photography',
+      replacementNotes: 'Local asset path',
+      defaultAlt: 'Architectural case study photography',
+    };
+  }
+
+  const normalized = trimmed.toLowerCase();
 
   if (ARCHITECTURAL_IMAGE_MANIFEST[normalized]) {
     return ARCHITECTURAL_IMAGE_MANIFEST[normalized];

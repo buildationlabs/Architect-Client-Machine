@@ -6,6 +6,11 @@ import { SiteShell, withClientParam } from '../../packages/ui/site-shell';
 import { PageHeaderBanner } from '../../packages/ui/page-header-banner';
 import { MarqueeTicker } from '../../packages/ui/marquee-ticker';
 import { ContactQuoteSplit } from '../../packages/ui/contact-quote-split';
+import {
+  RevealOnScroll,
+  BidirectionalStaggerGrid,
+  BidirectionalStaggerItem,
+} from '../../packages/ui/motion-primitives';
 import { ArrowUpRight } from 'lucide-react';
 
 export const dynamic = 'force-dynamic';
@@ -33,7 +38,7 @@ const ARCHITECT_SERVICES: ServiceItem[] = [
     title: 'Interior Design',
     category: 'Spatial Design',
     summary: 'Harmonious materiality, bespoke joinery detailing, and curated lighting schemes tailored to prime London residences.',
-    image: '/images/home/services/home-services-interior.jpg',
+    image: '/images/home/services/home-services-interior-design.jpg',
   },
   {
     id: 'hospitality-design',
@@ -100,7 +105,7 @@ const LOFT_SERVICES: ServiceItem[] = [
     title: 'Dormer Loft Conversions',
     category: 'Maximum Volume',
     summary: 'Rear box and L-shaped dormers providing spacious master bedroom suites, en-suites, and walk-in dressing rooms.',
-    image: '/images/home/services/home-services-heritage.jpg',
+    image: '/images/home/services/home-services-heritage-conservation.jpg',
   },
   {
     id: 'hip-to-gable',
@@ -149,7 +154,7 @@ const LOFT_SERVICES: ServiceItem[] = [
     title: 'Interior Architectural Fit-Out',
     category: 'Turnkey Handover',
     summary: 'Complete mechanical, electrical, bespoke joinery, and bathroom fit-outs ready for immediate occupation.',
-    image: '/images/home/services/home-services-interior.jpg',
+    image: '/images/home/services/home-services-interior-design.jpg',
   },
 ];
 
@@ -184,7 +189,7 @@ export default async function ServicesPage({
       {/* 2. Main Services Grid Section */}
       <section className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24 space-y-16">
         {/* Section Header */}
-        <div className="text-center space-y-3 max-w-2xl mx-auto">
+        <RevealOnScroll className="text-center space-y-3 max-w-2xl mx-auto">
           <p className="text-xs font-semibold uppercase tracking-widest text-[#57554F]">
             — OUR SERVICES
           </p>
@@ -209,85 +214,86 @@ export default async function ServicesPage({
             Every commission is structured around clear deliverables, independent cost checks,
             and accountable leadership from first feasibility to final handover.
           </p>
-        </div>
+        </RevealOnScroll>
 
         {/* 3x3 Cards Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        <BidirectionalStaggerGrid staggerDelay={0.05} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {services.map((item, index) => {
             const isDarkCard = item.highlighted || index === 0;
             return (
-              <article
-                key={item.id}
-                className={`rounded-3xl p-6 sm:p-8 flex flex-col justify-between transition-all duration-300 hover:shadow-xl group border ${
-                  isDarkCard
-                    ? 'bg-[#1E3832] text-white border-[#1E3832]'
-                    : 'bg-[#FAF9F5] text-[#141413] border-[#E5E3DC] hover:border-[#1E3832]/30'
-                }`}
-              >
-                {/* Header text */}
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span
-                      className={`text-[11px] font-mono uppercase tracking-wider font-semibold ${
-                        isDarkCard ? 'text-[#E2A03F]' : 'text-[#8C6D37]'
+              <BidirectionalStaggerItem key={item.id}>
+                <article
+                  className={`rounded-3xl p-6 sm:p-8 flex flex-col justify-between transition-all duration-300 hover:shadow-xl group border h-full ${
+                    isDarkCard
+                      ? 'bg-[#1E3832] text-white border-[#1E3832]'
+                      : 'bg-[#FAF9F5] text-[#141413] border-[#E5E3DC] hover:border-[#1E3832]/30'
+                  }`}
+                >
+                  {/* Header text */}
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span
+                        className={`text-[11px] font-mono uppercase tracking-wider font-semibold ${
+                          isDarkCard ? 'text-[#E2A03F]' : 'text-[#8C6D37]'
+                        }`}
+                      >
+                        {item.category}
+                      </span>
+                      <span
+                        className={`text-xs font-mono opacity-60 ${
+                          isDarkCard ? 'text-white' : 'text-[#57554F]'
+                        }`}
+                      >
+                        0{index + 1}
+                      </span>
+                    </div>
+
+                    <h3
+                      className={`font-sans text-2xl font-bold tracking-tight ${
+                        isDarkCard ? 'text-white' : 'text-[#141413]'
                       }`}
                     >
-                      {item.category}
-                    </span>
-                    <span
-                      className={`text-xs font-mono opacity-60 ${
-                        isDarkCard ? 'text-white' : 'text-[#57554F]'
+                      {item.title}
+                    </h3>
+
+                    <p
+                      className={`text-xs sm:text-sm leading-relaxed ${
+                        isDarkCard ? 'text-white/80' : 'text-[#57554F]'
                       }`}
                     >
-                      0{index + 1}
-                    </span>
+                      {item.summary}
+                    </p>
                   </div>
 
-                  <h3
-                    className={`font-sans text-2xl font-bold tracking-tight ${
-                      isDarkCard ? 'text-white' : 'text-[#141413]'
-                    }`}
-                  >
-                    {item.title}
-                  </h3>
+                  {/* Photo preview with circular diagonal arrow */}
+                  <div className="pt-6 relative">
+                    <div className="aspect-[4/3] rounded-2xl overflow-hidden relative border border-black/5 bg-black/5">
+                      <Image
+                        src={item.image}
+                        alt={item.title}
+                        fill
+                        className="object-cover group-hover:scale-105 transition-transform duration-500"
+                      />
+                    </div>
 
-                  <p
-                    className={`text-xs sm:text-sm leading-relaxed ${
-                      isDarkCard ? 'text-white/80' : 'text-[#57554F]'
-                    }`}
-                  >
-                    {item.summary}
-                  </p>
-                </div>
-
-                {/* Photo preview with circular diagonal arrow */}
-                <div className="pt-6 relative">
-                  <div className="aspect-[4/3] rounded-2xl overflow-hidden relative border border-black/5 bg-black/5">
-                    <Image
-                      src={item.image}
-                      alt={item.title}
-                      fill
-                      className="object-cover group-hover:scale-105 transition-transform duration-500"
-                    />
+                    {/* Circular Diagonal Arrow Button */}
+                    <Link
+                      href={withClientParam('/contact', clientId)}
+                      aria-label={`Enquire about ${item.title}`}
+                      className={`absolute bottom-3 right-3 w-11 h-11 rounded-full flex items-center justify-center shadow-lg transition-transform group-hover:rotate-45 ${
+                        isDarkCard
+                          ? 'bg-[#E2A03F] text-[#1E3832]'
+                          : 'bg-[#1E3832] text-white'
+                      }`}
+                    >
+                      <ArrowUpRight className="w-5 h-5" />
+                    </Link>
                   </div>
-
-                  {/* Circular Diagonal Arrow Button */}
-                  <Link
-                    href={withClientParam('/contact', clientId)}
-                    aria-label={`Enquire about ${item.title}`}
-                    className={`absolute bottom-3 right-3 w-11 h-11 rounded-full flex items-center justify-center shadow-lg transition-transform group-hover:rotate-45 ${
-                      isDarkCard
-                        ? 'bg-[#E2A03F] text-[#1E3832]'
-                        : 'bg-[#1E3832] text-white'
-                    }`}
-                  >
-                    <ArrowUpRight className="w-5 h-5" />
-                  </Link>
-                </div>
-              </article>
+                </article>
+              </BidirectionalStaggerItem>
             );
           })}
-        </div>
+        </BidirectionalStaggerGrid>
       </section>
 
       {/* 3. Infinite Marquee Ticker */}

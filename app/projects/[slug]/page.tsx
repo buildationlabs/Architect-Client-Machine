@@ -5,8 +5,9 @@ import { headlessCmsStore } from '../../../packages/cms/cms-service';
 import { SiteShell, withClientParam } from '../../../packages/ui/site-shell';
 import { ArchitecturalPlate } from '../../../packages/ui/architectural-plates';
 import { ProjectGalleryLightbox } from '../../../packages/ui/project-gallery-lightbox';
+import { CollapsibleProjectDossier } from '../../../packages/ui/collapsible-project-dossier';
 import { RevealOnScroll, CenteredSectionHeader } from '../../../packages/ui/motion-primitives';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,6 +32,12 @@ export default async function ProjectDetailPage({
     .filter((p) => p.slug !== project.slug && p.published)
     .slice(0, 2);
 
+  // Pull up to 5 distinct images: 1 hero + 4 gallery (1 for Brief, 1 for Approach, rest for Drawings/Gallery)
+  const briefImage = project.gallery[0] ?? project.heroImage;
+  const approachImage = project.gallery[1] ?? project.gallery[0] ?? project.heroImage;
+  const remainingGalleryImages =
+    project.gallery.length > 2 ? project.gallery.slice(2) : project.gallery;
+
   return (
     <SiteShell
       config={config}
@@ -39,11 +46,12 @@ export default async function ProjectDetailPage({
       cmsEnvelope={cmsEnvelope}
     >
       <article className="max-w-[1320px] mx-auto px-6 py-12 md:py-16 space-y-16">
-        <RevealOnScroll className="space-y-6 text-center max-w-4xl mx-auto">
-          <div className="flex justify-center">
+        {/* 1. Left-Aligned Header, Subtext, and Image 1 Directly Below */}
+        <RevealOnScroll direction="down" className="space-y-6 text-left max-w-4xl">
+          <div>
             <Link
               href={withClientParam('/projects', clientId)}
-              className="inline-flex items-center gap-2 text-xs font-medium text-[#57554F] hover:text-[#141413] px-4 py-1.5 rounded-full border bg-white"
+              className="inline-flex items-center gap-2 text-xs font-medium text-[#57554F] hover:text-[#141413] px-4 py-1.5 rounded-full border bg-white transition-colors"
               style={{ borderColor: config.brand.colors.border }}
             >
               <ArrowLeft className="w-3.5 h-3.5" />
@@ -51,7 +59,7 @@ export default async function ProjectDetailPage({
             </Link>
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-[#9E3B24] font-mono tabular-nums uppercase tracking-wider">
+          <div className="flex flex-wrap items-center justify-start gap-2 text-xs text-[#9E3B24] font-mono tabular-nums uppercase tracking-wider">
             <span>{project.location}</span>
             <span aria-hidden="true">·</span>
             <span>{project.type}</span>
@@ -62,25 +70,30 @@ export default async function ProjectDetailPage({
           </div>
 
           <h1
-            className="font-serif text-4xl md:text-5xl lg:text-6xl font-semibold tracking-tight text-[#141413] text-center mx-auto"
+            className="font-serif text-4xl md:text-5xl lg:text-6xl font-semibold tracking-tight text-[#141413] text-left"
             style={{ textWrap: 'balance' }}
           >
             {project.title}
           </h1>
 
-          <p className="text-base md:text-lg text-[#57554F] leading-relaxed max-w-3xl mx-auto text-center">
+          <p className="text-base md:text-lg text-[#57554F] leading-relaxed max-w-3xl text-left">
             {project.summary}
           </p>
         </RevealOnScroll>
 
-        <RevealOnScroll delay={0.08}>
+        {/* Image 1: Hero Architectural Elevation */}
+        <RevealOnScroll delay={0.05} direction="down">
           <figure
             className="border rounded-3xl bg-white overflow-hidden shadow-sm"
             style={{ borderColor: config.brand.colors.border }}
           >
             <div className="aspect-[21/9]">
               <ArchitecturalPlate
-                plate={project.heroImage.architecturalPlateSvg ?? project.slug}
+                plate={
+                  project.heroImage.url?.startsWith('/images/')
+                    ? project.heroImage.url
+                    : (project.heroImage.architecturalPlateSvg ?? project.slug)
+                }
                 title={project.heroImage.alt}
                 className="w-full h-full"
               />
@@ -97,115 +110,135 @@ export default async function ProjectDetailPage({
           </figure>
         </RevealOnScroll>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
-          <RevealOnScroll className="lg:col-span-4">
-            <aside
-              className="border rounded-3xl bg-white p-6 md:p-8 space-y-6 shadow-xs"
+        {/* 2. Section 01: Client Brief & Site Context (Text Left + Image 2 Right) */}
+        <RevealOnScroll delay={0.05} direction="down">
+          <section className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            <div className="lg:col-span-6 space-y-4 text-left">
+              <p className="text-xs font-mono uppercase tracking-widest text-[#9E3B24] font-semibold">
+                01 · Site &amp; Context
+              </p>
+              <h2 className="font-serif text-3xl md:text-4xl font-semibold text-[#141413] tracking-tight text-left">
+                The Client Brief &amp; Site Context
+              </h2>
+              <p className="text-base text-[#57554F] leading-relaxed">
+                {project.brief}
+              </p>
+            </div>
+
+            <figure
+              className="lg:col-span-6 border rounded-3xl bg-white overflow-hidden shadow-xs"
               style={{ borderColor: config.brand.colors.border }}
             >
-              <h2 className="font-serif text-2xl font-semibold tracking-tight text-[#141413] text-center">
-                Project Dossier
-              </h2>
-
-              <dl
-                className="divide-y text-xs"
+              <div className="aspect-[16/10]">
+                <ArchitecturalPlate
+                  plate={
+                    briefImage.url?.startsWith('/images/')
+                      ? briefImage.url
+                      : (briefImage.architecturalPlateSvg ?? project.slug)
+                  }
+                  title={briefImage.alt}
+                  className="w-full h-full"
+                />
+              </div>
+              <figcaption
+                className="px-5 py-3 text-xs text-[#57554F] border-t font-mono"
                 style={{ borderColor: config.brand.colors.border }}
               >
-                <div className="py-3 flex justify-between gap-4">
-                  <dt className="text-[#57554F]">Practice Role</dt>
-                  <dd className="text-right font-medium text-[#141413]">{project.role}</dd>
-                </div>
-                <div className="py-3 flex justify-between gap-4">
-                  <dt className="text-[#57554F]">Stage / Programme</dt>
-                  <dd className="text-right font-medium text-[#141413]">
-                    {project.ribaStageOrBuildTime}
-                  </dd>
-                </div>
-                <div className="py-3 flex justify-between gap-4">
-                  <dt className="text-[#57554F]">Budget Band</dt>
-                  <dd className="text-right font-mono tabular-nums font-medium text-[#141413]">
-                    {project.budgetBand}
-                  </dd>
-                </div>
-                <div className="py-3 flex justify-between gap-4">
-                  <dt className="text-[#57554F]">Planning Outcome</dt>
-                  <dd className="text-right font-medium text-[#9E3B24]">
-                    {project.planningOutcome}
-                  </dd>
-                </div>
-                {project.keyFacts.map((fact) => (
-                  <div
-                    key={fact.label}
-                    className="py-3 flex justify-between gap-4"
-                    style={{ borderColor: config.brand.colors.border }}
-                  >
-                    <dt className="text-[#57554F]">{fact.label}</dt>
-                    <dd className="text-right font-medium text-[#141413]">{fact.value}</dd>
-                  </div>
-                ))}
-              </dl>
+                {briefImage.caption}
+              </figcaption>
+            </figure>
+          </section>
+        </RevealOnScroll>
 
-              <div className="pt-2">
-                <Link
-                  href={withClientParam('/contact', clientId)}
-                  className="w-full py-3.5 px-4 rounded-full text-xs font-medium text-white flex items-center justify-center gap-2 transition-opacity hover:opacity-90"
-                  style={{ backgroundColor: config.brand.colors.accent }}
-                >
-                  <span>Discuss a Similar Commission</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </Link>
+        {/* 3. Section 02: Architectural & Planning Approach (Image 3 Left + Text Right) */}
+        <RevealOnScroll delay={0.06} direction="down">
+          <section
+            className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center pt-10 border-t"
+            style={{ borderColor: config.brand.colors.border }}
+          >
+            <figure
+              className="lg:col-span-6 lg:order-1 order-2 border rounded-3xl bg-white overflow-hidden shadow-xs"
+              style={{ borderColor: config.brand.colors.border }}
+            >
+              <div className="aspect-[16/10]">
+                <ArchitecturalPlate
+                  plate={
+                    approachImage.url?.startsWith('/images/')
+                      ? approachImage.url
+                      : (approachImage.architecturalPlateSvg ?? project.slug)
+                  }
+                  title={approachImage.alt}
+                  className="w-full h-full"
+                />
               </div>
-            </aside>
-          </RevealOnScroll>
+              <figcaption
+                className="px-5 py-3 text-xs text-[#57554F] border-t font-mono"
+                style={{ borderColor: config.brand.colors.border }}
+              >
+                {approachImage.caption}
+              </figcaption>
+            </figure>
 
-          <div className="lg:col-span-8 space-y-10">
-            <RevealOnScroll className="space-y-3">
-              <h2 className="font-serif text-2xl md:text-3xl font-semibold text-[#141413] text-center">
-                01. The Client Brief &amp; Site Context
+            <div className="lg:col-span-6 lg:order-2 order-1 space-y-4 text-left">
+              <p className="text-xs font-mono uppercase tracking-widest text-[#9E3B24] font-semibold">
+                02 · Design Strategy
+              </p>
+              <h2 className="font-serif text-3xl md:text-4xl font-semibold text-[#141413] tracking-tight text-left">
+                Architectural &amp; Planning Approach
               </h2>
-              <p className="text-base text-[#57554F] leading-relaxed">{project.brief}</p>
-            </RevealOnScroll>
+              <p className="text-base text-[#57554F] leading-relaxed">
+                {project.approach}
+              </p>
+              <div
+                className="p-4 rounded-2xl border bg-[#FAF9F5] text-sm text-[#57554F]"
+                style={{ borderColor: config.brand.colors.border }}
+              >
+                <strong className="text-[#141413] font-semibold">Built Outcome: </strong>
+                {project.outcome}
+              </div>
+            </div>
+          </section>
+        </RevealOnScroll>
 
-            <RevealOnScroll
-              delay={0.06}
-              className="space-y-3 pt-8 border-t"
-            >
-              <h2 className="font-serif text-2xl md:text-3xl font-semibold text-[#141413] text-center">
-                02. Architectural &amp; Planning Approach
-              </h2>
-              <p className="text-base text-[#57554F] leading-relaxed">{project.approach}</p>
-            </RevealOnScroll>
+        {/* 4. Project Dossier Below Brief & Approach (Default Open, Toggleable) */}
+        <RevealOnScroll delay={0.06} direction="down">
+          <CollapsibleProjectDossier
+            role={project.role}
+            ribaStageOrBuildTime={project.ribaStageOrBuildTime}
+            budgetBand={project.budgetBand}
+            planningOutcome={project.planningOutcome}
+            keyFacts={project.keyFacts}
+            borderColor={config.brand.colors.border}
+            accentColor={config.brand.colors.accent}
+            contactHref={withClientParam('/contact', clientId)}
+          />
+        </RevealOnScroll>
 
-            <RevealOnScroll
-              delay={0.1}
-              className="space-y-3 pt-8 border-t"
-            >
-              <h2 className="font-serif text-2xl md:text-3xl font-semibold text-[#141413] text-center">
-                03. Built Outcome &amp; Value Delivered
-              </h2>
-              <p className="text-base text-[#57554F] leading-relaxed">{project.outcome}</p>
-            </RevealOnScroll>
-          </div>
-        </div>
-
+        {/* 5. Remaining Drawings & Architectural Studies (Images 4 & 5+) */}
         <section
           className="pt-12 border-t space-y-10"
           style={{ borderColor: config.brand.colors.border }}
         >
-          <CenteredSectionHeader
-            kicker="Drawings & Elevations"
-            title="Architectural Plates & Spatial Studies"
-            accentColor={config.brand.colors.accent}
-          />
-
           <RevealOnScroll>
+            <div className="space-y-2 text-left">
+              <p className="text-xs font-mono uppercase tracking-widest text-[#9E3B24] font-semibold">
+                Drawings &amp; Elevations
+              </p>
+              <h2 className="font-serif text-3xl md:text-4xl font-semibold text-[#141413] tracking-tight text-left">
+                Architectural Plates &amp; Spatial Studies
+              </h2>
+            </div>
+          </RevealOnScroll>
+
+          <RevealOnScroll delay={0.05}>
             <ProjectGalleryLightbox
-              images={project.gallery}
+              images={remainingGalleryImages}
               borderColor={config.brand.colors.border}
             />
           </RevealOnScroll>
         </section>
 
+        {/* 6. Related Commissions */}
         {relatedProjects.length > 0 && (
           <section
             className="pt-12 border-t space-y-10"
@@ -219,7 +252,7 @@ export default async function ProjectDetailPage({
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
               {relatedProjects.map((rel, idx) => (
-                <RevealOnScroll key={rel.id} delay={idx * 0.08}>
+                <RevealOnScroll key={rel.id} delay={idx * 0.06}>
                   <article
                     className="border rounded-3xl bg-white overflow-hidden shadow-xs hover:shadow-md transition-shadow"
                     style={{ borderColor: config.brand.colors.border }}
@@ -227,7 +260,11 @@ export default async function ProjectDetailPage({
                     <Link href={withClientParam(`/projects/${rel.slug}`, clientId)}>
                       <div className="aspect-[16/9]">
                         <ArchitecturalPlate
-                          plate={rel.heroImage.architecturalPlateSvg ?? rel.slug}
+                          plate={
+                            rel.heroImage.url?.startsWith('/images/')
+                              ? rel.heroImage.url
+                              : (rel.heroImage.architecturalPlateSvg ?? rel.slug)
+                          }
                           title={rel.heroImage.alt}
                           className="w-full h-full"
                         />

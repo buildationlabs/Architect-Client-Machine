@@ -35,20 +35,22 @@ export function ScrollProgressBar({ accentColor = '#9E3B24' }: { accentColor?: s
 
 /**
  * 2. Bidirectional Scroll-Triggered Editorial Reveal
- * Uses `viewport={{ once: false, amount: 0.15 }}` so elements animate into position
- * when scrolling down AND smoothly reverse/replay when scrolling back up.
+ * Uses `viewport={{ once: false, amount: 0.1 }}` so elements settle smoothly
+ * into their seat when scrolling down AND re-animate cleanly when scrolling up.
  */
 export function RevealOnScroll({
   children,
   delay = 0,
-  yOffset = 28,
-  direction = 'up',
+  yOffset = 22,
+  direction = 'down',
+  duration = 0.42,
   className = '',
 }: {
   children: React.ReactNode;
   delay?: number;
   yOffset?: number;
   direction?: 'up' | 'down' | 'left' | 'right' | 'scale';
+  duration?: number;
   className?: string;
 }) {
   const prefersReducedMotion = useReducedMotion();
@@ -58,20 +60,21 @@ export function RevealOnScroll({
   }
 
   const initialMap = {
-    up: { opacity: 0, y: yOffset, x: 0, scale: 0.985 },
+    // 'down' starts slightly elevated so it feels like settling/seating down gently into place
     down: { opacity: 0, y: -yOffset, x: 0, scale: 0.985 },
+    up: { opacity: 0, y: yOffset, x: 0, scale: 0.985 },
     left: { opacity: 0, x: -yOffset, y: 0, scale: 0.985 },
     right: { opacity: 0, x: yOffset, y: 0, scale: 0.985 },
-    scale: { opacity: 0, y: 14, x: 0, scale: 0.94 },
+    scale: { opacity: 0, y: -12, x: 0, scale: 0.95 },
   };
 
   return (
     <motion.div
       initial={initialMap[direction]}
       whileInView={{ opacity: 1, y: 0, x: 0, scale: 1 }}
-      viewport={{ once: false, amount: 0.14, margin: '-25px 0px -25px 0px' }}
+      viewport={{ once: false, amount: 0.08, margin: '-12px 0px -12px 0px' }}
       transition={{
-        duration: 0.62,
+        duration,
         delay,
         ease: [0.22, 1, 0.36, 1],
       }}
@@ -83,12 +86,47 @@ export function RevealOnScroll({
 }
 
 /**
- * 3. Bidirectional Staggered Container & Item for Cards, Process Steps, and Grids
+ * 2b. Fast Hero Settle Entrance (subtle vertical fall-to-seat without overshoot)
+ */
+export function HeroSettleEntrance({
+  children,
+  delay = 0,
+  className = '',
+}: {
+  children: React.ReactNode;
+  delay?: number;
+  className?: string;
+}) {
+  const prefersReducedMotion = useReducedMotion();
+
+  if (prefersReducedMotion) {
+    return <div className={className}>{children}</div>;
+  }
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: -18, scale: 0.988 }}
+      whileInView={{ opacity: 1, y: 0, scale: 1 }}
+      viewport={{ once: false, amount: 0.1 }}
+      transition={{
+        duration: 0.45,
+        delay,
+        ease: [0.22, 1, 0.36, 1],
+      }}
+      className={className}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+/**
+ * 3. Bidirectional Fast Staggered Container & Item for Cards, Process Steps, and Pillars
  */
 export function BidirectionalStaggerGrid({
   children,
   className = '',
-  staggerDelay = 0.08,
+  staggerDelay = 0.065,
   staggerChildren,
 }: {
   children: React.ReactNode;
@@ -107,7 +145,7 @@ export function BidirectionalStaggerGrid({
     <motion.div
       initial="hidden"
       whileInView="visible"
-      viewport={{ once: false, amount: 0.12, margin: '-20px 0px -20px 0px' }}
+      viewport={{ once: false, amount: 0.08, margin: '-12px 0px -12px 0px' }}
       variants={{
         hidden: { opacity: 0 },
         visible: {
@@ -134,13 +172,13 @@ export function BidirectionalStaggerItem({
   return (
     <motion.div
       variants={{
-        hidden: { opacity: 0, y: 26, scale: 0.97 },
+        hidden: { opacity: 0, y: -16, scale: 0.975 },
         visible: {
           opacity: 1,
           y: 0,
           scale: 1,
           transition: {
-            duration: 0.55,
+            duration: 0.34,
             ease: [0.22, 1, 0.36, 1],
           },
         },

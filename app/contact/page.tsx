@@ -4,6 +4,7 @@ import { SiteShell, withClientParam } from '../../packages/ui/site-shell';
 import { PageHeaderBanner } from '../../packages/ui/page-header-banner';
 import { ContactQuoteSplit } from '../../packages/ui/contact-quote-split';
 import { MarqueeTicker } from '../../packages/ui/marquee-ticker';
+import { RevealOnScroll } from '../../packages/ui/motion-primitives';
 
 export default async function ContactPage({
   searchParams,
@@ -31,7 +32,9 @@ export default async function ContactPage({
       />
 
       {/* 2. Main Contact & Studio Details Split */}
-      <ContactQuoteSplit config={config} className="py-16 sm:py-24" />
+      <RevealOnScroll>
+        <ContactQuoteSplit config={config} className="py-16 sm:py-24" />
+      </RevealOnScroll>
 
       {/* 3. Marquee Ticker */}
       <MarqueeTicker niche={config.niche} />
