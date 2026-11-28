@@ -9,7 +9,6 @@ import {
   AUTHORIZED_STAFF_EMAIL,
   AUTHORIZED_STAFF_PASSWORD,
   signInWithStaffCredentials,
-  signInWithGooglePopup,
 } from '../../lib/firebase';
 import {
   persistAdminSession,
@@ -268,25 +267,6 @@ export function AdminOperationsConsole({
     }
   }
 
-  async function handleGoogleLogin() {
-    setLoginError(null);
-    setIsLoggingIn(true);
-    try {
-      const profile = await signInWithGooglePopup(clientId);
-      if (profile) {
-        setSignedInEmail(profile.email);
-        setIsAuthenticated(true);
-        persistAdminSession(profile.email);
-      }
-    } catch {
-      setLoginError(
-        'Google Sign-In popup was closed or blocked. Please use your Staff Email and Password above.'
-      );
-    } finally {
-      setIsLoggingIn(false);
-    }
-  }
-
   async function handleLogout() {
     await signOutAdminSession();
     setIsAuthenticated(false);
@@ -360,14 +340,14 @@ export function AdminOperationsConsole({
         category: 'cms_content',
         severity: 'info',
         action: 'CMS_CONTENT_UPDATED',
-        title: `CMS Project & Plate Updated — ${projectTitleDraft.trim() || target.title}`,
-        description: `Updated project "${projectTitleDraft.trim() || target.title}" (${projectBoroughDraft.trim() || target.borough}, ${projectBudgetDraft.trim() || target.budgetBand}, plate: ${projectPlateDraft}) in Sanity CMS (${cmsEnvelope.spaceOrProjectId}).`,
+        title: `Portfolio Project Updated — ${projectTitleDraft.trim() || target.title}`,
+        description: `Updated project "${projectTitleDraft.trim() || target.title}" (${projectBoroughDraft.trim() || target.borough}, ${projectBudgetDraft.trim() || target.budgetBand}) in Website Studio (${cmsEnvelope.spaceOrProjectId}).`,
         actor: signedInEmail,
         targetResource: `cms:project/${target.slug}`,
         outcome: 'SUCCESS',
       });
       setCmsSaveNotice(
-        `Saved changes to "${projectTitleDraft}" in Sanity CMS (${cmsEnvelope.spaceOrProjectId}).`
+        `Saved changes to "${projectTitleDraft}" in Website Studio (${cmsEnvelope.spaceOrProjectId}).`
       );
     } catch {
       setCmsSaveNotice(`Saved "${projectTitleDraft}" in studio session.`);
@@ -609,20 +589,11 @@ export function AdminOperationsConsole({
               <span>{isLoggingIn ? 'Signing In...' : 'Login'}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
-
-            <button
-              type="button"
-              onClick={() => void handleGoogleLogin()}
-              disabled={isLoggingIn}
-              className="w-full py-2.5 px-4 rounded-full border border-[#E2DDD3] bg-[#FAF9F5] hover:bg-[#F2EFE9] text-[#57554F] text-[11px] font-medium transition-colors cursor-pointer"
-            >
-              Or sign in with Google (Firebase Auth)
-            </button>
           </form>
 
           <div className="pt-4 border-t border-black/[0.06] text-center">
             <p className="text-[10px] font-mono uppercase tracking-[0.16em] text-[#8C887F]">
-              Authorized Personnel Only • Audit Logged
+              Authorized Practice Staff Only • Private Console
             </p>
           </div>
         </div>
@@ -1302,7 +1273,7 @@ export function AdminOperationsConsole({
             <div className="border-b border-[#E5E0D5] pb-5 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
               <div className="space-y-1">
                 <p className="text-[11px] font-mono uppercase tracking-widest text-[#C59B27] font-semibold">
-                  SANITY CMS • WEBSITE TEXT &amp; IMAGE MANAGER
+                  WEBSITE STUDIO • PORTFOLIO &amp; IMAGE MANAGER
                 </p>
                 <h1 className="font-serif text-3xl sm:text-4xl font-bold text-[#0B2418] text-left">
                   Update Website Images &amp; Portfolio Content
@@ -1317,7 +1288,7 @@ export function AdminOperationsConsole({
                 prefetch={false}
                 className="px-5 py-2.5 rounded-full bg-[#0B2418] text-white text-xs font-semibold inline-flex items-center gap-2 hover:bg-[#123826] transition-colors shrink-0"
               >
-                <span>Open Full Sanity CMS Studio</span>
+                <span>Open Full Portfolio Studio</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             </div>
@@ -1376,7 +1347,7 @@ export function AdminOperationsConsole({
                     Edit Selected Website Card
                   </h2>
                   <p className="text-xs text-[#57554F]">
-                    Connected to Sanity CMS ({cmsEnvelope.spaceOrProjectId}). Changes appear immediately on your public website.
+                    Connected to Studio Content Library. Changes appear immediately on your public website.
                   </p>
                 </div>
 
@@ -1477,7 +1448,7 @@ export function AdminOperationsConsole({
                   className="w-full py-3 px-5 rounded-full bg-[#0B2418] hover:bg-[#123826] text-white text-xs font-semibold transition-colors cursor-pointer"
                 >
                   {isSavingCms
-                    ? 'Saving to Sanity CMS...'
+                    ? 'Saving Changes...'
                     : 'Save Image & Text Changes'}
                 </button>
               </form>
@@ -1584,22 +1555,22 @@ export function AdminOperationsConsole({
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
               <div className="bg-white rounded-2xl border border-[#E6E2D8] p-6 space-y-2">
                 <p className="text-xs font-mono uppercase text-[#0B3B24] font-semibold">
-                  1. Website Content (Sanity CMS)
+                  1. Website Portfolio Studio
                 </p>
                 <h2 className="font-serif text-2xl font-bold text-[#141413] text-left">
-                  {cmsEnvelope.provider}
+                  Active Content Library
                 </h2>
                 <p className="text-xs text-[#57554F]">
-                  Stores your portfolio projects, architectural images, services, and FAQs ({cmsEnvelope.spaceOrProjectId}).
+                  Stores your portfolio projects, architectural images, services, and FAQs.
                 </p>
               </div>
 
               <div className="bg-white rounded-2xl border border-[#E6E2D8] p-6 space-y-2">
                 <p className="text-xs font-mono uppercase text-[#0B3B24] font-semibold">
-                  2. Lead &amp; Staff Database (Firebase)
+                  2. Lead &amp; Staff Records
                 </p>
                 <h2 className="font-serif text-2xl font-bold text-[#141413] text-left">
-                  Cloud Firestore &amp; Auth
+                  Practice Enquiries &amp; Access
                 </h2>
                 <p className="text-xs text-[#57554F]">
                   Stores client enquiries, qualification scores, and protects this console with staff login ({signedInEmail}).
@@ -1608,13 +1579,13 @@ export function AdminOperationsConsole({
 
               <div className="bg-white rounded-2xl border border-[#E6E2D8] p-6 space-y-2">
                 <p className="text-xs font-mono uppercase text-[#0B3B24] font-semibold">
-                  3. Lead Scraper Engine (Apify)
+                  3. Live Planning &amp; Tenders
                 </p>
                 <h2 className="font-serif text-2xl font-bold text-[#141413] text-left">
-                  Account {apifyConfig.userId}
+                  UK Official Registers
                 </h2>
                 <p className="text-xs text-[#57554F]">
-                  Finds UK public architectural tenders and local planning applications ({adapters.length} connected data providers).
+                  Monitors UK public architectural tenders and local planning applications across {adapters.length} connected sources.
                 </p>
               </div>
             </div>

@@ -152,7 +152,7 @@ export function PropertyDetectiveView({
             1-Click Property Dossier & Feasibility
           </h2>
           <p className="text-xs text-[#57554F] max-w-2xl leading-relaxed">
-            Instantly pulls official UK Energy Performance Certificates (EPC), Postcodes.io boundaries, Borough planning constraints, and Companies House records.
+            Instantly pulls official UK Energy Performance Certificates (EPC), postcode and ward boundaries, Borough planning constraints, and Companies House records.
           </p>
         </div>
 

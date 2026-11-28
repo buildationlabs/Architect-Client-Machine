@@ -315,7 +315,7 @@ export function SystemAuditLogPage({
             System Audit Log
           </h1>
           <p className="text-xs sm:text-sm text-[#57554F]">
-            Comprehensive security trail recording lead status updates, Sanity CMS content changes, and failed login attempts across the operations console.
+            Comprehensive security trail recording lead status updates, portfolio content changes, and failed login attempts across the operations console.
           </p>
         </div>
 
@@ -557,7 +557,7 @@ export function SystemAuditLogPage({
             {counts.cmsContent}
           </p>
           <p className="text-xs text-[#737068]">
-            Portfolio updates, images &amp; Sanity syncs
+            Portfolio updates, images &amp; studio copy
           </p>
         </button>
 
@@ -1096,7 +1096,7 @@ export function SystemAuditLogPage({
                   data-testid="digest-cms-change-frequency"
                   className="text-[11px] font-mono text-purple-800"
                 >
-                  {securityDigest.cmsChangeFrequencyPerDay} changes / day in Sanity CMS
+                  {securityDigest.cmsChangeFrequencyPerDay} changes / day in Website Studio
                 </p>
               </div>
 

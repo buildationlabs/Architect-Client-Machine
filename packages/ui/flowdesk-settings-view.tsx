@@ -44,38 +44,38 @@ export function FlowdeskSettingsView({
   const integrations = [
     {
       id: 'epc',
-      name: 'Open Data Communities EPC Register',
+      name: 'Official UK EPC Register',
       purpose: 'Domestic Energy Performance Certificates, Band ratings (A–G), and floor area GIA',
-      endpoint: 'https://epc.opendatacommunities.org/api/v1/domestic/search',
+      endpoint: 'epc.opendatacommunities.org',
       status: 'Connected & Verified',
-      authType: 'Basic Auth (Email + API Key)',
+      authType: 'Practice Account Credentials',
       badge: 'bg-[#ECFDF5] text-[#059669] border-[#A7F3D0]',
     },
     {
       id: 'procurement',
       name: 'UK Public Procurement Radar (Direct GOV.UK)',
-      purpose: 'Monitors official UK Government Contracts Finder and Find a Tender notices directly via open public registers',
-      endpoint: 'https://www.find-tender.service.gov.uk',
+      purpose: 'Monitors official UK Government Contracts Finder and Find a Tender notices directly via public registers',
+      endpoint: 'find-tender.service.gov.uk',
       status: 'Live & Verified',
-      authType: 'Direct Keyless Open Data',
+      authType: 'Direct Public Register',
       badge: 'bg-[#ECFDF5] text-[#059669] border-[#A7F3D0]',
     },
     {
       id: 'companies-house',
       name: 'Companies House Official Register',
       purpose: 'UK company verification, active directors, and commercial property entity matching',
-      endpoint: 'https://api.company-information.service.gov.uk',
+      endpoint: 'company-information.service.gov.uk',
       status: 'Connected & Verified',
-      authType: 'HTTP Basic Auth',
+      authType: 'Registered Practice Key',
       badge: 'bg-[#ECFDF5] text-[#059669] border-[#A7F3D0]',
     },
     {
       id: 'planning-data',
-      name: 'Planning Data & Postcodes.io Registry',
+      name: 'Planning Constraints & Postcode Registry',
       purpose: 'Statutory London borough boundaries, coordinates, and conservation area detection',
-      endpoint: 'https://www.planning.data.gov.uk & https://api.postcodes.io',
+      endpoint: 'planning.data.gov.uk',
       status: 'Live & Operational',
-      authType: 'Public Open Data (SSL)',
+      authType: 'Verified Public Register',
       badge: 'bg-[#ECFDF5] text-[#059669] border-[#A7F3D0]',
     },
   ];
@@ -88,20 +88,20 @@ export function FlowdeskSettingsView({
           <div className="flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full bg-[#10B981]" />
             <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#1E3832]">
-              Environment &amp; Infrastructure
+              Studio Credentials &amp; Registers
             </span>
           </div>
           <h2 className="text-2xl sm:text-3xl font-extrabold text-[#141413] tracking-tight">
-            Practice Settings &amp; API Integration Registry
+            Practice Settings &amp; Connected Registers
           </h2>
           <p className="text-xs text-[#57554F] max-w-2xl leading-relaxed">
-            Verify active UK Government register credentials, practice RIBA credentials, and client branding configurations.
+            Verify active UK Government register access, practice RIBA credentials, and studio branding configurations.
           </p>
         </div>
 
         <div className="flex items-center gap-2 self-start sm:self-auto">
           <span className="px-3.5 py-1.5 rounded-full text-xs font-mono font-bold bg-[#FAF9F5] border border-[#E5E3DC] text-[#141413]">
-            ENV: development
+            Studio Mode: Active
           </span>
         </div>
       </div>
@@ -142,12 +142,12 @@ export function FlowdeskSettingsView({
               Regulatory Quota
             </span>
             <p className="font-semibold text-sm text-[#141413]">20 Outreaches / Day</p>
-            <p className="text-[#8C887F]">Compliant with PRD Section 20.3</p>
+            <p className="text-[#8C887F]">Built-in client outreach safeguard</p>
           </div>
         </div>
       </div>
 
-      {/* 3. API Integrations Grid */}
+      {/* 3. Connected UK Registers Grid */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <h3 className="font-sans text-lg font-bold text-[#141413]">
@@ -178,11 +178,11 @@ export function FlowdeskSettingsView({
 
                 <div className="p-3 rounded-xl bg-[#FAF9F5] border border-[#E5E3DC] space-y-1 font-mono text-[11px]">
                   <div className="flex items-center justify-between text-[#8C887F]">
-                    <span>Auth:</span>
+                    <span>Access:</span>
                     <span className="text-[#141413]">{integ.authType}</span>
                   </div>
                   <div className="text-[#8C887F] truncate" title={integ.endpoint}>
-                    <span>Target: </span>
+                    <span>Source: </span>
                     <span className="text-[#1E3832]">{integ.endpoint}</span>
                   </div>
                 </div>

@@ -8,7 +8,7 @@ import type {
   CmsProviderType,
 } from '../cms/content-model';
 import { persistCmsSnapshotToFirestore } from '../../lib/firebase';
-import { CheckCircle2, Plus, Database, Code2, RotateCcw } from 'lucide-react';
+import { CheckCircle2, Plus, Database, RotateCcw } from 'lucide-react';
 
 export interface CmsStudioManagerProps {
   clientId: string;
@@ -102,7 +102,7 @@ export function CmsStudioManager({
   const handleProviderSwitch = async (provider: CmsProviderType) => {
     await callCmsApi(
       { action: 'switchProvider', provider },
-      `Switched active Headless CMS adapter to ${provider === 'sanity.io' ? 'Sanity.io Content Lake (GROQ)' : 'Contentful Delivery API (CDA)'}.`
+      `Switched active content library to ${provider === 'sanity.io' ? 'Primary Studio Library' : 'Secondary Publishing Archive'}.`
     );
   };
 
@@ -205,25 +205,23 @@ export function CmsStudioManager({
           <div className="flex items-center gap-2 text-xs font-mono text-[#57554F]">
             <Database className="w-3.5 h-3.5 text-[#9E3B24]" />
             <span>
-              Active Headless CMS Adapter: <strong className="text-[#141413]">{envelope.provider}</strong>
+              Active Content Library: <strong className="text-[#141413]">{envelope.provider === 'sanity.io' ? 'Studio Library' : 'Publishing Archive'}</strong>
             </span>
             <span aria-hidden="true">·</span>
-            <span>Space/Project: {envelope.spaceOrProjectId}</span>
+            <span>Workspace: {envelope.spaceOrProjectId}</span>
             <span aria-hidden="true">·</span>
-            <span>Rev: {envelope.revisionId}</span>
+            <span>Revision: {envelope.revisionId}</span>
           </div>
           <h2 className="font-serif text-2xl font-semibold text-[#141413]">
-            Architectural Content Lake &amp; Schema Studio
+            Portfolio &amp; Practice Content Studio
           </h2>
           <p className="text-xs text-[#57554F]">
-            All public pages (<code className="font-mono">/</code>, <code className="font-mono">/projects</code>,{' '}
-            <code className="font-mono">/services</code>, <code className="font-mono">/about</code>,{' '}
-            <code className="font-mono">/faq</code>) fetch normalised canonical records through this adapter layer.
+            Manage case studies, practice services, studio profile, and FAQs published across your public website.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <div className="flex items-center border p-1 bg-[#FAF9F5]" style={{ borderColor: config.brand.colors.border }} role="group" aria-label="Select Headless CMS Provider">
+          <div className="flex items-center border p-1 bg-[#FAF9F5]" style={{ borderColor: config.brand.colors.border }} role="group" aria-label="Select Content Library">
             <button
               type="button"
               onClick={() => handleProviderSwitch('sanity.io')}
@@ -233,7 +231,7 @@ export function CmsStudioManager({
                   : 'text-[#57554F] hover:text-[#141413]'
               }`}
             >
-              Sanity.io (GROQ)
+              Studio Library
             </button>
             <button
               type="button"
@@ -244,18 +242,18 @@ export function CmsStudioManager({
                   : 'text-[#57554F] hover:text-[#141413]'
               }`}
             >
-              Contentful (CDA / GraphQL)
+              Publishing Archive
             </button>
           </div>
 
           <button
             type="button"
-            onClick={() => callCmsApi({ action: 'reset' }, 'Reset CMS dataset to canonical seed fixtures.')}
+            onClick={() => callCmsApi({ action: 'reset' }, 'Restored default studio portfolio and service content.')}
             className="px-3 py-2 text-xs font-medium border hover:bg-[#F2EFE9] flex items-center gap-1.5 whitespace-nowrap shrink-0"
             style={{ borderColor: config.brand.colors.border }}
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            <span>Reset Seed</span>
+            <span>Restore Defaults</span>
           </button>
         </div>
       </div>
@@ -287,14 +285,14 @@ export function CmsStudioManager({
         className="flex flex-wrap items-center gap-2 border-b pb-4"
         style={{ borderColor: config.brand.colors.border }}
         role="tablist"
-        aria-label="CMS Content Models"
+        aria-label="Website Content Sections"
       >
         {[
           { id: 'projects', label: `Projects (${content.projects.length})` },
           { id: 'services', label: `Services (${content.services.length})` },
-          { id: 'about', label: 'Studio & About Singleton' },
+          { id: 'about', label: 'Studio & About' },
           { id: 'faqs', label: `FAQs (${content.faqs.length})` },
-          { id: 'schema', label: 'Content Model & GROQ / GraphQL Spec' },
+          { id: 'schema', label: 'Content Field Guide' },
         ].map((tab) => {
           const active = activeTab === tab.id;
           return (
@@ -796,7 +794,7 @@ export function CmsStudioManager({
         </div>
       )}
 
-      {/* TAB 5: CONTENT MODEL & QUERY EXPLORER */}
+      {/* TAB 5: CONTENT FIELD GUIDE */}
       {activeTab === 'schema' && (
         <div className="space-y-8">
           {contentModel.map((model) => (
@@ -808,7 +806,7 @@ export function CmsStudioManager({
               <div className="flex flex-wrap items-baseline justify-between gap-4 border-b pb-4" style={{ borderColor: config.brand.colors.border }}>
                 <div>
                   <p className="text-xs font-mono text-[#9E3B24]">
-                    ContentType ID: {model.id}
+                    Content Section: {model.title}
                   </p>
                   <h3 className="font-serif text-2xl font-semibold text-[#141413]">
                     {model.title}
@@ -816,7 +814,7 @@ export function CmsStudioManager({
                   <p className="text-xs text-[#57554F] mt-1">{model.description}</p>
                 </div>
                 <p className="text-xs font-mono text-[#57554F]">
-                  Rendered on: {model.usedOnPages.join(', ')}
+                  Displayed on: {model.usedOnPages.join(', ')}
                 </p>
               </div>
 
@@ -824,10 +822,8 @@ export function CmsStudioManager({
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr className="border-b bg-[#FAF9F5] text-[#57554F]" style={{ borderColor: config.brand.colors.border }}>
-                      <th className="py-2.5 px-3 font-semibold">Field Key</th>
-                      <th className="py-2.5 px-3 font-semibold">Sanity.io Type</th>
-                      <th className="py-2.5 px-3 font-semibold">Contentful Type</th>
-                      <th className="py-2.5 px-3 font-semibold">Validation</th>
+                      <th className="py-2.5 px-3 font-semibold">Field Name</th>
+                      <th className="py-2.5 px-3 font-semibold">Validation Rule</th>
                       <th className="py-2.5 px-3 font-semibold">Architectural Purpose</th>
                     </tr>
                   </thead>
@@ -837,12 +833,6 @@ export function CmsStudioManager({
                         <td className="py-2.5 px-3 font-mono font-semibold text-[#141413]">
                           {field.name}
                         </td>
-                        <td className="py-2.5 px-3 font-mono text-[#57554F]">
-                          {field.sanityType}
-                        </td>
-                        <td className="py-2.5 px-3 font-mono text-[#57554F]">
-                          {field.contentfulType}
-                        </td>
                         <td className="py-2.5 px-3 font-mono text-[#9E3B24]">
                           {field.validationRule}
                         </td>
@@ -851,27 +841,6 @@ export function CmsStudioManager({
                     ))}
                   </tbody>
                 </table>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
-                <div className="space-y-2">
-                  <p className="text-xs font-semibold flex items-center gap-1.5 text-[#141413]">
-                    <Code2 className="w-3.5 h-3.5" />
-                    <span>Sanity.io GROQ Query</span>
-                  </p>
-                  <pre className="p-4 bg-[#141413] text-[#FAF9F5] text-[11px] font-mono overflow-x-auto leading-relaxed">
-                    {model.groqQuerySnippet}
-                  </pre>
-                </div>
-                <div className="space-y-2">
-                  <p className="text-xs font-semibold flex items-center gap-1.5 text-[#141413]">
-                    <Code2 className="w-3.5 h-3.5" />
-                    <span>Contentful GraphQL Query</span>
-                  </p>
-                  <pre className="p-4 bg-[#141413] text-[#FAF9F5] text-[11px] font-mono overflow-x-auto leading-relaxed">
-                    {model.contentfulGraphQlSnippet}
-                  </pre>
-                </div>
               </div>
             </div>
           ))}

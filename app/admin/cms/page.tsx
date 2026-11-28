@@ -25,7 +25,7 @@ export default async function HeadlessCmsStudioPage({
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-[#10B981]" />
               <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#1E3832]">
-                Headless CMS &amp; Content Studio
+                Website Content &amp; Portfolio Studio
               </span>
             </div>
             <h2 className="text-2xl sm:text-3xl font-extrabold text-[#141413] tracking-tight">

@@ -348,7 +348,7 @@ ${practiceAddress}`;
           <div className="flex flex-wrap items-center gap-2.5">
             <span className="w-2.5 h-2.5 rounded-full bg-[#10B981]" />
             <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#1E3832]">
-              Live Official UK Government Feeds (Keyless)
+              Live UK Planning &amp; Procurement Feeds
             </span>
             {fetchedAt && (
               <span className="text-[11px] font-mono text-[#8C887F]">
@@ -360,7 +360,7 @@ ${practiceAddress}`;
             Planning &amp; Public Procurement Radar
           </h2>
           <p className="text-xs text-[#57554F] max-w-2xl leading-relaxed">
-            Live open data from Find a Tender, Contracts Finder (CPV 71* &amp; 45*), and the GLA Planning London Datahub across all boroughs and budget tiers.
+            Live architecture and construction opportunities from Find a Tender, Contracts Finder, and Greater London council planning registers.
           </p>
         </div>
 
@@ -400,16 +400,16 @@ ${practiceAddress}`;
 
       {/* 2. Category Tabs, Value Filter (Dropdown + Chip), Stage Pills, Timeframe & Search */}
       <div className="bg-white p-4 sm:p-6 rounded-3xl border border-[#E5E3DC] shadow-xs space-y-4">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
           {/* Primary Category Tabs */}
-          <div className="flex flex-wrap items-center gap-1.5 p-1 bg-[#FAF9F5] rounded-2xl sm:rounded-full border border-[#E5E3DC] self-start">
+          <div className="flex items-center gap-1.5 p-1 bg-[#FAF9F5] rounded-full border border-[#E5E3DC] self-start shrink-0 overflow-x-auto max-w-full">
             <button
               type="button"
               onClick={() => {
                 setActiveTab('tenders');
                 setCurrentPage(1);
               }}
-              className={`px-4 py-2 rounded-xl sm:rounded-full text-xs font-bold transition-all cursor-pointer ${
+              className={`px-4 py-2 rounded-full text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                 activeTab === 'tenders'
                   ? 'bg-white text-[#141413] shadow-xs font-extrabold'
                   : 'text-[#57554F] hover:text-[#141413]'
@@ -423,7 +423,7 @@ ${practiceAddress}`;
                 setActiveTab('planning');
                 setCurrentPage(1);
               }}
-              className={`px-4 py-2 rounded-xl sm:rounded-full text-xs font-bold transition-all cursor-pointer ${
+              className={`px-4 py-2 rounded-full text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                 activeTab === 'planning'
                   ? 'bg-white text-[#141413] shadow-xs font-extrabold'
                   : 'text-[#57554F] hover:text-[#141413]'
@@ -435,7 +435,7 @@ ${practiceAddress}`;
 
           {/* Timeframe Filter + Live Search */}
           <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-            <div className="flex items-center gap-1 p-1 bg-[#FAF9F5] rounded-xl border border-[#E5E3DC] text-[11px] self-start sm:self-auto">
+            <div className="flex items-center gap-1 p-1 bg-[#FAF9F5] rounded-xl border border-[#E5E3DC] text-[11px] self-start sm:self-auto shrink-0">
               {(
                 [
                   ['all', 'All Time'],
@@ -450,7 +450,7 @@ ${practiceAddress}`;
                     setTimeframe(key);
                     setCurrentPage(1);
                   }}
-                  className={`px-3 py-1 rounded-lg font-bold transition-colors cursor-pointer ${
+                  className={`px-3 py-1 rounded-lg font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                     timeframe === key
                       ? 'bg-white text-[#141413] shadow-xs'
                       : 'text-[#8C887F] hover:text-[#141413]'
@@ -467,7 +467,7 @@ ${practiceAddress}`;
                 type="text"
                 placeholder={
                   activeTab === 'tenders'
-                    ? 'Search title, buyer, postcode, CPV...'
+                    ? 'Search project title, authority, or postcode...'
                     : 'Search address, borough, scope...'
                 }
                 value={searchQuery}
@@ -503,7 +503,7 @@ ${practiceAddress}`;
                     setStageFilter(key);
                     setCurrentPage(1);
                   }}
-                  className={`px-3 py-1.5 rounded-full text-[11px] font-bold border transition-all cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-full text-[11px] font-bold border transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                     stageFilter === key
                       ? 'bg-[#1E3832] text-white border-[#1E3832]'
                       : 'bg-[#FAF9F5] text-[#57554F] border-[#E5E3DC] hover:text-[#141413]'
@@ -564,7 +564,7 @@ ${practiceAddress}`;
         <div className="bg-white p-16 rounded-3xl border border-[#E5E3DC] text-center space-y-3">
           <RotateCw className="w-6 h-6 text-[#1E3832] animate-spin mx-auto" />
           <p className="text-xs text-[#57554F] font-semibold">
-            Fetching live notices from Find a Tender, Contracts Finder, and GLA London Datahub...
+            Fetching live notices from Find a Tender, Contracts Finder, and Greater London planning registers...
           </p>
         </div>
       ) : paginatedItems.length === 0 ? (
@@ -577,7 +577,7 @@ ${practiceAddress}`;
               No Live {activeTab === 'tenders' ? 'Public Tenders' : 'London Planning Notices'} Match Filters
             </h3>
             <p className="text-xs text-[#57554F] leading-relaxed">
-              Adjust your stage, value, or search filters—or refresh the live UK Government open data feeds.
+              Adjust your stage, value, or search filters—or refresh the live UK planning and tender feeds.
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
@@ -614,21 +614,21 @@ ${practiceAddress}`;
           <div className="hidden lg:block bg-white rounded-3xl border border-[#E5E3DC] shadow-xs overflow-hidden">
             <table className="table-fixed w-full text-left text-xs">
               <colgroup>
-                <col className="w-[36%]" />
-                <col className="w-[20%]" />
+                <col className="w-[32%]" />
+                <col className="w-[18%]" />
+                <col className="w-[11%]" />
                 <col className="w-[10%]" />
-                <col className="w-[12%]" />
-                <col className="w-[10%]" />
-                <col className="w-[12%]" />
+                <col className="w-[13%]" />
+                <col className="w-[16%]" />
               </colgroup>
               <thead>
                 <tr className="border-b border-[#E5E3DC] bg-[#FAF9F5] text-[#8C887F] font-mono uppercase tracking-wider text-[10px]">
-                  <th className="py-4 px-6 font-semibold">Project Title &amp; Stage</th>
-                  <th className="py-4 px-4 font-semibold">Buying Authority</th>
-                  <th className="py-4 px-4 font-semibold">Location</th>
-                  <th className="py-4 px-4 font-semibold">Ceiling Value</th>
-                  <th className="py-4 px-4 font-semibold">Deadline</th>
-                  <th className="py-4 px-6 font-semibold text-right">Actions</th>
+                  <th className="py-4 pl-5 pr-2.5 font-semibold">Project Title &amp; Stage</th>
+                  <th className="py-4 px-2.5 font-semibold">Buying Authority</th>
+                  <th className="py-4 px-2.5 font-semibold">Location</th>
+                  <th className="py-4 px-2.5 font-semibold">Ceiling Value</th>
+                  <th className="py-4 px-2.5 font-semibold">Deadline</th>
+                  <th className="py-4 pl-2.5 pr-5 font-semibold text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E5E3DC]">
@@ -647,10 +647,10 @@ ${practiceAddress}`;
                   return (
                     <tr key={op.id} className="hover:bg-[#FAF9F5]/70 transition-colors group">
                       {/* Project Title & Stage Badge */}
-                      <td className="py-4 px-6">
+                      <td className="py-4 pl-5 pr-2.5">
                         <div className="flex items-center gap-2 mb-1">
                           <span
-                            className={`px-2 py-0.5 rounded-full text-[9px] font-bold border uppercase tracking-wider ${stageInfo.badgeClass}`}
+                            className={`px-2 py-0.5 rounded-full text-[9px] font-bold border uppercase tracking-wider whitespace-nowrap ${stageInfo.badgeClass}`}
                           >
                             {stageInfo.label}
                           </span>
@@ -667,36 +667,36 @@ ${practiceAddress}`;
                       </td>
 
                       {/* Buying Authority */}
-                      <td className="py-4 px-4 font-medium text-[#141413]">
-                        <div className="flex items-center gap-1.5 truncate">
+                      <td className="py-4 px-2.5 font-medium text-[#141413]">
+                        <div className="flex items-center gap-1.5 min-w-0">
                           <Building className="w-3.5 h-3.5 text-[#8C887F] shrink-0" />
                           <span className="truncate">{op.buyerOrApplicant || 'UK Public Sector'}</span>
                         </div>
                       </td>
 
                       {/* Location / Postcode */}
-                      <td className="py-4 px-4 font-mono text-[#57554F]">
-                        <div className="flex items-center gap-1 truncate">
+                      <td className="py-4 px-2.5 font-mono text-[#57554F]">
+                        <div className="flex items-center gap-1 min-w-0">
                           <MapPin className="w-3 h-3 text-[#1E3832] shrink-0" />
                           <span className="truncate">{op.postcode || op.geo?.borough || 'UK'}</span>
                         </div>
                       </td>
 
                       {/* Ceiling Value */}
-                      <td className="py-4 px-4 font-bold text-[#10B981]">
+                      <td className="py-4 px-2.5 font-bold text-[#10B981] whitespace-nowrap">
                         {formatCurrency(op.value)}
                       </td>
 
                       {/* Deadline */}
-                      <td className="py-4 px-4 font-mono text-[11px] text-[#57554F]">
-                        <div className="flex items-center gap-1.5 truncate">
+                      <td className="py-4 px-2.5 font-mono text-[11px] text-[#57554F]">
+                        <div className="flex items-center gap-1.5 min-w-0">
                           <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] shrink-0" />
-                          <span className="truncate">{deadlineFormatted}</span>
+                          <span className="whitespace-nowrap truncate">{deadlineFormatted}</span>
                         </div>
                       </td>
 
                       {/* Actions */}
-                      <td className="py-4 px-6 text-right">
+                      <td className="py-4 pl-2.5 pr-5 text-right">
                         <div className="flex items-center justify-end gap-1.5">
                           <button
                             type="button"
@@ -711,7 +711,7 @@ ${practiceAddress}`;
                             target="_blank"
                             rel="noopener noreferrer"
                             className="p-1.5 rounded-lg text-[#8C887F] hover:text-[#141413] hover:bg-[#FAF9F5] transition-colors shrink-0"
-                            title="View Live GOV.UK Notice"
+                            title="View Official Notice"
                           >
                             <ExternalLink className="w-3.5 h-3.5" />
                           </a>
@@ -837,21 +837,21 @@ ${practiceAddress}`;
           <div className="hidden lg:block bg-white rounded-3xl border border-[#E5E3DC] shadow-xs overflow-hidden">
             <table className="table-fixed w-full text-left text-xs">
               <colgroup>
-                <col className="w-[28%]" />
-                <col className="w-[18%]" />
-                <col className="w-[28%]" />
+                <col className="w-[24%]" />
+                <col className="w-[16%]" />
+                <col className="w-[24%]" />
                 <col className="w-[10%]" />
-                <col className="w-[8%]" />
-                <col className="w-[8%]" />
+                <col className="w-[10%]" />
+                <col className="w-[16%]" />
               </colgroup>
               <thead>
                 <tr className="border-b border-[#E5E3DC] bg-[#FAF9F5] text-[#8C887F] font-mono uppercase tracking-wider text-[10px]">
-                  <th className="py-4 px-6 font-semibold">Address &amp; Postcode</th>
-                  <th className="py-4 px-4 font-semibold">Borough &amp; Ref</th>
-                  <th className="py-4 px-4 font-semibold">Proposed Scope</th>
-                  <th className="py-4 px-4 font-semibold">Decision</th>
-                  <th className="py-4 px-4 font-semibold">Registered</th>
-                  <th className="py-4 px-6 font-semibold text-right">Actions</th>
+                  <th className="py-4 pl-5 pr-2.5 font-semibold">Address &amp; Postcode</th>
+                  <th className="py-4 px-2.5 font-semibold">Borough &amp; Ref</th>
+                  <th className="py-4 px-2.5 font-semibold">Proposed Scope</th>
+                  <th className="py-4 px-2.5 font-semibold">Decision</th>
+                  <th className="py-4 px-2.5 font-semibold">Registered</th>
+                  <th className="py-4 pl-2.5 pr-5 font-semibold text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E5E3DC]">
@@ -869,7 +869,7 @@ ${practiceAddress}`;
 
                   return (
                     <tr key={op.id} className="hover:bg-[#FAF9F5]/70 transition-colors group">
-                      <td className="py-4 px-6">
+                      <td className="py-4 pl-5 pr-2.5">
                         <p className="font-bold text-sm text-[#141413] leading-snug group-hover:text-[#1E3832] transition-colors truncate">
                           {op.address || op.title}
                         </p>
@@ -878,30 +878,30 @@ ${practiceAddress}`;
                         </p>
                       </td>
 
-                      <td className="py-4 px-4 font-medium text-[#141413]">
-                        <p className="truncate">{op.geo?.borough || 'London LPA'}</p>
+                      <td className="py-4 px-2.5 font-medium text-[#141413]">
+                        <p className="truncate">{op.geo?.borough || 'London Borough'}</p>
                         <p className="font-mono text-[10px] text-[#8C887F] truncate">
                           {op.sourceId}
                         </p>
                       </td>
 
-                      <td className="py-4 px-4">
+                      <td className="py-4 px-2.5">
                         <p className="text-xs text-[#57554F] line-clamp-2">{op.summary}</p>
                       </td>
 
-                      <td className="py-4 px-4">
+                      <td className="py-4 px-2.5">
                         <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold border uppercase tracking-wider ${dec.badgeClass}`}
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold border uppercase tracking-wider whitespace-nowrap ${dec.badgeClass}`}
                         >
                           {dec.label}
                         </span>
                       </td>
 
-                      <td className="py-4 px-4 font-mono text-[11px] text-[#57554F]">
-                        <span className="truncate">{dateStr}</span>
+                      <td className="py-4 px-2.5 font-mono text-[11px] text-[#57554F]">
+                        <span className="whitespace-nowrap truncate block">{dateStr}</span>
                       </td>
 
-                      <td className="py-4 px-6 text-right">
+                      <td className="py-4 pl-2.5 pr-5 text-right">
                         <div className="flex items-center justify-end gap-1.5">
                           <button
                             type="button"

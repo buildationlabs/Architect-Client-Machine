@@ -15,7 +15,6 @@ import {
   AUTHORIZED_STAFF_EMAIL,
   AUTHORIZED_STAFF_PASSWORD,
   signInWithStaffCredentials,
-  signInWithGooglePopup,
   signOutFirebaseUser,
 } from '../../lib/firebase';
 import {
@@ -147,26 +146,6 @@ export function AdminLoginScreen({
         err instanceof Error
           ? err.message
           : 'Unable to sign in. Please check your email and password.'
-      );
-    } finally {
-      setIsLoggingIn(false);
-    }
-  }
-
-  async function handleGoogleLogin() {
-    setLoginError(null);
-    setIsLoggingIn(true);
-    try {
-      const profile = await signInWithGooglePopup(clientId);
-      if (profile) {
-        persistAdminSession(profile.email);
-        onLoginSuccess?.(profile.email);
-        const targetUrl = resolvePostLoginRedirectUrl(nextPath, clientId);
-        router.replace(targetUrl);
-      }
-    } catch {
-      setLoginError(
-        'Google Sign-In popup was closed or blocked. Please use your Staff Email and Password above.'
       );
     } finally {
       setIsLoggingIn(false);
@@ -333,20 +312,11 @@ export function AdminLoginScreen({
             <span>{isLoggingIn ? 'Signing In...' : 'Login'}</span>
             <ArrowRight className="w-4 h-4" />
           </button>
-
-          <button
-            type="button"
-            onClick={() => void handleGoogleLogin()}
-            disabled={isLoggingIn}
-            className="w-full py-2.5 px-4 rounded-full border border-[#E2DDD3] bg-[#FAF9F5] hover:bg-[#F2EFE9] text-[#57554F] text-[11px] font-medium transition-colors cursor-pointer"
-          >
-            Or sign in with Google (Firebase Auth)
-          </button>
         </form>
 
         <div className="pt-4 border-t border-black/[0.06] text-center">
           <p className="text-[10px] font-mono uppercase tracking-[0.16em] text-[#8C887F]">
-            Authorized Personnel Only • Audit Logged
+            Authorized Practice Staff Only • Private Console
           </p>
         </div>
       </div>
