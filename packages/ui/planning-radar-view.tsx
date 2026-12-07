@@ -21,16 +21,24 @@ import {
   FileCheck,
 } from 'lucide-react';
 import type { Opportunity } from '../integrations/core/schemas';
+import {
+  resolvePracticeProfile,
+  type PracticeProfile,
+} from '../config/practice-profile';
 
 interface PlanningRadarViewProps {
   clientId?: 'demo-architect' | 'demo-loft';
+  practiceProfile?: PracticeProfile;
 }
 
 type TimeframeFilter = 'all' | 'month' | 'week';
 type ValueFilter = 'all' | 'under30k' | '30kplus';
 type StageFilter = 'all' | 'tender' | 'planning';
 
-export function PlanningRadarView({ clientId = 'demo-architect' }: PlanningRadarViewProps) {
+export function PlanningRadarView({
+  clientId = 'demo-architect',
+  practiceProfile,
+}: PlanningRadarViewProps) {
   const [activeTab, setActiveTab] = useState<'tenders' | 'planning'>('tenders');
   const [timeframe, setTimeframe] = useState<TimeframeFilter>('all');
   const [valueFilter, setValueFilter] = useState<ValueFilter>('all');
@@ -53,13 +61,13 @@ export function PlanningRadarView({ clientId = 'demo-architect' }: PlanningRadar
   const [dispatchedMap, setDispatchedMap] = useState<Record<string, boolean>>({});
   const [eoiPreparedMap, setEoiPreparedMap] = useState<Record<string, boolean>>({});
 
-  const isLoft = clientId === 'demo-loft';
-  const practiceName = isLoft ? 'Kensington Loft & Extension Studio' : 'Alder & Vance Architects';
-  const ribaReg = isLoft ? 'RIBA Member Practice #2089411' : 'RIBA Chartered Practice #2049182';
-  const practiceAddress = isLoft ? '184 Kensington High Street, London W8 7RG' : '14 Clerkenwell Green, London EC1R 0DP';
-  const practicePhone = isLoft ? '(020) 7946 0884' : '(020) 7946 0912';
-  const practiceEmail = isLoft ? 'enquiries@kensingtonloft.co.uk' : 'enquiries@alderandvance.co.uk';
-  const principalName = isLoft ? 'Harrison Cole' : 'Julian Alder & Clara Vance';
+  const profile = practiceProfile ?? resolvePracticeProfile(clientId);
+  const practiceName = profile.practiceName;
+  const ribaReg = profile.ribaReg;
+  const practiceAddress = profile.address;
+  const practicePhone = profile.phone;
+  const practiceEmail = profile.email;
+  const principalName = profile.principalName;
 
   const loadOpportunities = async () => {
     setLoading(true);

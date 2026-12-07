@@ -27,6 +27,8 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useAdminAuth } from './admin-auth-guard';
+import { isRadarPwaMode } from '../config/console-mode';
+import { resolvePracticeProfile } from '../config/practice-profile';
 
 interface FlowdeskAdminShellProps {
   children: React.ReactNode;
@@ -64,59 +66,73 @@ export function FlowdeskAdminShell({
   const [description, setDescription] = useState('');
 
   const isLoft = clientId === 'demo-loft';
-  const brandTitle = isLoft ? 'Kensington Studio' : 'Alder & Vance';
-  const staffName = isLoft ? 'Harrison' : 'Julian';
+  const radarPwa = isRadarPwaMode();
+  const profile = resolvePracticeProfile(clientId);
+  const brandTitle = profile.shortName;
+  const staffName = profile.principalName.split(/[&,]/)[0]?.trim() || (isLoft ? 'Harrison' : 'Julian');
 
-  const navItems = [
+  const allNavItems = [
     {
       label: 'Dashboard',
       href: `/admin/dashboard?client=${clientId}`,
       activeMatch: ['/admin', '/admin/dashboard'],
       icon: LayoutDashboard,
+      radarAllowed: false,
     },
     {
       label: 'Leads & Pipeline',
       href: `/admin/leads?client=${clientId}`,
       activeMatch: ['/admin/leads'],
       icon: Users,
+      radarAllowed: false,
     },
     {
       label: 'Planning Radar',
       href: `/admin/opportunities?client=${clientId}`,
       activeMatch: ['/admin/opportunities'],
       icon: Radar,
+      radarAllowed: true,
     },
     {
       label: 'Property Detective',
       href: `/admin/lookup?client=${clientId}`,
       activeMatch: ['/admin/lookup'],
       icon: Search,
+      radarAllowed: true,
     },
     {
       label: 'Analytics & Reports',
       href: `/admin/reports?client=${clientId}`,
       activeMatch: ['/admin/reports'],
       icon: BarChart3,
+      radarAllowed: false,
     },
     {
       label: 'Website CMS',
       href: `/admin/cms?client=${clientId}`,
       activeMatch: ['/admin/cms'],
       icon: FileEdit,
+      radarAllowed: false,
     },
     {
       label: 'System Audit',
       href: `/admin/audit?client=${clientId}`,
       activeMatch: ['/admin/audit'],
       icon: ShieldAlert,
+      radarAllowed: false,
     },
     {
       label: 'Settings',
       href: `/admin/settings?client=${clientId}`,
       activeMatch: ['/admin/settings'],
       icon: Settings,
+      radarAllowed: false,
     },
   ];
+
+  const navItems = radarPwa
+    ? allNavItems.filter((item) => item.radarAllowed)
+    : allNavItems;
 
   const handleNicheSwitch = (targetNiche: 'demo-architect' | 'demo-loft') => {
     const params = new URLSearchParams(searchParams?.toString() || '');
@@ -183,11 +199,20 @@ export function FlowdeskAdminShell({
           {/* Brand Header */}
           <div className="flex items-center justify-between">
             <Link
-              href={`/admin/dashboard?client=${clientId}`}
+              href={
+                radarPwa
+                  ? `/admin/opportunities?client=${clientId}`
+                  : `/admin/dashboard?client=${clientId}`
+              }
               className="flex items-center gap-3 group"
             >
               <div className="w-10 h-10 rounded-2xl bg-[#1E3832] text-white flex items-center justify-center font-serif text-lg font-bold shadow-xs group-hover:scale-105 transition-transform">
-                {isLoft ? 'KS' : 'AV'}
+                {brandTitle
+                  .split(/\s+/)
+                  .filter((w) => /^[a-zA-Z]/.test(w))
+                  .slice(0, 2)
+                  .map((w) => w[0].toUpperCase())
+                  .join('') || 'AC'}
               </div>
               {sidebarOpen && (
                 <div className="space-y-0.5">
@@ -195,7 +220,7 @@ export function FlowdeskAdminShell({
                     {brandTitle}
                   </p>
                   <p className="text-[10px] font-mono uppercase tracking-wider text-[#8C887F]">
-                    Executive Console
+                    {radarPwa ? 'Planning Radar' : 'Executive Console'}
                   </p>
                 </div>
               )}
@@ -302,14 +327,16 @@ export function FlowdeskAdminShell({
             </div>
 
             <div className="flex items-center gap-1">
-              <Link
-                href={`/?client=${clientId}`}
-                target="_blank"
-                className="p-1.5 text-[#8C887F] hover:text-[#141413] hover:bg-[#FAF9F5] rounded-lg transition-colors cursor-pointer"
-                title="View Live Public Site"
-              >
-                <ExternalLink className="w-4 h-4" />
-              </Link>
+              {!radarPwa && (
+                <Link
+                  href={`/?client=${clientId}`}
+                  target="_blank"
+                  className="p-1.5 text-[#8C887F] hover:text-[#141413] hover:bg-[#FAF9F5] rounded-lg transition-colors cursor-pointer"
+                  title="View Live Public Site"
+                >
+                  <ExternalLink className="w-4 h-4" />
+                </Link>
+              )}
               <button
                 type="button"
                 onClick={() => void logout()}
@@ -332,9 +359,11 @@ export function FlowdeskAdminShell({
               Welcome back, {staffName}!
             </h1>
             <p className="text-xs text-[#57554F] pt-0.5">
-              {isLoft
-                ? 'Kensington Loft & Extension Studio • Prime London Pipeline'
-                : 'Alder & Vance RIBA Chartered Practice • Operations Overview'}
+              {radarPwa
+                ? `${profile.practiceName} • Planning & Procurement Radar`
+                : isLoft
+                  ? 'Kensington Loft & Extension Studio • Prime London Pipeline'
+                  : 'Alder & Vance RIBA Chartered Practice • Operations Overview'}
             </p>
           </div>
 
@@ -413,15 +442,17 @@ export function FlowdeskAdminShell({
               )}
             </div>
 
-            {/* Add New Commission Button */}
-            <button
-              type="button"
-              onClick={() => setIsCommissionModalOpen(true)}
-              className="px-5 py-2.5 rounded-full bg-[#141413] text-white text-xs font-bold flex items-center gap-2 hover:bg-[#1E3832] transition-colors cursor-pointer shadow-xs"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Add New Commission</span>
-            </button>
+            {/* Add New Commission Button (hidden in standalone radar-pwa mode) */}
+            {!radarPwa && (
+              <button
+                type="button"
+                onClick={() => setIsCommissionModalOpen(true)}
+                className="px-5 py-2.5 rounded-full bg-[#141413] text-white text-xs font-bold flex items-center gap-2 hover:bg-[#1E3832] transition-colors cursor-pointer shadow-xs"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add New Commission</span>
+              </button>
+            )}
           </div>
         </header>
 

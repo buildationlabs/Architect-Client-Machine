@@ -1,30 +1,58 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { loadClientDeployment } from '../packages/config/loader';
+import { isRadarPwaMode } from '../packages/config/console-mode';
+import { resolvePracticeProfile } from '../packages/config/practice-profile';
+import { PwaRegister } from '../packages/ui/pwa-register';
 
-export const metadata: Metadata = {
-  title: 'The Architect Client Machine – Alder & Vance RIBA Architects',
-  description:
-    'Config-driven architecture practice portfolio, qualified lead engine, and CRM template by Buildation Labs.',
-  icons: {
-    icon: '/icon.svg',
-    shortcut: '/icon.svg',
-    apple: '/icon.svg',
-  },
-  openGraph: {
-    title: 'The Architect Client Machine – Alder & Vance RIBA Architects',
-    description:
-      'Config-driven architecture practice portfolio, qualified lead engine, and CRM template by Buildation Labs.',
-    type: 'website',
-    siteName: 'Alder & Vance Architects',
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'The Architect Client Machine – Alder & Vance RIBA Architects',
-    description:
-      'Config-driven architecture practice portfolio, qualified lead engine, and CRM template by Buildation Labs.',
-  },
+export const viewport: Viewport = {
+  themeColor: '#1E3832',
 };
+
+export function generateMetadata(): Metadata {
+  const radarPwa = isRadarPwaMode();
+  const profile = resolvePracticeProfile();
+  const title = radarPwa
+    ? `${profile.shortName} – Planning & Procurement Radar`
+    : `The Architect Client Machine – ${profile.shortName} RIBA Architects`;
+  const description = radarPwa
+    ? `Standalone Planning & Public Procurement Radar and UK Property Dossier Console for ${profile.practiceName}.`
+    : 'Config-driven architecture practice portfolio, qualified lead engine, and CRM template by Buildation Labs.';
+
+  return {
+    title,
+    description,
+    manifest: '/manifest.webmanifest',
+    appleWebApp: {
+      capable: true,
+      statusBarStyle: 'default',
+      title: radarPwa ? `${profile.shortName} Radar` : profile.shortName,
+    },
+    icons: {
+      icon: [
+        { url: '/icon.svg', type: 'image/svg+xml' },
+        { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+        { url: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+      ],
+      shortcut: '/icon.svg',
+      apple: [
+        { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+        { url: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+      ],
+    },
+    openGraph: {
+      title,
+      description,
+      type: 'website',
+      siteName: profile.practiceName,
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+    },
+  };
+}
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const { config, content } = loadClientDeployment();
@@ -81,6 +109,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body className="font-sans" suppressHydrationWarning>
+        <PwaRegister />
         {children}
       </body>
     </html>

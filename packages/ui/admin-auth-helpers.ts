@@ -1,4 +1,8 @@
 import { AUTHORIZED_STAFF_EMAIL } from '../../lib/firebase';
+import {
+  isAllowedInRadarPwaMode,
+  isRadarPwaMode,
+} from '../config/console-mode';
 
 export const ADMIN_SESSION_STORAGE_KEY = 'architect_admin_session_v1';
 export const ADMIN_AUTH_CHANGE_EVENT = 'architect-admin-auth-change';
@@ -75,14 +79,19 @@ export function buildAdminLoginRedirectUrl(
  */
 export function resolvePostLoginRedirectUrl(
   nextParam?: string | null,
-  clientId?: string | null
+  clientId?: string | null,
+  consoleModeOverride?: string | null
 ): string {
+  const radarPwa = isRadarPwaMode(consoleModeOverride);
   const candidate = (nextParam || '').trim();
-  let targetPath = '/admin';
+  const candidatePathOnly = candidate.split('?')[0] || '';
+  let targetPath = radarPwa ? '/admin/opportunities' : '/admin';
+
   if (
     candidate.startsWith('/admin') &&
     !candidate.startsWith('//') &&
-    !isPublicAdminPathname(candidate)
+    !isPublicAdminPathname(candidate) &&
+    (!radarPwa || isAllowedInRadarPwaMode(candidatePathOnly))
   ) {
     targetPath = candidate;
   }

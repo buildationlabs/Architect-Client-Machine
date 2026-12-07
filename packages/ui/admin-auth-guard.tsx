@@ -25,6 +25,8 @@ import {
   resolvePostLoginRedirectUrl,
 } from './admin-auth-helpers';
 import { recordClientSystemAuditEvent } from '../integrations/core/system-audit';
+import { isRadarPwaMode } from '../config/console-mode';
+import { resolvePracticeProfile } from '../config/practice-profile';
 import { withClientParam } from './site-shell';
 import { Lock, Mail, Eye, EyeOff, ArrowRight } from 'lucide-react';
 
@@ -88,12 +90,16 @@ export interface AdminLoginScreenProps {
 
 export function AdminLoginScreen({
   clientId = 'demo-architect',
-  brandLogoText = 'Alder & Vance',
-  brandName = 'Alder & Vance Architects',
+  brandLogoText,
+  brandName,
   nextPath = null,
   onLoginSuccess,
 }: AdminLoginScreenProps) {
   const router = useRouter();
+  const radarPwa = isRadarPwaMode();
+  const profile = resolvePracticeProfile(clientId);
+  const resolvedLogoText = brandLogoText || profile.shortName;
+  const resolvedBrandName = brandName || profile.practiceName;
   const [staffEmail, setStaffEmail] = useState<string>(AUTHORIZED_STAFF_EMAIL);
   const [staffPassword, setStaffPassword] = useState<string>(
     AUTHORIZED_STAFF_PASSWORD
@@ -196,10 +202,10 @@ export function AdminLoginScreen({
       {/* Top Brand Crest */}
       <div className="relative z-10 text-center space-y-1.5 pt-2">
         <p className="font-serif italic text-4xl sm:text-5xl font-semibold text-[#0B3B24] tracking-tight">
-          {brandLogoText}
+          {resolvedLogoText}
         </p>
         <p className="font-sans text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.22em] text-[#0B3B24]">
-          {brandName} • Operations &amp; Lead Machine
+          {resolvedBrandName} • {radarPwa ? 'Planning & Procurement Radar' : 'Operations & Lead Machine'}
         </p>
       </div>
 
@@ -213,7 +219,7 @@ export function AdminLoginScreen({
             Welcome Back
           </h1>
           <p className="text-xs text-[#6E6A63] text-center">
-            Sign in to {brandLogoText} Operations Console
+            Sign in to {resolvedLogoText} {radarPwa ? 'Planning Radar' : 'Operations Console'}
           </p>
         </div>
 
@@ -321,17 +327,19 @@ export function AdminLoginScreen({
         </div>
       </div>
 
-      {/* Bottom Public Site Return Link */}
+      {/* Bottom Public Site Return Link (hidden in standalone radar-pwa mode) */}
       <div className="relative z-10 text-center space-y-1.5">
-        <Link
-          href={withClientParam('/', clientId)}
-          prefetch={false}
-          className="text-xs font-medium text-[#57554F] hover:text-[#141413] transition-colors inline-flex items-center gap-1"
-        >
-          <span>← Return to {brandLogoText} Public Website</span>
-        </Link>
+        {!radarPwa && (
+          <Link
+            href={withClientParam('/', clientId)}
+            prefetch={false}
+            className="text-xs font-medium text-[#57554F] hover:text-[#141413] transition-colors inline-flex items-center gap-1"
+          >
+            <span>← Return to {resolvedLogoText} Public Website</span>
+          </Link>
+        )}
         <p className="text-[11px] text-[#8C887F]">
-          Copyright © 2026 {brandName} • All Rights Reserved
+          Copyright © 2026 {resolvedBrandName} • All Rights Reserved
         </p>
       </div>
     </div>
@@ -352,6 +360,7 @@ export function AdminAuthGuard({ children }: { children: React.ReactNode }) {
     searchParams?.get('client') === 'demo-loft'
       ? 'demo-loft'
       : 'demo-architect';
+  const guardProfile = resolvePracticeProfile(clientParam);
   const autostartParam = searchParams?.get('autostart') === '1';
   const nextParam = searchParams?.get('next');
 
@@ -462,16 +471,8 @@ export function AdminAuthGuard({ children }: { children: React.ReactNode }) {
       >
         <AdminLoginScreen
           clientId={clientParam}
-          brandLogoText={
-            clientParam === 'demo-loft'
-              ? 'Apex Loft Specialists'
-              : 'Alder & Vance'
-          }
-          brandName={
-            clientParam === 'demo-loft'
-              ? 'Apex Loft Specialists Ltd'
-              : 'Alder & Vance Architects'
-          }
+          brandLogoText={guardProfile.shortName}
+          brandName={guardProfile.practiceName}
           nextPath={nextParam || pathname}
           onLoginSuccess={(email) => {
             setSignedInEmail(email);
