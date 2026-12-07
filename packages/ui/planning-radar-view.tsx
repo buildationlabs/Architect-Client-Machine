@@ -19,30 +19,79 @@ import {
   ChevronLeft,
   ChevronRight,
   FileCheck,
+  Bookmark,
+  Phone,
+  Mail,
+  Calendar,
+  ArrowLeft,
+  Compass,
 } from 'lucide-react';
 import type { Opportunity } from '../integrations/core/schemas';
 import {
   resolvePracticeProfile,
   type PracticeProfile,
 } from '../config/practice-profile';
+import { downloadEoiDocx, printEoiPdf } from './eoi-export';
 
 interface PlanningRadarViewProps {
   clientId?: 'demo-architect' | 'demo-loft';
   practiceProfile?: PracticeProfile;
 }
 
+type RadarTab = 'tenders' | 'planning' | 'saved';
 type TimeframeFilter = 'all' | 'month' | 'week';
 type ValueFilter = 'all' | 'under30k' | '30kplus';
 type StageFilter = 'all' | 'tender' | 'planning';
+
+const SAVED_STORAGE_KEY = 'acm_radar_saved_v1';
+
+function getAuthorityInitials(name?: string): string {
+  const words = (name || 'UK')
+    .replace(/^(London Borough of|Royal Borough of|City of)\s+/i, '')
+    .split(/[\s&/,-]+/)
+    .map((w) => w.trim())
+    .filter((w) => w.length > 0 && !/^(of|the|and|for|upon|ltd|llp)$/i.test(w));
+  if (words.length >= 2) {
+    return `${words[0][0]}${words[1][0]}`.toUpperCase();
+  }
+  if (words.length === 1 && words[0].length >= 2) {
+    return words[0].slice(0, 2).toUpperCase();
+  }
+  return 'UK';
+}
+
+function formatCompactDate(dateStr?: string): string {
+  if (!dateStr) return 'Open';
+  const d = new Date(dateStr);
+  if (Number.isNaN(d.getTime())) return 'Open';
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+}
+
+function formatDeadlineCountdown(dateStr?: string): string {
+  if (!dateStr) return 'Pre-Tender / Early Market Notice';
+  const d = new Date(dateStr);
+  if (Number.isNaN(d.getTime())) return 'Pre-Tender / Open';
+  const formatted = d.toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+  const diffDays = Math.ceil((d.getTime() - Date.now()) / (1000 * 3600 * 24));
+  if (diffDays < 0) return `Closed · ${formatted}`;
+  if (diffDays === 0) return `Closes today · ${formatted}`;
+  if (diffDays === 1) return `1 day left · ${formatted}`;
+  return `${diffDays} days left · ${formatted}`;
+}
 
 export function PlanningRadarView({
   clientId = 'demo-architect',
   practiceProfile,
 }: PlanningRadarViewProps) {
-  const [activeTab, setActiveTab] = useState<'tenders' | 'planning'>('tenders');
+  const [activeTab, setActiveTab] = useState<RadarTab>('tenders');
   const [timeframe, setTimeframe] = useState<TimeframeFilter>('all');
   const [valueFilter, setValueFilter] = useState<ValueFilter>('all');
   const [stageFilter, setStageFilter] = useState<StageFilter>('all');
+  const [archOnly, setArchOnly] = useState<boolean>(false);
   const [opportunities, setOpportunities] = useState<Opportunity[]>([]);
   const [syncErrors, setSyncErrors] = useState<string[]>([]);
   const [fetchedAt, setFetchedAt] = useState<string | null>(null);
@@ -52,14 +101,17 @@ export function PlanningRadarView({
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 12;
 
-  // Modals state
+  // Dossier & Modals state
+  const [activeDossierOpportunity, setActiveDossierOpportunity] = useState<Opportunity | null>(null);
   const [activeLetterOpportunity, setActiveLetterOpportunity] = useState<Opportunity | null>(null);
   const [letterBody, setLetterBody] = useState<string>('');
   const [activeEoiOpportunity, setActiveEoiOpportunity] = useState<Opportunity | null>(null);
   const [eoiDraftBody, setEoiDraftBody] = useState<string>('');
   const [copiedDraft, setCopiedDraft] = useState(false);
+  const [exportingDocx, setExportingDocx] = useState(false);
   const [dispatchedMap, setDispatchedMap] = useState<Record<string, boolean>>({});
   const [eoiPreparedMap, setEoiPreparedMap] = useState<Record<string, boolean>>({});
+  const [savedMap, setSavedMap] = useState<Record<string, boolean>>({});
 
   const profile = practiceProfile ?? resolvePracticeProfile(clientId);
   const practiceName = profile.practiceName;
@@ -105,6 +157,70 @@ export function PlanningRadarView({
     loadOpportunities();
   }, [clientId]);
 
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      const raw = window.localStorage.getItem(SAVED_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          setSavedMap(parsed);
+        }
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    const params = new URLSearchParams(window.location.search);
+    const tabParam = params.get('tab');
+    if (tabParam === 'tenders' || tabParam === 'planning' || tabParam === 'saved') {
+      setActiveTab(tabParam);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    window.dispatchEvent(new CustomEvent('acm:radar-tab-change', { detail: activeTab }));
+  }, [activeTab]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    window.dispatchEvent(new CustomEvent('acm:radar-sync-state', { detail: syncing }));
+  }, [syncing]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onTabSelect = (e: Event) => {
+      const tab = (e as CustomEvent<RadarTab>).detail;
+      if (tab === 'tenders' || tab === 'planning' || tab === 'saved') {
+        setActiveTab(tab);
+        setCurrentPage(1);
+      }
+    };
+    const onSyncReq = () => {
+      void handleSyncFresh();
+    };
+    window.addEventListener('acm:radar-tab-select', onTabSelect);
+    window.addEventListener('acm:radar-sync-request', onSyncReq);
+    return () => {
+      window.removeEventListener('acm:radar-tab-select', onTabSelect);
+      window.removeEventListener('acm:radar-sync-request', onSyncReq);
+    };
+  });
+
+  const toggleSaved = (id: string) => {
+    setSavedMap((prev) => {
+      const next = { ...prev, [id]: !prev[id] };
+      if (typeof window !== 'undefined') {
+        try {
+          window.localStorage.setItem(SAVED_STORAGE_KEY, JSON.stringify(next));
+        } catch {
+          // Ignore storage errors
+        }
+      }
+      return next;
+    });
+  };
+
   const handleSyncFresh = async () => {
     setSyncing(true);
     setSyncErrors([]);
@@ -141,10 +257,18 @@ export function PlanningRadarView({
   // Split live opportunities by kind (all niches see all 71*/45* tenders & London planning)
   const tenders = opportunities.filter((o) => o.kind === 'tender');
   const planningNotices = opportunities.filter((o) => o.kind === 'planning');
+  const savedOpportunities = opportunities.filter(
+    (o) => Boolean(savedMap[o.id] || eoiPreparedMap[o.id] || dispatchedMap[o.id])
+  );
 
-  const currentList = activeTab === 'tenders' ? tenders : planningNotices;
+  const currentList =
+    activeTab === 'tenders'
+      ? tenders
+      : activeTab === 'planning'
+        ? planningNotices
+        : savedOpportunities;
 
-  // Apply Stage + Value filters (Tenders tab) + Timeframe + Search
+  // Apply Stage + Architecture (71*) + Value filters (Tenders tab) + Timeframe + Search
   const nowMs = Date.now();
   const filteredOpportunities = currentList.filter((op) => {
     // 1. Stage filter (Tenders only)
@@ -155,7 +279,13 @@ export function PlanningRadarView({
       if (opStage !== stageFilter) return false;
     }
 
-    // 2. Value filter (Tenders only, strictly using ceiling value stored in op.value)
+    // 2. Architecture CPV 71* filter (Tenders only)
+    if (activeTab === 'tenders' && archOnly) {
+      const has71 = op.cpvCodes?.some((c) => String(c).trim().startsWith('71'));
+      if (!has71) return false;
+    }
+
+    // 3. Value filter (Tenders only, strictly using ceiling value stored in op.value)
     if (activeTab === 'tenders' && valueFilter !== 'all') {
       const val = op.value;
       if (valueFilter === 'under30k') {
@@ -165,9 +295,10 @@ export function PlanningRadarView({
       }
     }
 
-    // 3. Timeframe filter
+    // 4. Timeframe filter
     if (timeframe !== 'all') {
-      const refDateStr = activeTab === 'tenders' ? (op.firstSeenAt || op.deadline) : (op.deadline || op.firstSeenAt);
+      const refDateStr =
+        op.kind === 'tender' ? op.firstSeenAt || op.deadline : op.deadline || op.firstSeenAt;
       if (refDateStr) {
         const itemMs = new Date(refDateStr).getTime();
         if (!Number.isNaN(itemMs)) {
@@ -178,7 +309,7 @@ export function PlanningRadarView({
       }
     }
 
-    // 4. Search query
+    // 5. Search query
     const q = searchQuery.toLowerCase().trim();
     if (!q) return true;
     return (
@@ -202,6 +333,13 @@ export function PlanningRadarView({
     if (val >= 1000000) return `£${(val / 1000000).toFixed(1)}M`;
     if (val >= 1000) return `£${Math.round(val / 1000)}k`;
     return `£${val.toLocaleString()}`;
+  };
+
+  const formatValueRange = (op: Opportunity) => {
+    if (op.valueMin && op.value && op.valueMin < op.value) {
+      return `${formatCurrency(op.valueMin)} – ${formatCurrency(op.value)}`;
+    }
+    return formatCurrency(op.value);
   };
 
   const getTenderStageInfo = (op: Opportunity) => {
@@ -347,11 +485,38 @@ ${practiceAddress}`;
   const under30kCount = tenders.filter(
     (t) => typeof t.value === 'number' && t.value > 0 && t.value <= 30000
   ).length;
+  const arch71Count = tenders.filter((t) =>
+    t.cpvCodes?.some((c) => String(c).trim().startsWith('71'))
+  ).length;
+
+  const handleDownloadWordEoi = async () => {
+    if (!activeEoiOpportunity) return;
+    setExportingDocx(true);
+    try {
+      await downloadEoiDocx(
+        `eoi-${activeEoiOpportunity.id || 'tender'}.docx`,
+        eoiDraftBody,
+        {
+          practiceName,
+          ribaReg,
+          practiceAddress,
+          practicePhone,
+          practiceEmail,
+          principalName,
+          projectTitle: activeEoiOpportunity.title,
+          authorityName: activeEoiOpportunity.buyerOrApplicant || 'UK Contracting Authority',
+          referenceId: activeEoiOpportunity.sourceId || activeEoiOpportunity.id,
+        }
+      );
+    } finally {
+      setExportingDocx(false);
+    }
+  };
 
   return (
-    <div className="space-y-6 sm:space-y-8">
-      {/* 1. Header Banner & Live Sync Trigger */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5 bg-white p-6 sm:p-8 rounded-3xl border border-[#E5E3DC] shadow-xs">
+    <div className="space-y-3 lg:space-y-8">
+      {/* 1. Desktop Header Banner & Live Sync Trigger (hidden on mobile <1024px where 52px sticky bar shows) */}
+      <div className="hidden lg:flex flex-row items-center justify-between gap-5 bg-white p-8 rounded-3xl border border-[#E5E3DC] shadow-xs">
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2.5">
             <span className="w-2.5 h-2.5 rounded-full bg-[#10B981]" />
@@ -364,7 +529,7 @@ ${practiceAddress}`;
               </span>
             )}
           </div>
-          <h2 className="font-sans text-2xl sm:text-3xl font-extrabold text-[#141413] tracking-tight">
+          <h2 className="font-sans text-3xl font-extrabold text-[#141413] tracking-tight">
             Planning &amp; Public Procurement Radar
           </h2>
           <p className="text-xs text-[#57554F] max-w-2xl leading-relaxed">
@@ -385,12 +550,12 @@ ${practiceAddress}`;
         </div>
       </div>
 
-      {/* Upstream API Warning / Retry Banner (Displayed cleanly whenever an API times out or returns partial results) */}
+      {/* Upstream API Warning / Retry Banner */}
       {syncErrors.length > 0 && (
-        <div className="bg-[#FFFBEB] border border-[#FDE68A] rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs text-[#92400E]">
-          <div className="flex items-start gap-3">
+        <div className="bg-[#FFFBEB] border border-[#FDE68A] rounded-2xl p-3.5 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[#92400E]">
+          <div className="flex items-start gap-2.5">
             <AlertCircle className="w-4 h-4 text-[#D97706] shrink-0 mt-0.5" />
-            <div className="space-y-1">
+            <div className="space-y-0.5">
               <p className="font-bold">Upstream UK Register Notice</p>
               <p className="text-[#92400E]/90">{syncErrors.join(' · ')}</p>
             </div>
@@ -399,18 +564,145 @@ ${practiceAddress}`;
             type="button"
             onClick={handleSyncFresh}
             disabled={syncing}
-            className="px-4 py-2 rounded-xl bg-white border border-[#F59E0B]/40 text-xs font-bold text-[#92400E] hover:bg-[#FEF3C7] transition-colors cursor-pointer shrink-0 self-start sm:self-auto"
+            className="px-3.5 py-1.5 rounded-xl bg-white border border-[#F59E0B]/40 text-xs font-bold text-[#92400E] hover:bg-[#FEF3C7] transition-colors cursor-pointer shrink-0 self-start sm:self-auto"
           >
             Retry Live Sync
           </button>
         </div>
       )}
 
-      {/* 2. Category Tabs, Value Filter (Dropdown + Chip), Stage Pills, Timeframe & Search */}
-      <div className="bg-white p-4 sm:p-6 rounded-3xl border border-[#E5E3DC] shadow-xs space-y-4">
-        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+      {/* 2A. Compact Mobile Search + Single Horizontal Scrollable Filter Pill Strip (<1024px) */}
+      <div className="lg:hidden space-y-2.5">
+        <div className="relative">
+          <Search className="w-4 h-4 text-[#8C887F] absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            placeholder={
+              activeTab === 'planning'
+                ? 'Search address, borough, scope...'
+                : 'Search project title, authority, postcode...'
+            }
+            value={searchQuery}
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+              setCurrentPage(1);
+            }}
+            className="w-full pl-10 pr-9 py-2.5 bg-white border border-[#E5E3DC] rounded-2xl text-xs text-[#141413] placeholder-[#8C887F] focus:outline-none focus:ring-1 focus:ring-[#1E3832] shadow-2xs"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchQuery('');
+                setCurrentPage(1);
+              }}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8C887F] hover:text-[#141413]"
+              aria-label="Clear search"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+          {activeTab === 'tenders' && (
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  setArchOnly((prev) => !prev);
+                  setCurrentPage(1);
+                }}
+                className={`px-3 py-1.5 rounded-full text-[11px] font-bold border whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                  archOnly
+                    ? 'bg-[#1E3832] text-white border-[#1E3832]'
+                    : 'bg-white text-[#57554F] border-[#E5E3DC]'
+                }`}
+              >
+                Architecture (71*) · {arch71Count}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setValueFilter((prev) => (prev === 'under30k' ? 'all' : 'under30k'));
+                  setCurrentPage(1);
+                }}
+                className={`px-3 py-1.5 rounded-full text-[11px] font-bold border whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                  valueFilter === 'under30k'
+                    ? 'bg-[#E2A03F] text-[#141413] border-[#E2A03F]'
+                    : 'bg-white text-[#57554F] border-[#E5E3DC]'
+                }`}
+              >
+                Under £30k · {under30kCount}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setStageFilter((prev) => (prev === 'tender' ? 'all' : 'tender'));
+                  setCurrentPage(1);
+                }}
+                className={`px-3 py-1.5 rounded-full text-[11px] font-bold border whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                  stageFilter === 'tender'
+                    ? 'bg-[#1E3832] text-white border-[#1E3832]'
+                    : 'bg-white text-[#57554F] border-[#E5E3DC]'
+                }`}
+              >
+                Open Tender
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setStageFilter((prev) => (prev === 'planning' ? 'all' : 'planning'));
+                  setCurrentPage(1);
+                }}
+                className={`px-3 py-1.5 rounded-full text-[11px] font-bold border whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                  stageFilter === 'planning'
+                    ? 'bg-[#1E3832] text-white border-[#1E3832]'
+                    : 'bg-white text-[#57554F] border-[#E5E3DC]'
+                }`}
+              >
+                Pre-Tender
+              </button>
+            </>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              setTimeframe((prev) => (prev === 'week' ? 'all' : 'week'));
+              setCurrentPage(1);
+            }}
+            className={`px-3 py-1.5 rounded-full text-[11px] font-bold border whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+              timeframe === 'week'
+                ? 'bg-[#1E3832] text-white border-[#1E3832]'
+                : 'bg-white text-[#57554F] border-[#E5E3DC]'
+            }`}
+          >
+            This Week
+          </button>
+          {(archOnly || valueFilter !== 'all' || stageFilter !== 'all' || timeframe !== 'all' || searchQuery.trim()) && (
+            <button
+              type="button"
+              onClick={() => {
+                setArchOnly(false);
+                setValueFilter('all');
+                setStageFilter('all');
+                setTimeframe('all');
+                setSearchQuery('');
+                setCurrentPage(1);
+              }}
+              className="px-3 py-1.5 rounded-full text-[11px] font-bold border border-[#E5E3DC] bg-[#FAF9F5] text-[#141413] whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              Reset
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* 2B. Desktop Filter Card (lg+) */}
+      <div className="hidden lg:block bg-white p-6 rounded-3xl border border-[#E5E3DC] shadow-xs space-y-4">
+        <div className="flex items-center justify-between gap-4">
           {/* Primary Category Tabs */}
-          <div className="flex items-center gap-1.5 p-1 bg-[#FAF9F5] rounded-full border border-[#E5E3DC] self-start shrink-0 overflow-x-auto max-w-full">
+          <div className="flex items-center gap-1.5 p-1 bg-[#FAF9F5] rounded-full border border-[#E5E3DC] self-start shrink-0">
             <button
               type="button"
               onClick={() => {
@@ -439,11 +731,26 @@ ${practiceAddress}`;
             >
               London Planning Submissions ({planningNotices.length})
             </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('saved');
+                setCurrentPage(1);
+              }}
+              className={`px-4 py-2 rounded-full text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 ${
+                activeTab === 'saved'
+                  ? 'bg-white text-[#141413] shadow-xs font-extrabold'
+                  : 'text-[#57554F] hover:text-[#141413]'
+              }`}
+            >
+              <Bookmark className="w-3.5 h-3.5 text-[#E2A03F]" />
+              <span>Saved ({savedOpportunities.length})</span>
+            </button>
           </div>
 
           {/* Timeframe Filter + Live Search */}
-          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-            <div className="flex items-center gap-1 p-1 bg-[#FAF9F5] rounded-xl border border-[#E5E3DC] text-[11px] self-start sm:self-auto shrink-0">
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-1 p-1 bg-[#FAF9F5] rounded-xl border border-[#E5E3DC] text-[11px] shrink-0">
               {(
                 [
                   ['all', 'All Time'],
@@ -469,30 +776,30 @@ ${practiceAddress}`;
               ))}
             </div>
 
-            <div className="relative flex-1 sm:flex-initial">
+            <div className="relative">
               <Search className="w-3.5 h-3.5 text-[#8C887F] absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 placeholder={
-                  activeTab === 'tenders'
-                    ? 'Search project title, authority, or postcode...'
-                    : 'Search address, borough, scope...'
+                  activeTab === 'planning'
+                    ? 'Search address, borough, scope...'
+                    : 'Search project title, authority, or postcode...'
                 }
                 value={searchQuery}
                 onChange={(e) => {
                   setSearchQuery(e.target.value);
                   setCurrentPage(1);
                 }}
-                className="pl-9 pr-4 py-2 bg-[#FAF9F5] border border-[#E5E3DC] rounded-xl text-xs text-[#141413] placeholder-[#8C887F] focus:outline-none focus:ring-1 focus:ring-[#1E3832] w-full sm:w-64"
+                className="pl-9 pr-4 py-2 bg-[#FAF9F5] border border-[#E5E3DC] rounded-xl text-xs text-[#141413] placeholder-[#8C887F] focus:outline-none focus:ring-1 focus:ring-[#1E3832] w-64"
               />
             </div>
           </div>
         </div>
 
-        {/* Tenders-Specific Filters: Value Dropdown + Under £30k Quick Toggle + Stage Pills */}
+        {/* Tenders-Specific Filters: Stage + Architecture (71*) Chip + Value Dropdown + Under £30k Chip */}
         {activeTab === 'tenders' && (
-          <div className="pt-3 border-t border-[#E5E3DC]/70 flex flex-col md:flex-row md:items-center justify-between gap-3">
-            {/* Stage Filter Pills */}
+          <div className="pt-3 border-t border-[#E5E3DC]/70 flex flex-wrap items-center justify-between gap-3">
+            {/* Stage + Architecture 71* Filter Pills */}
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-[10px] font-mono uppercase tracking-wider text-[#8C887F] mr-1">
                 Stage:
@@ -520,6 +827,25 @@ ${practiceAddress}`;
                   {label}
                 </button>
               ))}
+
+              <button
+                type="button"
+                onClick={() => {
+                  setArchOnly((prev) => !prev);
+                  setCurrentPage(1);
+                }}
+                aria-pressed={archOnly}
+                className={`ml-2 px-3 py-1.5 rounded-full text-[11px] font-bold border transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
+                  archOnly
+                    ? 'bg-[#1E3832] text-white border-[#1E3832]'
+                    : 'bg-[#FAF9F5] text-[#57554F] border-[#E5E3DC] hover:border-[#1E3832] hover:text-[#141413]'
+                }`}
+              >
+                <span>Architecture (71*)</span>
+                <span className={`font-mono text-[10px] px-1.5 rounded-full ${archOnly ? 'bg-white/20 text-white' : 'bg-black/10'}`}>
+                  {arch71Count}
+                </span>
+              </button>
             </div>
 
             {/* Value Filter Dropdown + One-Tap Under £30k Toggle Chip */}
@@ -551,7 +877,7 @@ ${practiceAddress}`;
                   setCurrentPage(1);
                 }}
                 aria-pressed={valueFilter === 'under30k'}
-                className={`px-3.5 py-1.5 rounded-full text-[11px] font-bold border transition-all cursor-pointer flex items-center gap-1.5 ${
+                className={`px-3.5 py-1.5 rounded-full text-[11px] font-bold border transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
                   valueFilter === 'under30k'
                     ? 'bg-[#E2A03F] text-[#141413] border-[#E2A03F] shadow-2xs'
                     : 'bg-[#FAF9F5] text-[#57554F] border-[#E5E3DC] hover:border-[#1E3832] hover:text-[#141413]'
@@ -569,30 +895,35 @@ ${practiceAddress}`;
 
       {/* 3. Loading / Empty / Responsive Data Views */}
       {loading ? (
-        <div className="bg-white p-16 rounded-3xl border border-[#E5E3DC] text-center space-y-3">
+        <div className="bg-white p-14 rounded-3xl border border-[#E5E3DC] text-center space-y-3">
           <RotateCw className="w-6 h-6 text-[#1E3832] animate-spin mx-auto" />
           <p className="text-xs text-[#57554F] font-semibold">
             Fetching live notices from Find a Tender, Contracts Finder, and Greater London planning registers...
           </p>
         </div>
       ) : paginatedItems.length === 0 ? (
-        <div className="bg-white p-12 sm:p-16 rounded-3xl border border-[#E5E3DC] text-center space-y-4">
-          <div className="w-14 h-14 rounded-2xl bg-[#FAF9F5] border border-[#E5E3DC] text-[#8C887F] mx-auto flex items-center justify-center shadow-xs">
-            <Inbox className="w-7 h-7" />
+        <div className="bg-white p-10 sm:p-16 rounded-3xl border border-[#E5E3DC] text-center space-y-4">
+          <div className="w-12 h-12 rounded-2xl bg-[#FAF9F5] border border-[#E5E3DC] text-[#8C887F] mx-auto flex items-center justify-center shadow-xs">
+            <Inbox className="w-6 h-6" />
           </div>
           <div className="max-w-md mx-auto space-y-1.5">
             <h3 className="font-bold text-[#141413] text-base">
-              No Live {activeTab === 'tenders' ? 'Public Tenders' : 'London Planning Notices'} Match Filters
+              {activeTab === 'saved'
+                ? 'No Saved Opportunities Yet'
+                : `No Live ${activeTab === 'tenders' ? 'Public Tenders' : 'London Planning Notices'} Match Filters`}
             </h3>
             <p className="text-xs text-[#57554F] leading-relaxed">
-              Adjust your stage, value, or search filters—or refresh the live UK planning and tender feeds.
+              {activeTab === 'saved'
+                ? 'Tap the bookmark icon on any tender or planning submission to save it here for quick access.'
+                : 'Adjust your stage, value, or search filters—or refresh the live UK planning and tender feeds.'}
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-            {(valueFilter !== 'all' || stageFilter !== 'all' || searchQuery.trim() || timeframe !== 'all') && (
+            {(archOnly || valueFilter !== 'all' || stageFilter !== 'all' || searchQuery.trim() || timeframe !== 'all') && (
               <button
                 type="button"
                 onClick={() => {
+                  setArchOnly(false);
                   setValueFilter('all');
                   setStageFilter('all');
                   setTimeframe('all');
@@ -604,15 +935,17 @@ ${practiceAddress}`;
                 Reset Filters
               </button>
             )}
-            <button
-              type="button"
-              onClick={handleSyncFresh}
-              disabled={syncing}
-              className="px-5 py-2.5 rounded-full bg-[#1E3832] text-white text-xs font-bold hover:bg-[#2A4D45] cursor-pointer inline-flex items-center gap-2"
-            >
-              <RotateCw className={`w-3.5 h-3.5 text-[#E2A03F] ${syncing ? 'animate-spin' : ''}`} />
-              <span>Retry Live Sync</span>
-            </button>
+            {activeTab !== 'saved' && (
+              <button
+                type="button"
+                onClick={handleSyncFresh}
+                disabled={syncing}
+                className="px-5 py-2.5 rounded-full bg-[#1E3832] text-white text-xs font-bold hover:bg-[#2A4D45] cursor-pointer inline-flex items-center gap-2"
+              >
+                <RotateCw className={`w-3.5 h-3.5 text-[#E2A03F] ${syncing ? 'animate-spin' : ''}`} />
+                <span>Retry Live Sync</span>
+              </button>
+            )}
           </div>
         </div>
       ) : activeTab === 'tenders' ? (
@@ -652,8 +985,17 @@ ${practiceAddress}`;
                   const stageInfo = getTenderStageInfo(op);
                   const noticeUrl = getNoticeUrl(op);
 
+                  const isSaved = Boolean(savedMap[op.id]);
+                  const isPlanningStage =
+                    op.procurementStage === 'planning' ||
+                    op.tags?.some((t) => t.toLowerCase().includes('planning'));
+
                   return (
-                    <tr key={op.id} className="hover:bg-[#FAF9F5]/70 transition-colors group">
+                    <tr
+                      key={op.id}
+                      onClick={() => setActiveDossierOpportunity(op)}
+                      className="hover:bg-[#FAF9F5]/80 transition-colors group cursor-pointer"
+                    >
                       {/* Project Title & Stage Badge */}
                       <td className="py-4 pl-5 pr-2.5">
                         <div className="flex items-center gap-2 mb-1">
@@ -698,14 +1040,27 @@ ${practiceAddress}`;
                       {/* Deadline */}
                       <td className="py-4 px-2.5 font-mono text-[11px] text-[#57554F]">
                         <div className="flex items-center gap-1.5 min-w-0">
-                          <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] shrink-0" />
+                          <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${isPlanningStage ? 'bg-[#D97706]' : 'bg-[#10B981]'}`} />
                           <span className="whitespace-nowrap truncate">{deadlineFormatted}</span>
                         </div>
                       </td>
 
                       {/* Actions */}
-                      <td className="py-4 pl-2.5 pr-5 text-right">
-                        <div className="flex items-center justify-end gap-1.5">
+                      <td className="py-4 pl-2.5 pr-5 text-right" onClick={(e) => e.stopPropagation()}>
+                        <div className="flex items-center justify-end gap-1">
+                          <button
+                            type="button"
+                            onClick={() => toggleSaved(op.id)}
+                            className={`p-1.5 rounded-lg transition-colors shrink-0 cursor-pointer ${
+                              isSaved
+                                ? 'text-[#E2A03F] bg-[#FFFBEB]'
+                                : 'text-[#8C887F] hover:text-[#141413] hover:bg-[#FAF9F5]'
+                            }`}
+                            title={isSaved ? 'Remove from Saved' : 'Bookmark opportunity'}
+                            aria-label={isSaved ? 'Remove bookmark' : 'Bookmark opportunity'}
+                          >
+                            <Bookmark className={`w-3.5 h-3.5 ${isSaved ? 'fill-[#E2A03F]' : ''}`} />
+                          </button>
                           <button
                             type="button"
                             onClick={() => handleOpenEoi(op)}
@@ -732,76 +1087,72 @@ ${practiceAddress}`;
             </table>
           </div>
 
-          {/* Mobile & Tablet Stacked FlowDesk Cards (< lg) */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 lg:hidden">
+          {/* WhatsApp-Inspired Mobile Inbox Rows (< lg) */}
+          <div className="lg:hidden bg-white rounded-2xl border border-[#E5E3DC] divide-y divide-[#E5E3DC] overflow-hidden shadow-2xs">
             {paginatedItems.map((op) => {
-              const deadlineFormatted = op.deadline
-                ? new Date(op.deadline).toLocaleDateString('en-GB', {
-                    day: 'numeric',
-                    month: 'short',
-                    year: 'numeric',
-                  })
-                : 'Pre-Tender';
-              const isEoiPrepared = eoiPreparedMap[op.id];
-              const stageInfo = getTenderStageInfo(op);
-              const noticeUrl = getNoticeUrl(op);
+              const authority = op.buyerOrApplicant || 'UK Public Sector';
+              const initials = getAuthorityInitials(authority);
+              const isPlanningStage =
+                op.procurementStage === 'planning' ||
+                op.tags?.some((t) => t.toLowerCase().includes('planning'));
+              const compactDate = op.deadline ? formatCompactDate(op.deadline) : 'Pre-Tender';
+              const isPrepared = eoiPreparedMap[op.id];
+              const isSaved = savedMap[op.id];
 
               return (
-                <div
+                <button
                   key={op.id}
-                  className="bg-white p-5 rounded-3xl border border-[#E5E3DC] shadow-xs flex flex-col justify-between space-y-4"
+                  type="button"
+                  onClick={() => setActiveDossierOpportunity(op)}
+                  className="w-full text-left px-3.5 py-3 flex items-start gap-3 active:bg-[#FAF9F5] hover:bg-[#FAF9F5]/70 transition-colors cursor-pointer"
                 >
-                  <div className="space-y-2.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span
-                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border uppercase tracking-wider ${stageInfo.badgeClass}`}
-                      >
-                        {stageInfo.label}
+                  {/* 2-Letter Authority Avatar + Stage Ring */}
+                  <div
+                    className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 text-xs font-bold border-2 mt-0.5 ${
+                      isPlanningStage
+                        ? 'bg-[#FFFBEB] text-[#92400E] border-[#F59E0B]'
+                        : 'bg-[#ECFDF5] text-[#065F46] border-[#10B981]'
+                    }`}
+                  >
+                    {initials}
+                  </div>
+
+                  {/* Inbox Message Body */}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="text-[11px] font-medium text-[#57554F] truncate">
+                        {authority}
                       </span>
-                      <span className="text-xs font-mono font-bold text-[#10B981]">
-                        {formatCurrency(op.value)}
-                      </span>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span className="text-[11px] font-bold text-[#10B981] whitespace-nowrap">
+                          {formatCurrency(op.value)}
+                        </span>
+                        <span className="text-[10px] font-mono text-[#8C887F] whitespace-nowrap">
+                          {compactDate}
+                        </span>
+                      </div>
                     </div>
 
-                    <h3 className="font-bold text-sm text-[#141413] leading-snug">
+                    <p className="text-[13px] font-bold text-[#141413] leading-snug line-clamp-2 mt-0.5">
                       {op.title}
-                    </h3>
-                    <p className="text-xs text-[#57554F] line-clamp-2">{op.summary}</p>
+                    </p>
 
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-[#57554F] pt-1">
-                      <span className="inline-flex items-center gap-1">
-                        <Building className="w-3 h-3 text-[#8C887F]" />
-                        {op.buyerOrApplicant || 'UK Public Sector'}
-                      </span>
-                      <span className="inline-flex items-center gap-1 font-mono">
-                        <MapPin className="w-3 h-3 text-[#1E3832]" />
-                        {op.postcode || 'UK'}
-                      </span>
-                      <span className="font-mono">Due: {deadlineFormatted}</span>
+                    <div className="flex items-center justify-between gap-2 mt-1">
+                      <p className="text-[11px] text-[#57554F] truncate">
+                        {[
+                          op.postcode || op.geo?.borough,
+                          isPrepared ? 'EOI Drafted ✓' : op.summary,
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </p>
+                      <div className="flex items-center gap-1 shrink-0">
+                        {isSaved && <Bookmark className="w-3 h-3 text-[#E2A03F] fill-[#E2A03F]" />}
+                        <ChevronRight className="w-4 h-4 text-[#8C887F]" />
+                      </div>
                     </div>
                   </div>
-
-                  <div className="flex items-center justify-between gap-2 pt-3 border-t border-[#E5E3DC]/60">
-                    <a
-                      href={noticeUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#1E3832] hover:underline"
-                    >
-                      <span>GOV.UK Notice</span>
-                      <ExternalLink className="w-3.5 h-3.5" />
-                    </a>
-
-                    <button
-                      type="button"
-                      onClick={() => handleOpenEoi(op)}
-                      className="px-3.5 py-2 rounded-xl bg-[#1E3832] text-white text-xs font-bold hover:bg-[#2A4D45] flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <Send className="w-3 h-3 text-[#E2A03F]" />
-                      <span>{isEoiPrepared ? 'Drafted ✓' : 'Prepare EOI'}</span>
-                    </button>
-                  </div>
-                </div>
+                </button>
               );
             })}
           </div>
@@ -838,8 +1189,8 @@ ${practiceAddress}`;
             </div>
           </div>
         </div>
-      ) : (
-        /* ================= GLA LONDON PLANNING SUBMISSIONS (Desktop table-fixed + Mobile/Tablet Cards) ================= */
+      ) : activeTab === 'planning' ? (
+        /* ================= GLA LONDON PLANNING SUBMISSIONS (Desktop table-fixed + Mobile WhatsApp Inbox) ================= */
         <div className="space-y-4">
           {/* Desktop Table (lg and up, zero horizontal scroll) */}
           <div className="hidden lg:block bg-white rounded-3xl border border-[#E5E3DC] shadow-xs overflow-hidden">
@@ -865,6 +1216,7 @@ ${practiceAddress}`;
               <tbody className="divide-y divide-[#E5E3DC]">
                 {paginatedItems.map((op) => {
                   const isDispatched = dispatchedMap[op.id];
+                  const isSaved = Boolean(savedMap[op.id]);
                   const dateStr = op.deadline
                     ? new Date(op.deadline).toLocaleDateString('en-GB', {
                         day: 'numeric',
@@ -876,7 +1228,11 @@ ${practiceAddress}`;
                   const portalUrl = getNoticeUrl(op);
 
                   return (
-                    <tr key={op.id} className="hover:bg-[#FAF9F5]/70 transition-colors group">
+                    <tr
+                      key={op.id}
+                      onClick={() => setActiveDossierOpportunity(op)}
+                      className="hover:bg-[#FAF9F5]/80 transition-colors group cursor-pointer"
+                    >
                       <td className="py-4 pl-5 pr-2.5">
                         <p className="font-bold text-sm text-[#141413] leading-snug group-hover:text-[#1E3832] transition-colors truncate">
                           {op.address || op.title}
@@ -909,8 +1265,21 @@ ${practiceAddress}`;
                         <span className="whitespace-nowrap truncate block">{dateStr}</span>
                       </td>
 
-                      <td className="py-4 pl-2.5 pr-5 text-right">
-                        <div className="flex items-center justify-end gap-1.5">
+                      <td className="py-4 pl-2.5 pr-5 text-right" onClick={(e) => e.stopPropagation()}>
+                        <div className="flex items-center justify-end gap-1">
+                          <button
+                            type="button"
+                            onClick={() => toggleSaved(op.id)}
+                            className={`p-1.5 rounded-lg transition-colors shrink-0 cursor-pointer ${
+                              isSaved
+                                ? 'text-[#E2A03F] bg-[#FFFBEB]'
+                                : 'text-[#8C887F] hover:text-[#141413] hover:bg-[#FAF9F5]'
+                            }`}
+                            title={isSaved ? 'Remove from Saved' : 'Bookmark application'}
+                            aria-label={isSaved ? 'Remove bookmark' : 'Bookmark application'}
+                          >
+                            <Bookmark className={`w-3.5 h-3.5 ${isSaved ? 'fill-[#E2A03F]' : ''}`} />
+                          </button>
                           <button
                             type="button"
                             onClick={() => handleOpenLetter(op)}
@@ -938,82 +1307,83 @@ ${practiceAddress}`;
             </table>
           </div>
 
-          {/* Mobile & Tablet Stacked FlowDesk Cards (< lg) */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 lg:hidden">
+          {/* WhatsApp-Inspired Mobile Inbox Rows (< lg) */}
+          <div className="lg:hidden bg-white rounded-2xl border border-[#E5E3DC] divide-y divide-[#E5E3DC] overflow-hidden shadow-2xs">
             {paginatedItems.map((op) => {
               const isDispatched = dispatchedMap[op.id];
-              const dateStr = op.deadline
-                ? new Date(op.deadline).toLocaleDateString('en-GB', {
-                    day: 'numeric',
-                    month: 'short',
-                    year: 'numeric',
-                  })
-                : 'Recent';
+              const isSaved = savedMap[op.id];
+              const borough = op.geo?.borough || 'London Borough';
+              const initials = getAuthorityInitials(borough);
+              const compactDate = op.deadline ? formatCompactDate(op.deadline) : 'Recent';
               const dec = getPlanningDecisionInfo(op);
-              const portalUrl = getNoticeUrl(op);
+              const isApproved = dec.label === 'Approved';
 
               return (
-                <div
+                <button
                   key={op.id}
-                  className="bg-white p-5 rounded-3xl border border-[#E5E3DC] shadow-xs flex flex-col justify-between space-y-4"
+                  type="button"
+                  onClick={() => setActiveDossierOpportunity(op)}
+                  className="w-full text-left px-3.5 py-3 flex items-start gap-3 active:bg-[#FAF9F5] hover:bg-[#FAF9F5]/70 transition-colors cursor-pointer"
                 >
-                  <div className="space-y-2.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span
-                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border uppercase tracking-wider ${dec.badgeClass}`}
-                      >
-                        {dec.label}
+                  <div
+                    className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 text-xs font-bold border-2 mt-0.5 ${
+                      isApproved
+                        ? 'bg-[#ECFDF5] text-[#065F46] border-[#10B981]'
+                        : 'bg-[#FFFBEB] text-[#92400E] border-[#F59E0B]'
+                    }`}
+                  >
+                    {initials}
+                  </div>
+
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="text-[11px] font-medium text-[#57554F] truncate">
+                        {borough} · {op.postcode || 'London'}
                       </span>
-                      <span className="text-[11px] font-mono text-[#8C887F]">{dateStr}</span>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span
+                          className={`text-[10px] font-bold uppercase ${
+                            isApproved ? 'text-[#10B981]' : 'text-[#D97706]'
+                          }`}
+                        >
+                          {dec.label}
+                        </span>
+                        <span className="text-[10px] font-mono text-[#8C887F] whitespace-nowrap">
+                          {compactDate}
+                        </span>
+                      </div>
                     </div>
 
-                    <h3 className="font-bold text-sm text-[#141413] leading-snug">
+                    <p className="text-[13px] font-bold text-[#141413] leading-snug line-clamp-2 mt-0.5">
                       {op.address || op.title}
-                    </h3>
-                    <p className="text-xs text-[#57554F] line-clamp-2">{op.summary}</p>
+                    </p>
 
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-mono text-[#57554F] pt-1">
-                      <span>{op.geo?.borough || 'Greater London'}</span>
-                      <span>Ref: {op.sourceId}</span>
-                      {op.postcode && <span>{op.postcode}</span>}
+                    <div className="flex items-center justify-between gap-2 mt-1">
+                      <p className="text-[11px] text-[#57554F] truncate">
+                        {isDispatched ? 'Letter Sent ✓ · ' : ''}
+                        {op.summary}
+                      </p>
+                      <div className="flex items-center gap-1 shrink-0">
+                        {isSaved && <Bookmark className="w-3 h-3 text-[#E2A03F] fill-[#E2A03F]" />}
+                        <ChevronRight className="w-4 h-4 text-[#8C887F]" />
+                      </div>
                     </div>
                   </div>
-
-                  <div className="flex items-center justify-between gap-2 pt-3 border-t border-[#E5E3DC]/60">
-                    <a
-                      href={portalUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#1E3832] hover:underline"
-                    >
-                      <span>Planning Portal</span>
-                      <ExternalLink className="w-3.5 h-3.5" />
-                    </a>
-
-                    <button
-                      type="button"
-                      onClick={() => handleOpenLetter(op)}
-                      className="px-3.5 py-2 rounded-xl bg-[#FAF9F5] border border-[#E5E3DC] text-[#141413] text-xs font-bold hover:bg-[#F2EFE8] flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <FileText className="w-3 h-3 text-[#1E3832]" />
-                      <span>{isDispatched ? 'Letter Sent ✓' : 'Neighbor Letter'}</span>
-                    </button>
-                  </div>
-                </div>
+                </button>
               );
             })}
           </div>
 
           {/* Shared Pagination Footer */}
-          <div className="flex items-center justify-between px-6 py-4 rounded-2xl border border-[#E5E3DC] bg-white text-xs text-[#57554F]">
-            <p>
-              Showing <strong className="text-[#141413]">{startIndex + 1}</strong> to{' '}
+          <div className="flex items-center justify-between px-4 lg:px-6 py-3.5 lg:py-4 rounded-2xl border border-[#E5E3DC] bg-white text-xs text-[#57554F]">
+            <p className="truncate">
+              Showing <strong className="text-[#141413]">{startIndex + 1}</strong>–
               <strong className="text-[#141413]">
                 {Math.min(startIndex + itemsPerPage, filteredOpportunities.length)}
               </strong>{' '}
-              of <strong className="text-[#141413]">{filteredOpportunities.length}</strong> London planning applications
+              of <strong className="text-[#141413]">{filteredOpportunities.length}</strong> London submissions
             </p>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
@@ -1023,7 +1393,7 @@ ${practiceAddress}`;
                 <ChevronLeft className="w-4 h-4" />
               </button>
               <span className="font-mono text-xs font-semibold">
-                {validCurrentPage} of {totalPages}
+                {validCurrentPage} / {totalPages}
               </span>
               <button
                 type="button"
@@ -1036,104 +1406,589 @@ ${practiceAddress}`;
             </div>
           </div>
         </div>
+      ) : (
+        /* ================= SAVED / DRAFTED SHORTLIST (Desktop Table + Mobile WhatsApp Inbox) ================= */
+        <div className="space-y-4">
+          <div className="hidden lg:block bg-white rounded-3xl border border-[#E5E3DC] shadow-xs overflow-hidden">
+            <table className="table-fixed w-full text-left text-xs">
+              <colgroup>
+                <col className="w-[34%]" />
+                <col className="w-[20%]" />
+                <col className="w-[12%]" />
+                <col className="w-[12%]" />
+                <col className="w-[22%]" />
+              </colgroup>
+              <thead>
+                <tr className="border-b border-[#E5E3DC] bg-[#FAF9F5] text-[#8C887F] font-mono uppercase tracking-wider text-[10px]">
+                  <th className="py-4 pl-5 pr-2.5 font-semibold">Saved Opportunity</th>
+                  <th className="py-4 px-2.5 font-semibold">Authority / Borough</th>
+                  <th className="py-4 px-2.5 font-semibold">Location</th>
+                  <th className="py-4 px-2.5 font-semibold">Value / Status</th>
+                  <th className="py-4 pl-2.5 pr-5 font-semibold text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E5E3DC]">
+                {paginatedItems.map((op) => {
+                  const isTender = op.kind === 'tender';
+                  const isPrepared = isTender ? eoiPreparedMap[op.id] : dispatchedMap[op.id];
+                  const portalUrl = getNoticeUrl(op);
+                  return (
+                    <tr
+                      key={op.id}
+                      onClick={() => setActiveDossierOpportunity(op)}
+                      className="hover:bg-[#FAF9F5]/80 transition-colors group cursor-pointer"
+                    >
+                      <td className="py-4 pl-5 pr-2.5">
+                        <div className="flex items-center gap-2 mb-1">
+                          <span className="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-[#FFFBEB] text-[#92400E] border border-[#FDE68A]">
+                            {isTender ? 'Public Tender' : 'London Planning'}
+                          </span>
+                        </div>
+                        <p className="font-bold text-sm text-[#141413] truncate group-hover:text-[#1E3832]">
+                          {isTender ? op.title : op.address || op.title}
+                        </p>
+                      </td>
+                      <td className="py-4 px-2.5 text-[#57554F] truncate">
+                        {op.buyerOrApplicant || op.geo?.borough || 'UK Authority'}
+                      </td>
+                      <td className="py-4 px-2.5 font-mono text-[#57554F] truncate">
+                        {op.postcode || op.geo?.borough || 'UK'}
+                      </td>
+                      <td className="py-4 px-2.5 font-bold text-[#10B981] whitespace-nowrap">
+                        {isTender ? formatCurrency(op.value) : getPlanningDecisionInfo(op).label}
+                      </td>
+                      <td className="py-4 pl-2.5 pr-5 text-right" onClick={(e) => e.stopPropagation()}>
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => toggleSaved(op.id)}
+                            className="p-1.5 rounded-lg text-[#E2A03F] bg-[#FFFBEB] hover:bg-[#FEF3C7] cursor-pointer"
+                            title="Remove Bookmark"
+                          >
+                            <Bookmark className="w-3.5 h-3.5 fill-[#E2A03F]" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => (isTender ? handleOpenEoi(op) : handleOpenLetter(op))}
+                            className="px-2.5 py-1.5 rounded-xl bg-[#1E3832] text-white text-[11px] font-bold hover:bg-[#2A4D45] flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                          >
+                            <Send className="w-3 h-3 text-[#E2A03F]" />
+                            <span>
+                              {isTender
+                                ? isPrepared
+                                  ? 'Drafted ✓'
+                                  : 'Prepare EOI'
+                                : isPrepared
+                                  ? 'Sent ✓'
+                                  : 'Letter'}
+                            </span>
+                          </button>
+                          <a
+                            href={portalUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="p-1.5 rounded-lg text-[#8C887F] hover:text-[#141413]"
+                            title="Open GOV.UK Notice"
+                          >
+                            <ExternalLink className="w-3.5 h-3.5" />
+                          </a>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Mobile Saved Inbox */}
+          <div className="lg:hidden bg-white rounded-2xl border border-[#E5E3DC] divide-y divide-[#E5E3DC] overflow-hidden shadow-2xs">
+            {paginatedItems.map((op) => {
+              const isTender = op.kind === 'tender';
+              const authority = op.buyerOrApplicant || op.geo?.borough || 'UK Public Sector';
+              const initials = getAuthorityInitials(authority);
+              return (
+                <button
+                  key={op.id}
+                  type="button"
+                  onClick={() => setActiveDossierOpportunity(op)}
+                  className="w-full text-left px-3.5 py-3 flex items-start gap-3 active:bg-[#FAF9F5] transition-colors cursor-pointer"
+                >
+                  <div className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 text-xs font-bold border-2 mt-0.5 bg-[#FFFBEB] text-[#92400E] border-[#E2A03F]">
+                    {initials}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="text-[11px] font-medium text-[#57554F] truncate">
+                        {authority}
+                      </span>
+                      <span className="text-[11px] font-bold text-[#10B981] shrink-0">
+                        {isTender ? formatCurrency(op.value) : getPlanningDecisionInfo(op).label}
+                      </span>
+                    </div>
+                    <p className="text-[13px] font-bold text-[#141413] leading-snug line-clamp-2 mt-0.5">
+                      {isTender ? op.title : op.address || op.title}
+                    </p>
+                    <div className="flex items-center justify-between gap-2 mt-1">
+                      <p className="text-[11px] text-[#57554F] truncate">{op.summary}</p>
+                      <ChevronRight className="w-4 h-4 text-[#8C887F] shrink-0" />
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
       )}
 
-      {/* 4. Slide-Over Modal: Draft Expression of Interest (EOI) */}
-      {activeEoiOpportunity && (
-        <div className="fixed inset-0 z-50 bg-[#141413]/60 backdrop-blur-xs flex items-center justify-center p-4 sm:p-6 overflow-y-auto animate-in fade-in">
-          <div className="bg-white w-full max-w-3xl rounded-3xl border border-[#E5E3DC] shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
-            <div className="flex items-center justify-between p-6 border-b border-[#E5E3DC] bg-[#FAF9F5]">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-[#1E3832] text-white flex items-center justify-center shadow-xs">
-                  <FileCheck className="w-5 h-5 text-[#E2A03F]" />
+      {/* 4. Dedicated Contract & Planning Dossier Drawer */}
+      {activeDossierOpportunity && (() => {
+        const op = activeDossierOpportunity;
+        const isTender = op.kind === 'tender';
+        const noticeUrl = getNoticeUrl(op);
+        const isSaved = Boolean(savedMap[op.id]);
+        const isPrepared = isTender ? eoiPreparedMap[op.id] : dispatchedMap[op.id];
+        const stageInfo = isTender ? getTenderStageInfo(op) : getPlanningDecisionInfo(op);
+        const docs: Array<{ title?: string; url: string; documentType?: string; format?: string }> =
+          op.tenderDocuments && op.tenderDocuments.length > 0
+            ? op.tenderDocuments
+            : (op.documents || []).map((url, idx) => ({
+                title: `Tender Document ${idx + 1}`,
+                url,
+              }));
+
+        return (
+          <div
+            className="fixed inset-0 z-50 bg-[#141413]/55 backdrop-blur-xs flex justify-end animate-in fade-in"
+            onClick={() => setActiveDossierOpportunity(null)}
+          >
+            <div
+              className="bg-white w-full sm:max-w-xl h-full flex flex-col border-l border-[#E5E3DC] shadow-2xl overflow-hidden"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Dossier Sticky Top Bar */}
+              <div className="flex items-center justify-between px-4 sm:px-6 py-4 border-b border-[#E5E3DC] bg-[#FAF9F5] shrink-0">
+                <div className="flex items-center gap-2 min-w-0">
+                  <button
+                    type="button"
+                    onClick={() => setActiveDossierOpportunity(null)}
+                    className="p-1.5 -ml-1 rounded-xl text-[#57554F] hover:text-[#141413] hover:bg-white transition-colors cursor-pointer"
+                    aria-label="Close dossier"
+                  >
+                    <ArrowLeft className="w-5 h-5" />
+                  </button>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[9px] font-bold border uppercase tracking-wider ${stageInfo.badgeClass}`}
+                      >
+                        {stageInfo.label}
+                      </span>
+                      <span className="text-[10px] font-mono text-[#8C887F] truncate">
+                        {op.sourceId || op.id}
+                      </span>
+                    </div>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="font-bold text-[#141413] text-base">
-                    Draft Expression of Interest (EOI)
+
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => toggleSaved(op.id)}
+                    className={`p-2 rounded-xl border transition-colors cursor-pointer ${
+                      isSaved
+                        ? 'bg-[#FFFBEB] border-[#FDE68A] text-[#D97706]'
+                        : 'bg-white border-[#E5E3DC] text-[#57554F] hover:text-[#141413]'
+                    }`}
+                    title={isSaved ? 'Bookmarked' : 'Save Opportunity'}
+                  >
+                    <Bookmark className={`w-4 h-4 ${isSaved ? 'fill-[#E2A03F] text-[#E2A03F]' : ''}`} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveDossierOpportunity(null)}
+                    className="hidden sm:inline-flex p-2 rounded-xl text-[#8C887F] hover:text-[#141413] hover:bg-white transition-colors cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Scrollable Dossier Content */}
+              <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5 bg-white">
+                <div className="space-y-2">
+                  <p className="text-[11px] font-mono uppercase tracking-wider text-[#1E3832] font-bold">
+                    {isTender
+                      ? op.source === 'find-tender.service.gov.uk'
+                        ? 'Find a Tender Service'
+                        : 'GOV.UK Contracts Finder'
+                      : `${op.geo?.borough || 'London Borough'} Planning Register`}
+                  </p>
+                  <h3 className="text-lg sm:text-xl font-extrabold text-[#141413] leading-snug">
+                    {isTender ? op.title : op.address || op.title}
                   </h3>
-                  <p className="text-xs text-[#8C887F]">
-                    {practiceName} · {ribaReg}
+                  <p className="text-xs font-medium text-[#57554F] flex items-center gap-1.5">
+                    <Building className="w-3.5 h-3.5 text-[#8C887F] shrink-0" />
+                    <span>{op.buyerOrApplicant || op.geo?.borough || 'UK Public Sector Authority'}</span>
                   </p>
                 </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setActiveEoiOpportunity(null)}
-                className="p-1.5 rounded-xl text-[#8C887F] hover:text-[#141413] hover:bg-white transition-colors cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
 
-            <div className="p-6 sm:p-8 space-y-4 overflow-y-auto flex-1 bg-white">
-              <div className="p-4 rounded-2xl bg-[#FAF9F5] border border-[#E5E3DC] flex flex-wrap items-center justify-between gap-2 text-xs">
-                <div>
-                  <span className="text-[#8C887F] block">Tender Subject:</span>
-                  <strong className="text-[#141413]">{activeEoiOpportunity.title}</strong>
+                {/* Key Metrics Grid */}
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="p-3.5 rounded-2xl bg-[#FAF9F5] border border-[#E5E3DC]">
+                    <span className="text-[10px] font-mono uppercase tracking-wider text-[#8C887F] block">
+                      {isTender ? 'Indicative Value' : 'Planning Status'}
+                    </span>
+                    <span className="text-sm font-extrabold text-[#10B981] mt-0.5 block">
+                      {isTender ? formatValueRange(op) : stageInfo.label}
+                    </span>
+                  </div>
+
+                  <div className="p-3.5 rounded-2xl bg-[#FAF9F5] border border-[#E5E3DC]">
+                    <span className="text-[10px] font-mono uppercase tracking-wider text-[#8C887F] block">
+                      {isTender ? 'Submission Deadline' : 'Date Validated'}
+                    </span>
+                    <span className="text-xs font-bold text-[#141413] mt-0.5 flex items-center gap-1.5">
+                      <Calendar className="w-3.5 h-3.5 text-[#1E3832] shrink-0" />
+                      <span>
+                        {isTender
+                          ? formatDeadlineCountdown(op.deadline)
+                          : op.deadline
+                            ? formatCompactDate(op.deadline)
+                            : 'Recent'}
+                      </span>
+                    </span>
+                  </div>
+
+                  <div className="p-3.5 rounded-2xl bg-[#FAF9F5] border border-[#E5E3DC]">
+                    <span className="text-[10px] font-mono uppercase tracking-wider text-[#8C887F] block">
+                      Location / Postcode
+                    </span>
+                    <span className="text-xs font-mono font-bold text-[#141413] mt-0.5 block">
+                      {[op.postcode, op.geo?.borough].filter(Boolean).join(' · ') || 'United Kingdom'}
+                    </span>
+                  </div>
+
+                  <div className="p-3.5 rounded-2xl bg-[#FAF9F5] border border-[#E5E3DC]">
+                    <span className="text-[10px] font-mono uppercase tracking-wider text-[#8C887F] block">
+                      {isTender ? 'CPV Classification' : 'Reference ID'}
+                    </span>
+                    <span className="text-xs font-mono font-bold text-[#141413] mt-0.5 block truncate">
+                      {isTender
+                        ? op.cpvCodes && op.cpvCodes.length > 0
+                          ? op.cpvCodes.join(', ')
+                          : 'CPV 71 / 45'
+                        : op.sourceId || op.id}
+                    </span>
+                  </div>
                 </div>
-                <div className="text-right">
-                  <span className="text-[#8C887F] block">Ceiling Estimate:</span>
-                  <strong className="text-[#10B981]">{formatCurrency(activeEoiOpportunity.value)}</strong>
+
+                {/* Uncut Full Scope */}
+                <div className="space-y-2">
+                  <h4 className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#8C887F]">
+                    Full Scope &amp; Brief Details
+                  </h4>
+                  <div className="p-4 rounded-2xl bg-[#FAF9F5] border border-[#E5E3DC] text-xs text-[#141413] leading-relaxed whitespace-pre-line">
+                    {op.summary || op.title}
+                  </div>
                 </div>
+
+                {/* How to Apply / Submission Details */}
+                {(op.submissionMethod ||
+                  op.submissionMethodDetails ||
+                  op.procurementMethodDetails ||
+                  op.selectionCriteria) && (
+                  <div className="space-y-2">
+                    <h4 className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#8C887F]">
+                      How to Apply &amp; Procurement Procedure
+                    </h4>
+                    <div className="p-4 rounded-2xl bg-[#FAF9F5] border border-[#E5E3DC] space-y-2.5 text-xs text-[#141413]">
+                      {op.procurementMethodDetails && (
+                        <div>
+                          <span className="font-bold text-[#1E3832] block">Procedure</span>
+                          <p className="text-[#57554F] mt-0.5">{op.procurementMethodDetails}</p>
+                        </div>
+                      )}
+                      {op.submissionMethod && op.submissionMethod.length > 0 && (
+                        <div>
+                          <span className="font-bold text-[#1E3832] block">Submission Method</span>
+                          <p className="text-[#57554F] mt-0.5">{op.submissionMethod.join(', ')}</p>
+                        </div>
+                      )}
+                      {op.submissionMethodDetails && (
+                        <div>
+                          <span className="font-bold text-[#1E3832] block">Submission Instructions</span>
+                          <p className="text-[#57554F] mt-0.5 whitespace-pre-line break-words">
+                            {op.submissionMethodDetails}
+                          </p>
+                        </div>
+                      )}
+                      {op.selectionCriteria && (
+                        <div>
+                          <span className="font-bold text-[#1E3832] block">Selection Criteria</span>
+                          <p className="text-[#57554F] mt-0.5 whitespace-pre-line">
+                            {op.selectionCriteria}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/* Buyer Contact Information */}
+                {op.contacts && op.contacts.length > 0 && (
+                  <div className="space-y-2">
+                    <h4 className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#8C887F]">
+                      Contracting Authority Contact
+                    </h4>
+                    <div className="space-y-2">
+                      {op.contacts.map((contact, idx) => (
+                        <div
+                          key={`${contact.email || contact.name || idx}`}
+                          className="p-4 rounded-2xl bg-[#FAF9F5] border border-[#E5E3DC] space-y-1.5 text-xs"
+                        >
+                          {contact.name && (
+                            <p className="font-bold text-[#141413]">
+                              {contact.name}
+                              {contact.role && (
+                                <span className="font-normal text-[#8C887F]"> · {contact.role}</span>
+                              )}
+                            </p>
+                          )}
+                          {contact.email && (
+                            <a
+                              href={`mailto:${contact.email}`}
+                              className="flex items-center gap-2 text-[#1E3832] hover:underline break-all"
+                            >
+                              <Mail className="w-3.5 h-3.5 shrink-0" />
+                              <span>{contact.email}</span>
+                            </a>
+                          )}
+                          {contact.phone && (
+                            <a
+                              href={`tel:${contact.phone}`}
+                              className="flex items-center gap-2 text-[#57554F] hover:text-[#141413]"
+                            >
+                              <Phone className="w-3.5 h-3.5 shrink-0" />
+                              <span>{contact.phone}</span>
+                            </a>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Tender Documents */}
+                {docs.length > 0 && (
+                  <div className="space-y-2">
+                    <h4 className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#8C887F]">
+                      Official Documents ({docs.length})
+                    </h4>
+                    <div className="space-y-2">
+                      {docs.map((doc, i) => (
+                        <a
+                          key={`${doc.url}-${i}`}
+                          href={doc.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#FAF9F5] border border-[#E5E3DC] hover:border-[#1E3832] transition-colors text-xs"
+                        >
+                          <div className="min-w-0">
+                            <p className="font-bold text-[#141413] truncate">{doc.title}</p>
+                            {doc.documentType && (
+                              <p className="text-[10px] font-mono text-[#8C887F] uppercase">
+                                {doc.documentType}
+                              </p>
+                            )}
+                          </div>
+                          <ExternalLink className="w-3.5 h-3.5 text-[#1E3832] shrink-0" />
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
 
-              <div className="space-y-1.5">
-                <label className="text-xs font-mono font-bold uppercase tracking-wider text-[#8C887F]">
-                  Editable Proposal Draft Text
-                </label>
-                <textarea
-                  rows={14}
-                  value={eoiDraftBody}
-                  onChange={(e) => setEoiDraftBody(e.target.value)}
-                  className="w-full p-4 bg-[#FAF9F5] border border-[#E5E3DC] rounded-2xl text-xs font-mono text-[#141413] leading-relaxed focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#1E3832]"
-                />
-              </div>
-            </div>
-
-            <div className="p-6 border-t border-[#E5E3DC] bg-[#FAF9F5] flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
+              {/* Dossier Bottom Actions Footer */}
+              <div className="p-4 sm:p-5 border-t border-[#E5E3DC] bg-[#FAF9F5] flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0">
                 <button
                   type="button"
-                  onClick={() => handleCopyDraft(eoiDraftBody)}
-                  className="px-4 py-2 rounded-xl bg-white border border-[#E5E3DC] text-xs font-bold text-[#141413] hover:bg-[#FAF9F5] transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs"
+                  onClick={() => {
+                    const target = op;
+                    setActiveDossierOpportunity(null);
+                    if (isTender) {
+                      handleOpenEoi(target);
+                    } else {
+                      handleOpenLetter(target);
+                    }
+                  }}
+                  className="flex-1 px-4 py-3 rounded-xl bg-[#1E3832] text-white text-xs font-bold hover:bg-[#2A4D45] transition-all flex items-center justify-center gap-2 cursor-pointer shadow-xs"
                 >
-                  {copiedDraft ? (
+                  {isTender ? (
                     <>
-                      <CheckCircle2 className="w-4 h-4 text-[#10B981]" />
-                      <span className="text-[#10B981]">Copied to Clipboard</span>
+                      <Send className="w-3.5 h-3.5 text-[#E2A03F]" />
+                      <span>{isPrepared ? 'Edit / Export Prepared EOI' : 'Prepare EOI'}</span>
                     </>
                   ) : (
                     <>
-                      <Copy className="w-4 h-4 text-[#8C887F]" />
-                      <span>Copy Draft</span>
+                      <FileText className="w-3.5 h-3.5 text-[#E2A03F]" />
+                      <span>{isPrepared ? 'Edit Neighbour Letter' : 'Prepare Neighbour Letter'}</span>
                     </>
                   )}
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() =>
-                    handleDownloadDraft(
-                      `eoi-${activeEoiOpportunity.id || 'tender'}.txt`,
-                      eoiDraftBody
-                    )
-                  }
-                  className="px-4 py-2 rounded-xl bg-white border border-[#E5E3DC] text-xs font-bold text-[#141413] hover:bg-[#FAF9F5] transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs"
+                <a
+                  href={noticeUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-4 py-3 rounded-xl bg-white border border-[#E5E3DC] text-[#141413] text-xs font-bold hover:bg-[#F2EFE8] transition-colors flex items-center justify-center gap-1.5"
                 >
-                  <Download className="w-4 h-4 text-[#1E3832]" />
-                  <span>Download Draft</span>
-                </button>
+                  <span>Validate Contract on GOV.UK</span>
+                  <ExternalLink className="w-3.5 h-3.5 text-[#1E3832]" />
+                </a>
               </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* 5. Full-Screen Editable Document Canvas: Expression of Interest (EOI) */}
+      {activeEoiOpportunity && (
+        <div className="fixed inset-0 z-[60] bg-[#FAF9F5] flex flex-col animate-in fade-in">
+          {/* Document Top Toolbar */}
+          <div className="bg-white border-b border-[#E5E3DC] px-4 sm:px-8 py-3.5 flex items-center justify-between gap-3 shrink-0 shadow-2xs">
+            <div className="flex items-center gap-3 min-w-0">
+              <button
+                type="button"
+                onClick={() => setActiveEoiOpportunity(null)}
+                className="p-2 rounded-xl text-[#57554F] hover:text-[#141413] hover:bg-[#FAF9F5] transition-colors cursor-pointer shrink-0"
+                aria-label="Back to radar"
+              >
+                <ArrowLeft className="w-5 h-5" />
+              </button>
+              <div className="min-w-0">
+                <h3 className="font-bold text-[#141413] text-sm sm:text-base truncate">
+                  Expression of Interest — {activeEoiOpportunity.title}
+                </h3>
+                <p className="text-[11px] font-mono text-[#8C887F] truncate">
+                  {practiceName} · {ribaReg} · Ref {activeEoiOpportunity.sourceId || activeEoiOpportunity.id}
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setActiveEoiOpportunity(null)}
+              className="p-2 rounded-xl text-[#8C887F] hover:text-[#141413] hover:bg-[#FAF9F5] transition-colors cursor-pointer shrink-0"
+              aria-label="Close document"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+
+          {/* A4 Document Paper Canvas */}
+          <div className="flex-1 overflow-y-auto p-3 sm:p-8">
+            <div className="max-w-3xl mx-auto bg-white rounded-2xl border border-[#E5E3DC] shadow-sm p-5 sm:p-10 space-y-6">
+              {/* Studio Letterhead Header */}
+              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 border-b-2 border-[#1E3832] pb-5">
+                <div>
+                  <h4 className="font-serif text-xl font-bold text-[#1E3832] tracking-tight">
+                    {practiceName}
+                  </h4>
+                  <p className="text-xs font-mono text-[#8C887F] uppercase tracking-wider mt-0.5">
+                    {ribaReg}
+                  </p>
+                  <p className="text-xs text-[#57554F] mt-1">{practiceAddress}</p>
+                  <p className="text-xs text-[#57554F]">{practicePhone} · {practiceEmail}</p>
+                </div>
+                <div className="sm:text-right text-xs text-[#8C887F] font-mono space-y-0.5 shrink-0">
+                  <p>Date: {new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
+                  <p className="text-[#1E3832] font-bold">
+                    Value: {formatValueRange(activeEoiOpportunity)}
+                  </p>
+                  <p>{activeEoiOpportunity.buyerOrApplicant || 'UK Contracting Authority'}</p>
+                </div>
+              </div>
+
+              {/* Editable Structured Body */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-[11px] font-mono uppercase tracking-wider text-[#8C887F]">
+                  <span>Editable Submission Document</span>
+                  <span>Edit before exporting to Word or PDF</span>
+                </div>
+                <textarea
+                  rows={20}
+                  value={eoiDraftBody}
+                  onChange={(e) => setEoiDraftBody(e.target.value)}
+                  className="w-full p-4 sm:p-5 bg-[#FAF9F5] border border-[#E5E3DC] rounded-xl text-xs sm:text-[13px] font-serif text-[#141413] leading-relaxed focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#1E3832] min-h-[420px]"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Sticky Bottom Export & Finalize Bar */}
+          <div className="bg-white border-t border-[#E5E3DC] px-4 sm:px-8 py-3.5 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => handleCopyDraft(eoiDraftBody)}
+                className="px-3.5 py-2 rounded-xl bg-[#FAF9F5] border border-[#E5E3DC] text-xs font-bold text-[#141413] hover:bg-white transition-colors flex items-center gap-1.5 cursor-pointer"
+              >
+                {copiedDraft ? (
+                  <>
+                    <CheckCircle2 className="w-4 h-4 text-[#10B981]" />
+                    <span className="text-[#10B981]">Copied</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-4 h-4 text-[#8C887F]" />
+                    <span>Copy Text</span>
+                  </>
+                )}
+              </button>
 
               <button
                 type="button"
-                onClick={() => handleMarkEoiPrepared(activeEoiOpportunity.id)}
-                className="px-5 py-2 rounded-xl bg-[#1E3832] text-white text-xs font-bold hover:bg-[#2A4D45] transition-all flex items-center gap-2 cursor-pointer shadow-xs"
+                onClick={handleDownloadWordEoi}
+                disabled={exportingDocx}
+                className="px-3.5 py-2 rounded-xl bg-[#FAF9F5] border border-[#E5E3DC] text-xs font-bold text-[#141413] hover:bg-white disabled:opacity-60 transition-colors flex items-center gap-1.5 cursor-pointer"
               >
-                <CheckCircle2 className="w-4 h-4 text-[#E2A03F]" />
-                <span>Mark as Prepared</span>
+                <Download className="w-4 h-4 text-[#1E3832]" />
+                <span>{exportingDocx ? 'Generating .docx...' : 'Download Word (.docx)'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() =>
+                  printEoiPdf(eoiDraftBody, {
+                    practiceName,
+                    ribaReg,
+                    practiceAddress,
+                    practicePhone,
+                    practiceEmail,
+                    principalName,
+                    projectTitle: activeEoiOpportunity.title,
+                    authorityName:
+                      activeEoiOpportunity.buyerOrApplicant || 'UK Contracting Authority',
+                    referenceId: activeEoiOpportunity.sourceId || activeEoiOpportunity.id,
+                  })
+                }
+                className="px-3.5 py-2 rounded-xl bg-[#FAF9F5] border border-[#E5E3DC] text-xs font-bold text-[#141413] hover:bg-white transition-colors flex items-center gap-1.5 cursor-pointer"
+              >
+                <Printer className="w-4 h-4 text-[#1E3832]" />
+                <span>Download / Print PDF</span>
               </button>
             </div>
+
+            <button
+              type="button"
+              onClick={() => handleMarkEoiPrepared(activeEoiOpportunity.id)}
+              className="px-5 py-2.5 rounded-xl bg-[#1E3832] text-white text-xs font-bold hover:bg-[#2A4D45] transition-all flex items-center gap-2 cursor-pointer shadow-xs ml-auto"
+            >
+              <CheckCircle2 className="w-4 h-4 text-[#E2A03F]" />
+              <span>Mark as Prepared</span>
+            </button>
           </div>
         </div>
       )}

@@ -34,6 +34,29 @@ function hasArchitectureOrConstructionCpv(codes: string[]): boolean {
   });
 }
 
+export function isArchitecturalCpv(codes?: string[]): boolean {
+  if (!Array.isArray(codes)) return false;
+  return codes.some((code) => String(code || '').trim().startsWith('71'));
+}
+
+const NON_ARCHITECTURAL_NOISE_RE =
+  /\b(tree\s+works?|tree\s+surgery|arboricultur\w*|grass\s+cutting|grounds\s+maintenance|weed\s+control|vegetation\s+management|gritting|winter\s+maintenance|salivary|saliva|clinical\s+trial|medical\s+survey|patient\s+survey|pathology\s+testing|school\s+meals?|catering\s+services?|fleet\s+vehicles?|refuse\s+collection|waste\s+collection|software\s+licen[cs]e|saas\s+platform|cyber\s+security|pest\s+control|security\s+guarding|laundry\s+services?)\b/i;
+
+/**
+ * Excludes clear non-architectural noise (tree surgery, grass cutting, clinical/salivary surveys,
+ * catering, IT licenses) while preserving genuine CPV 712* architectural commissions.
+ */
+export function isRelevantArchitecturalOpportunity(
+  title: string,
+  summary: string,
+  cpvCodes: string[]
+): boolean {
+  const combined = `${title} ${summary}`;
+  const isStrictArch = cpvCodes.some((c) => String(c).trim().startsWith('712')) || /\barchitect(?:ural|s)?\b/i.test(title);
+  if (isStrictArch) return true;
+  return !NON_ARCHITECTURAL_NOISE_RE.test(combined);
+}
+
 /**
  * Safely parse GLA `DD/MM/YYYY` date strings (e.g. `24/11/2026`),
  * guarding against typos such as `30/08/3034`.
@@ -129,6 +152,15 @@ function parseOcdsReleases(
       continue;
     }
 
+    const rawTitle = decodeHtmlEntities(String(release.tender.title));
+    const rawSummary = decodeHtmlEntities(
+      String(release.tender.description || options.defaultSummary)
+    );
+
+    if (!isRelevantArchitecturalOpportunity(rawTitle, rawSummary, cpvCandidates)) {
+      continue;
+    }
+
     const buyerParty = Array.isArray(release.parties)
       ? release.parties.find((p: any) => Array.isArray(p?.roles) && p.roles.includes('buyer'))
       : undefined;
@@ -146,6 +178,89 @@ function parseOcdsReleases(
     const rawAmount = release.tender?.value?.amount ?? release.tender?.minValue?.amount;
     const numericValue =
       typeof rawAmount === 'number' && rawAmount > 0 ? rawAmount : undefined;
+    const rawMin = release.tender?.minValue?.amount;
+    const numericMin =
+      typeof rawMin === 'number' && rawMin > 0 && (!numericValue || rawMin <= numericValue)
+        ? rawMin
+        : undefined;
+
+    // Hydrate buyer contacts from OCDS buyerParty.contactPoint and tender.contactPoint
+    const contacts: Opportunity['contacts'] = [];
+    const seenContacts = new Set<string>();
+    const contactSources = [buyerParty?.contactPoint, release.tender?.contactPoint];
+    for (const cp of contactSources) {
+      if (!cp || typeof cp !== 'object') continue;
+      const cName = typeof cp.name === 'string' ? decodeHtmlEntities(cp.name) : undefined;
+      const cEmail = typeof cp.email === 'string' ? cp.email.trim() : undefined;
+      const cPhone = typeof cp.telephone === 'string' ? cp.telephone.trim() : undefined;
+      const cUrl = typeof cp.url === 'string' ? cp.url.trim() : undefined;
+      if (cName || cEmail || cPhone) {
+        const key = `${cName || ''}|${cEmail || ''}|${cPhone || ''}`;
+        if (!seenContacts.has(key)) {
+          seenContacts.add(key);
+          contacts.push({
+            name: cName,
+            role: 'Procurement Contact',
+            email: cEmail,
+            phone: cPhone,
+          });
+        }
+      }
+      if (cUrl && cUrl.startsWith('http') && !seenContacts.has(cUrl)) {
+        seenContacts.add(cUrl);
+        contacts.push({
+          name: 'Procurement Portal',
+          role: 'Portal Link',
+          email: cUrl,
+        });
+      }
+    }
+
+    // Hydrate tender documents cleanly
+    const rawDocs = Array.isArray(release.tender?.documents) ? release.tender.documents : [];
+    const tenderDocuments: NonNullable<Opportunity['tenderDocuments']> = [];
+    const documentUrls: string[] = [];
+    for (const doc of rawDocs) {
+      const docUrl = typeof doc?.url === 'string' ? doc.url.trim() : '';
+      if (!docUrl.startsWith('http')) continue;
+      documentUrls.push(docUrl);
+      tenderDocuments.push({
+        title: typeof doc.title === 'string' && doc.title.trim()
+          ? decodeHtmlEntities(doc.title)
+          : typeof doc.description === 'string' && doc.description.trim()
+            ? decodeHtmlEntities(doc.description)
+            : 'Notice / Tender Document',
+        url: docUrl,
+        documentType: typeof doc.documentType === 'string' ? doc.documentType : undefined,
+        format: typeof doc.format === 'string' ? doc.format : undefined,
+      });
+    }
+
+    const submissionMethod = Array.isArray(release.tender?.submissionMethod)
+      ? release.tender.submissionMethod.map((m: unknown) => String(m)).filter(Boolean)
+      : undefined;
+    const submissionMethodDetailsRaw =
+      release.tender?.submissionMethodDetails ||
+      release.tender?.eligibilityCriteria ||
+      undefined;
+    const submissionMethodDetails =
+      typeof submissionMethodDetailsRaw === 'string' && submissionMethodDetailsRaw.trim()
+        ? decodeHtmlEntities(submissionMethodDetailsRaw)
+        : undefined;
+    const procurementMethodDetailsRaw =
+      release.tender?.procurementMethodDetails || release.tender?.procurementMethod || undefined;
+    const procurementMethodDetails =
+      typeof procurementMethodDetailsRaw === 'string' && procurementMethodDetailsRaw.trim()
+        ? decodeHtmlEntities(procurementMethodDetailsRaw)
+        : undefined;
+    const selectionCriteriaRaw =
+      release.tender?.selectionCriteria?.description ||
+      release.tender?.awardCriteriaDetails ||
+      undefined;
+    const selectionCriteria =
+      typeof selectionCriteriaRaw === 'string' && selectionCriteriaRaw.trim()
+        ? decodeHtmlEntities(selectionCriteriaRaw)
+        : undefined;
 
     const oppId = `${options.idPrefix}-${String(release.id).replace(/[^a-zA-Z0-9-]/g, '-')}`;
     const existing = byId.get(oppId);
@@ -160,23 +275,27 @@ function parseOcdsReleases(
       kind: 'tender',
       source: options.source,
       sourceId: String(release.id),
-      title: decodeHtmlEntities(String(release.tender.title)),
-      summary: decodeHtmlEntities(
-        String(release.tender.description || options.defaultSummary)
-      ),
+      title: rawTitle,
+      summary: rawSummary,
       postcode: postcode || 'UK',
       geo: { lat: 51.5074, lng: -0.1278, borough: locality },
       value: numericValue,
+      valueMin: numericMin,
       currency: String(release.tender?.value?.currency || 'GBP'),
       deadline: endDateRaw,
       status: 'new',
       procurementStage: stage,
-      cpvCodes: Array.from(new Set(cpvCandidates)).slice(0, 6),
+      cpvCodes: Array.from(new Set(cpvCandidates)).slice(0, 8),
       buyerOrApplicant: decodeHtmlEntities(buyerName),
       hasArchitectAgent: false,
-      contacts: [],
+      contacts,
       url: options.buildUrl(release),
-      documents: [],
+      documents: Array.from(new Set(documentUrls)).slice(0, 10),
+      tenderDocuments: tenderDocuments.slice(0, 10),
+      submissionMethod,
+      submissionMethodDetails,
+      procurementMethodDetails,
+      selectionCriteria,
       tags: [
         stage === 'tender' ? 'Open Tender' : 'Pre-Tender / Planning',
         options.sourceTag,
@@ -351,6 +470,14 @@ export async function fetchContractsFinderLive(): Promise<{
         continue;
       }
 
+      const rawRestTitle = decodeHtmlEntities(String(item.title));
+      const rawRestSummary = decodeHtmlEntities(
+        String(item.description || 'Official UK Government Contracts Finder notice.')
+      );
+      if (!isRelevantArchitecturalOpportunity(rawRestTitle, rawRestSummary, cpvTokens)) {
+        continue;
+      }
+
       // Compute upper ceiling value to prevent £1–£750M DPS frameworks leaking into Under-£30k filters
       const valueLow = Number(item.valueLow) || 0;
       const valueHigh = Number(item.valueHigh) || 0;
@@ -363,16 +490,24 @@ export async function fetchContractsFinderLive(): Promise<{
       const postcode =
         typeof item.postcode === 'string' && item.postcode.trim() ? item.postcode.trim() : 'UK';
 
+      const restContacts: Opportunity['contacts'] = [];
+      if (item.contactEmail || item.contactName || item.contactPhone) {
+        restContacts.push({
+          name: typeof item.contactName === 'string' ? decodeHtmlEntities(item.contactName) : undefined,
+          role: 'Procurement Contact',
+          email: typeof item.contactEmail === 'string' ? item.contactEmail.trim() : undefined,
+          phone: typeof item.contactPhone === 'string' ? item.contactPhone.trim() : undefined,
+        });
+      }
+
       byId.set(oppId, {
         schemaVersion: '1.0.0',
         id: oppId,
         kind: 'tender',
         source: 'contractsfinder.service.gov.uk',
         sourceId: noticeUuid,
-        title: decodeHtmlEntities(String(item.title)),
-        summary: decodeHtmlEntities(
-          String(item.description || 'Official UK Government Contracts Finder notice.')
-        ),
+        title: rawRestTitle,
+        summary: rawRestSummary,
         postcode,
         geo: {
           lat: 51.5074,
@@ -380,18 +515,27 @@ export async function fetchContractsFinderLive(): Promise<{
           borough: String(item.region || item.town || 'United Kingdom'),
         },
         value: effectiveCeiling > 0 ? effectiveCeiling : undefined,
+        valueMin: valueLow > 0 && valueHigh > valueLow ? valueLow : undefined,
         currency: 'GBP',
         deadline: deadlineRaw,
         status: 'new',
         procurementStage: stage,
-        cpvCodes: cpvTokens.slice(0, 6),
+        cpvCodes: cpvTokens.slice(0, 8),
         buyerOrApplicant: decodeHtmlEntities(
           String(item.organisationName || 'UK Contracting Authority')
         ),
         hasArchitectAgent: false,
-        contacts: [],
+        contacts: restContacts,
         url: `https://www.contractsfinder.service.gov.uk/Notice/${encodeURIComponent(noticeUuid)}`,
         documents: [],
+        submissionMethodDetails:
+          typeof item.approachToMarket === 'string' && item.approachToMarket.trim()
+            ? decodeHtmlEntities(item.approachToMarket)
+            : undefined,
+        procurementMethodDetails:
+          typeof item.noticeType === 'string' && item.noticeType.trim()
+            ? decodeHtmlEntities(item.noticeType)
+            : undefined,
         tags: [
           stage === 'tender' ? 'Open Tender' : 'Pre-Tender / Planning',
           'Contracts Finder',
@@ -607,8 +751,16 @@ export async function fetchAllLiveOpportunities(options?: {
   if (cfRes.error) errors.push(cfRes.error);
   if (glaRes.error) errors.push(glaRes.error);
 
-  // Interleave sub-£30k CF notices, Find a Tender notices, and broad CF notices cleanly
-  const mergedTenders = [...cfRes.items, ...ftsRes.items];
+  // Sort tenders so CPV 71* (Architecture, Engineering & Surveying) appears first ahead of general 45* construction
+  const mergedTenders = [...cfRes.items, ...ftsRes.items].sort((a, b) => {
+    const aArch = isArchitecturalCpv(a.cpvCodes) ? 0 : 1;
+    const bArch = isArchitecturalCpv(b.cpvCodes) ? 0 : 1;
+    if (aArch !== bArch) return aArch - bArch;
+    const aOpen = a.procurementStage === 'tender' ? 0 : 1;
+    const bOpen = b.procurementStage === 'tender' ? 0 : 1;
+    if (aOpen !== bOpen) return aOpen - bOpen;
+    return (b.firstSeenAt || '').localeCompare(a.firstSeenAt || '');
+  });
   const combined = [...mergedTenders, ...glaRes.items];
 
   const payload: LiveFeedResult = {

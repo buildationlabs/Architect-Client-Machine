@@ -1152,3 +1152,89 @@ test('System Audit Log: records lead status updates, CMS content changes, and fa
     'system-audit-log-security-auth-anomalies-2026-10-28-to-2026-11-04.csv'
   );
 });
+
+test('GOV.UK Architectural Relevance & Dossier Schema Hydration: filters non-architectural noise and validates hydrated contract fields', async () => {
+  const {
+    isRelevantArchitecturalOpportunity,
+    isArchitecturalCpv,
+  } = await import('../providers/uk-gov-live');
+
+  // 1. Noise exclusion on general CPV 45*/77* style descriptions
+  assert.equal(
+    isRelevantArchitecturalOpportunity(
+      'Borough Tree Works & Arboricultural Maintenance 2026',
+      'Annual tree surgery and highway grass cutting framework.',
+      ['45112710']
+    ),
+    false,
+    'Tree surgery and grass cutting noise must be excluded'
+  );
+
+  assert.equal(
+    isRelevantArchitecturalOpportunity(
+      'Clinical Salivary Testing & Patient Survey Programme',
+      'Regional pathology testing and medical survey delivery.',
+      ['45000000']
+    ),
+    false,
+    'Salivary/medical survey noise must be excluded'
+  );
+
+  // 2. Genuine CPV 712* / Architectural titles stay visible even if context mentions grounds/trees
+  assert.equal(
+    isRelevantArchitecturalOpportunity(
+      'RIBA Stage 1-4 Architectural Design Services for Civic Museum',
+      'Includes landscape courtyard and heritage refurbishment around mature trees.',
+      ['71200000']
+    ),
+    true,
+    'CPV 712* architectural design commissions must be retained'
+  );
+
+  // 3. CPV 71* classification helper distinguishes architecture/design from general construction 45*
+  assert.equal(isArchitecturalCpv(['71220000']), true);
+  assert.equal(isArchitecturalCpv(['45210000']), false);
+
+  // 4. OpportunitySchema validates rich hydrated dossier metadata
+  const hydrated = OpportunitySchema.parse({
+    id: 'fts-arch-dossier-1',
+    source: 'find-tender.service.gov.uk',
+    sourceId: '2026/S 000-019482',
+    kind: 'tender',
+    title: 'Multi-Disciplinary Architectural & Heritage Lead Consultant',
+    summary: 'Full architectural feasibility through RIBA Stage 5 delivery for listed pavilion.',
+    buyerOrApplicant: 'Royal Borough of Kensington and Chelsea',
+    postcode: 'W8 7NX',
+    valueMin: 45000,
+    value: 140000,
+    procurementStage: 'tender',
+    cpvCodes: ['71221000'],
+    submissionMethod: ['electronicSubmission'],
+    submissionMethodDetails: 'Submit SQ and fee proposal via the London Tenders Portal before 12:00 GMT.',
+    procurementMethodDetails: 'Open procedure above UK threshold.',
+    selectionCriteria: 'RIBA Chartered Practice + Grade II heritage experience.',
+    contacts: [
+      {
+        name: 'Procurement Architecture Desk',
+        role: 'Contracting Authority',
+        email: 'tenders@rbkc.gov.uk',
+        phone: '+44 20 7946 0199',
+      },
+    ],
+    documents: ['https://www.find-tender.service.gov.uk/Notice/doc-1.pdf'],
+    tenderDocuments: [
+      {
+        title: 'Architectural Design Brief & RIBA Scope.pdf',
+        url: 'https://www.find-tender.service.gov.uk/Notice/doc-1.pdf',
+        documentType: 'tenderNotice',
+      },
+    ],
+    firstSeenAt: '2026-12-01T09:00:00.000Z',
+    tags: ['tender'],
+  });
+
+  assert.equal(hydrated.valueMin, 45000);
+  assert.equal(hydrated.contacts[0]?.email, 'tenders@rbkc.gov.uk');
+  assert.equal(hydrated.tenderDocuments?.[0]?.title, 'Architectural Design Brief & RIBA Scope.pdf');
+  assert.ok(hydrated.submissionMethodDetails?.includes('London Tenders Portal'));
+});

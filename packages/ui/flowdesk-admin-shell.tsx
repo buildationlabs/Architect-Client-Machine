@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -25,6 +25,7 @@ import {
   RotateCw,
   Clock,
   Sparkles,
+  Bookmark,
 } from 'lucide-react';
 import { useAdminAuth } from './admin-auth-guard';
 import { isRadarPwaMode } from '../config/console-mode';
@@ -69,6 +70,64 @@ export function FlowdeskAdminShell({
   const profile = resolvePracticeProfile(clientId);
   const brandTitle = profile.shortName;
   const staffName = profile.principalName.split(/[&,]/)[0]?.trim() || (isLoft ? 'Harrison' : 'Julian');
+  const initials =
+    brandTitle
+      .split(/\s+/)
+      .filter((w) => /^[a-zA-Z]/.test(w))
+      .slice(0, 2)
+      .map((w) => w[0].toUpperCase())
+      .join('') || 'AC';
+
+  const isRadarWorkspace =
+    radarPwa ||
+    pathname.startsWith('/admin/opportunities') ||
+    pathname.startsWith('/admin/lookup');
+
+  const [mobileRadarTab, setMobileRadarTab] = useState<'tenders' | 'planning' | 'saved'>('tenders');
+  const [radarSyncing, setRadarSyncing] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const tabParam = params.get('tab');
+    if (tabParam === 'planning' || tabParam === 'saved' || tabParam === 'tenders') {
+      setMobileRadarTab(tabParam);
+    }
+
+    const handleTabChange = (e: Event) => {
+      const detail = (e as CustomEvent<'tenders' | 'planning' | 'saved'>).detail;
+      if (detail) setMobileRadarTab(detail);
+    };
+    const handleSyncState = (e: Event) => {
+      const detail = (e as CustomEvent<boolean>).detail;
+      setRadarSyncing(Boolean(detail));
+    };
+
+    window.addEventListener('acm:radar-tab-change', handleTabChange);
+    window.addEventListener('acm:radar-sync-state', handleSyncState);
+    return () => {
+      window.removeEventListener('acm:radar-tab-change', handleTabChange);
+      window.removeEventListener('acm:radar-sync-state', handleSyncState);
+    };
+  }, [pathname]);
+
+  const handleMobileNavTab = (target: 'tenders' | 'planning' | 'saved' | 'lookup') => {
+    if (target === 'lookup') {
+      router.push(`/admin/lookup?client=${clientId}`);
+      return;
+    }
+    setMobileRadarTab(target);
+    if (pathname.startsWith('/admin/opportunities')) {
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('acm:radar-tab-select', { detail: target }));
+        const url = new URL(window.location.href);
+        url.searchParams.set('tab', target);
+        window.history.replaceState({}, '', url.toString());
+      }
+    } else {
+      router.push(`/admin/opportunities?client=${clientId}&tab=${target}`);
+    }
+  };
 
   const allNavItems = [
     {
@@ -182,11 +241,11 @@ export function FlowdeskAdminShell({
 
   return (
     <div className="min-h-screen bg-[#FAF9F5] text-[#141413] flex flex-col lg:flex-row antialiased selection:bg-[#E2A03F]/20">
-      {/* 1. Left Sidebar Navigation */}
+      {/* 1. Left Sidebar Navigation (hidden on mobile <1024px in Radar/PWA workspace) */}
       <aside
-        className={`bg-white border-r border-[#E5E3DC] transition-all duration-300 flex flex-col justify-between shrink-0 z-30 ${
-          sidebarOpen ? 'w-full lg:w-64' : 'w-full lg:w-20'
-        }`}
+        className={`bg-white border-r border-[#E5E3DC] transition-all duration-300 flex-col justify-between shrink-0 z-30 ${
+          isRadarWorkspace ? 'hidden lg:flex' : 'flex'
+        } ${sidebarOpen ? 'w-full lg:w-64' : 'w-full lg:w-20'}`}
       >
         <div className="p-6 space-y-6">
           {/* Brand Header */}
@@ -312,8 +371,60 @@ export function FlowdeskAdminShell({
 
       {/* 2. Main Executive Content Viewport */}
       <div className="flex-1 flex flex-col min-w-0 overflow-y-auto">
-        {/* Top Executive Header Bar */}
-        <header className="bg-white border-b border-[#E5E3DC] px-6 sm:px-8 lg:px-10 py-5 flex items-center justify-between gap-4 sticky top-0 z-20">
+        {/* Sleek 52px Sticky Top Bar on Mobile (<1024px) for Radar / PWA Workspace */}
+        {isRadarWorkspace && (
+          <header className="lg:hidden sticky top-0 z-30 h-[52px] bg-white/95 backdrop-blur-md border-b border-[#E5E3DC] px-3.5 flex items-center justify-between gap-2">
+            <Link
+              href={`/admin/opportunities?client=${clientId}`}
+              className="flex items-center gap-2.5 min-w-0"
+            >
+              <div className="w-8 h-8 rounded-xl bg-[#1E3832] text-white flex items-center justify-center font-serif text-sm font-bold shrink-0">
+                {initials}
+              </div>
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-[#141413] truncate leading-tight">
+                  {brandTitle} Radar
+                </p>
+              </div>
+            </Link>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              {pathname.startsWith('/admin/opportunities') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (typeof window !== 'undefined') {
+                      window.dispatchEvent(new CustomEvent('acm:radar-sync-request'));
+                    }
+                  }}
+                  disabled={radarSyncing}
+                  className="px-3 py-1.5 rounded-full bg-[#1E3832] text-white text-[11px] font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                >
+                  <RotateCw
+                    className={`w-3 h-3 text-[#E2A03F] ${radarSyncing ? 'animate-spin' : ''}`}
+                  />
+                  <span>{radarSyncing ? 'Syncing' : 'Sync'}</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => void logout()}
+                className="p-2 rounded-full text-[#8C887F] hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+                title="Sign Out"
+                aria-label="Sign Out"
+              >
+                <LogOut className="w-4 h-4" />
+              </button>
+            </div>
+          </header>
+        )}
+
+        {/* Top Executive Header Bar (Desktop lg+ in Radar workspace; all viewports elsewhere) */}
+        <header
+          className={`bg-white border-b border-[#E5E3DC] px-6 sm:px-8 lg:px-10 py-5 items-center justify-between gap-4 sticky top-0 z-20 ${
+            isRadarWorkspace ? 'hidden lg:flex' : 'flex'
+          }`}
+        >
           <div>
             <h1 className="font-sans text-xl sm:text-2xl font-extrabold text-[#141413] tracking-tight">
               Welcome back, {staffName}!
@@ -417,10 +528,50 @@ export function FlowdeskAdminShell({
         </header>
 
         {/* Dynamic Screen Content */}
-        <main className="p-6 sm:p-8 lg:p-10 space-y-8 flex-1">
+        <main
+          className={`flex-1 ${
+            isRadarWorkspace
+              ? 'px-3.5 pt-3 pb-24 sm:px-6 lg:p-10 space-y-4 lg:space-y-8'
+              : 'p-6 sm:p-8 lg:p-10 space-y-8'
+          }`}
+        >
           {children}
         </main>
       </div>
+
+      {/* Fixed Bottom Mobile Navigation Bar (<1024px) */}
+      {isRadarWorkspace && (
+        <nav
+          aria-label="Mobile Radar Navigation"
+          className="lg:hidden fixed bottom-0 inset-x-0 z-40 h-16 bg-white/95 backdrop-blur-md border-t border-[#E5E3DC] px-2 flex items-center justify-around shadow-[0_-4px_20px_rgba(0,0,0,0.05)]"
+        >
+          {(
+            [
+              { key: 'tenders', label: 'Tenders', icon: Radar, active: pathname.startsWith('/admin/opportunities') && mobileRadarTab === 'tenders' },
+              { key: 'planning', label: 'Planning', icon: Building, active: pathname.startsWith('/admin/opportunities') && mobileRadarTab === 'planning' },
+              { key: 'lookup', label: 'Lookup', icon: Search, active: pathname.startsWith('/admin/lookup') },
+              { key: 'saved', label: 'Saved', icon: Bookmark, active: pathname.startsWith('/admin/opportunities') && mobileRadarTab === 'saved' },
+            ] as const
+          ).map((item) => {
+            const Icon = item.icon;
+            return (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => handleMobileNavTab(item.key)}
+                className={`flex flex-col items-center justify-center gap-0.5 px-3 py-1.5 rounded-2xl min-w-[68px] transition-colors cursor-pointer ${
+                  item.active
+                    ? 'text-[#1E3832] bg-[#FAF9F5] font-bold'
+                    : 'text-[#8C887F] hover:text-[#141413] font-medium'
+                }`}
+              >
+                <Icon className={`w-4 h-4 ${item.active ? 'text-[#1E3832]' : ''}`} />
+                <span className="text-[11px] leading-none">{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+      )}
 
       {/* 3. Add New Commission Modal */}
       {isCommissionModalOpen && (

@@ -37,6 +37,7 @@ export const OpportunitySchema = z.object({
     })
     .optional(),
   value: z.number().nonnegative().optional(),
+  valueMin: z.number().nonnegative().optional(),
   currency: z.string().default('GBP'),
   deadline: z.string().optional(),
   status: z
@@ -58,6 +59,20 @@ export const OpportunitySchema = z.object({
   url: z.string().optional(),
   procurementStage: z.enum(['tender', 'planning']).optional(),
   cpvCodes: z.array(z.string()).optional(),
+  submissionMethod: z.array(z.string()).optional(),
+  submissionMethodDetails: z.string().optional(),
+  procurementMethodDetails: z.string().optional(),
+  selectionCriteria: z.string().optional(),
+  tenderDocuments: z
+    .array(
+      z.object({
+        title: z.string().optional(),
+        url: z.string(),
+        documentType: z.string().optional(),
+        format: z.string().optional(),
+      })
+    )
+    .optional(),
   documents: z.array(z.string()).default([]),
   tags: z.array(z.string()).default([]),
   matchScore: z.number().min(0).max(100).optional(),
