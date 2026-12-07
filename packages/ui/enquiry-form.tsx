@@ -344,13 +344,13 @@ export function EnquiryForm({ config }: EnquiryFormProps) {
             className="px-4 py-2 text-xs font-medium border hover:bg-[#F2EFE9] transition-colors whitespace-nowrap shrink-0"
             style={{ borderColor: config.brand.colors.border }}
           >
-            Submit Another Test Enquiry
+            Submit Another Enquiry
           </button>
           <a
-            href="/admin"
+            href={config.clientId === 'demo-loft' ? '/projects?client=demo-loft' : '/projects'}
             className="text-xs font-medium underline underline-offset-4 text-[#141413] hover:opacity-80"
           >
-            Inspect Lead in CRM Dashboard (/admin) →
+            Explore Completed Projects →
           </a>
         </div>
       </div>

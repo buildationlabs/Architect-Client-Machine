@@ -6,7 +6,7 @@ import { AiChatWidget } from './ai-chat-widget';
 import { CookieConsentBanner } from './cookie-consent-banner';
 import { ScrollProgressBar } from './motion-primitives';
 import { ChunkErrorRecovery } from './chunk-error-recovery';
-import { Phone, Mail, Compass, ArrowUpRight } from 'lucide-react';
+import { Phone, Mail, ArrowUpRight } from 'lucide-react';
 
 export interface SiteShellProps {
   config: ClientConfig;
@@ -58,38 +58,11 @@ export function SiteShell({
             </a>
           </div>
 
-          {/* Right: Live Sales Niche Switcher Pill & Admin Link */}
-          <div className="flex items-center gap-2.5">
-            <div className="inline-flex items-center gap-1 bg-[#E2A03F] text-[#141413] px-3 py-1 rounded-full text-[11px] font-medium shadow-2xs">
-              <span className="font-semibold hidden md:inline">Demo Switcher:</span>
-              <Link
-                href="?client=demo-architect"
-                className={`px-2 py-0.5 rounded-full transition-all ${
-                  activeClientId === 'demo-architect'
-                    ? 'bg-[#1E3832] text-white font-semibold'
-                    : 'hover:bg-white/30 text-[#141413]'
-                }`}
-              >
-                🏛️ Architecture
-              </Link>
-              <Link
-                href="?client=demo-loft"
-                className={`px-2 py-0.5 rounded-full transition-all ${
-                  activeClientId === 'demo-loft'
-                    ? 'bg-[#1E3832] text-white font-semibold'
-                    : 'hover:bg-white/30 text-[#141413]'
-                }`}
-              >
-                📐 Loft &amp; Extensions
-              </Link>
-            </div>
-
-            <Link
-              href={withClientParam('/admin', activeClientId)}
-              className="text-xs font-mono text-[#57554F] hover:text-[#141413] underline underline-offset-2 hidden sm:inline"
-            >
-              CRM Console →
-            </Link>
+          {/* Right: Practice Registration & Opening Hours (clean studio display, zero switcher/admin links) */}
+          <div className="hidden md:flex items-center gap-4 text-[11px] font-mono text-[#57554F]">
+            <span>{config.brand.registrationBadge}</span>
+            <span className="text-[#D5D1C7]">•</span>
+            <span>{config.contact.openingHours}</span>
           </div>
         </div>
       </div>

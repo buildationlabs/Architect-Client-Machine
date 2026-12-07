@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import {
   LayoutDashboard,
   Users,
@@ -41,7 +41,6 @@ export function FlowdeskAdminShell({
 }: FlowdeskAdminShellProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const searchParams = useSearchParams();
   const { logout, signedInEmail } = useAdminAuth();
   const [sidebarOpen, setSidebarOpen] = useState(true);
 
@@ -133,12 +132,6 @@ export function FlowdeskAdminShell({
   const navItems = radarPwa
     ? allNavItems.filter((item) => item.radarAllowed)
     : allNavItems;
-
-  const handleNicheSwitch = (targetNiche: 'demo-architect' | 'demo-loft') => {
-    const params = new URLSearchParams(searchParams?.toString() || '');
-    params.set('client', targetNiche);
-    router.push(`${pathname}?${params.toString()}`);
-  };
 
   const handleSaveCommission = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -273,41 +266,8 @@ export function FlowdeskAdminShell({
           </div>
         </div>
 
-        {/* Sidebar Footer: Niche Switcher & Profile */}
+        {/* Sidebar Footer: Account Profile & Actions */}
         <div className="p-6 border-t border-[#E5E3DC] space-y-4">
-          {/* Dual-Niche Live Switcher */}
-          {sidebarOpen && (
-            <div className="space-y-1.5">
-              <span className="text-[10px] font-mono uppercase tracking-wider text-[#8C887F]">
-                Active Client Environment
-              </span>
-              <div className="grid grid-cols-2 gap-1 p-1 bg-[#FAF9F5] rounded-xl border border-[#E5E3DC]">
-                <button
-                  type="button"
-                  onClick={() => handleNicheSwitch('demo-architect')}
-                  className={`py-1.5 text-[11px] font-bold rounded-lg transition-all cursor-pointer ${
-                    !isLoft
-                      ? 'bg-white text-[#141413] shadow-xs'
-                      : 'text-[#8C887F] hover:text-[#141413]'
-                  }`}
-                >
-                  🏛️ Architect
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleNicheSwitch('demo-loft')}
-                  className={`py-1.5 text-[11px] font-bold rounded-lg transition-all cursor-pointer ${
-                    isLoft
-                      ? 'bg-white text-[#141413] shadow-xs'
-                      : 'text-[#8C887F] hover:text-[#141413]'
-                  }`}
-                >
-                  📐 Loft Studio
-                </button>
-              </div>
-            </div>
-          )}
-
           {/* User Profile & Actions */}
           <div className="flex items-center justify-between pt-2">
             <div className="flex items-center gap-2.5 min-w-0">
