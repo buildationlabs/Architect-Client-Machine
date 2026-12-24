@@ -1,5 +1,24 @@
 import dns from 'node:dns';
 import type { Opportunity } from '../core/schemas';
+import {
+  EXPLICIT_ARCHITECTURAL_PHRASE_RE,
+  classifyPlanningWorkType,
+  hasCandidateBuildingOrArchCpv,
+  isArchitectAndDesignScope,
+  isArchitecturalCpv,
+  isGenuineArchitecturalPlanningNotice,
+  isRelevantArchitecturalOpportunity,
+  isStrictArchitecturalCpv,
+} from '../core/architectural-filter';
+
+export {
+  classifyPlanningWorkType,
+  isArchitectAndDesignScope,
+  isArchitecturalCpv,
+  isGenuineArchitecturalPlanningNotice,
+  isRelevantArchitecturalOpportunity,
+  isStrictArchitecturalCpv,
+};
 
 // Prefer IPv4 DNS resolution so Node fetch never stalls on broken IPv6 routes to GOV.UK APIs
 try {
@@ -14,8 +33,6 @@ export interface LiveFeedResult {
   fetchedAt: string;
 }
 
-const ARCH_CONSTRUCTION_CPV_PREFIXES = ['71', '45'];
-
 function decodeHtmlEntities(str: string): string {
   return str
     .replace(/&amp;/g, '&')
@@ -25,36 +42,6 @@ function decodeHtmlEntities(str: string): string {
     .replace(/&gt;/g, '>')
     .replace(/\s+/g, ' ')
     .trim();
-}
-
-function hasArchitectureOrConstructionCpv(codes: string[]): boolean {
-  return codes.some((code) => {
-    const clean = String(code || '').trim();
-    return ARCH_CONSTRUCTION_CPV_PREFIXES.some((prefix) => clean.startsWith(prefix));
-  });
-}
-
-export function isArchitecturalCpv(codes?: string[]): boolean {
-  if (!Array.isArray(codes)) return false;
-  return codes.some((code) => String(code || '').trim().startsWith('71'));
-}
-
-const NON_ARCHITECTURAL_NOISE_RE =
-  /\b(tree\s+works?|tree\s+surgery|arboricultur\w*|grass\s+cutting|grounds\s+maintenance|weed\s+control|vegetation\s+management|gritting|winter\s+maintenance|salivary|saliva|clinical\s+trial|medical\s+survey|patient\s+survey|pathology\s+testing|school\s+meals?|catering\s+services?|fleet\s+vehicles?|refuse\s+collection|waste\s+collection|software\s+licen[cs]e|saas\s+platform|cyber\s+security|pest\s+control|security\s+guarding|laundry\s+services?)\b/i;
-
-/**
- * Excludes clear non-architectural noise (tree surgery, grass cutting, clinical/salivary surveys,
- * catering, IT licenses) while preserving genuine CPV 712* architectural commissions.
- */
-export function isRelevantArchitecturalOpportunity(
-  title: string,
-  summary: string,
-  cpvCodes: string[]
-): boolean {
-  const combined = `${title} ${summary}`;
-  const isStrictArch = cpvCodes.some((c) => String(c).trim().startsWith('712')) || /\barchitect(?:ural|s)?\b/i.test(title);
-  if (isStrictArch) return true;
-  return !NON_ARCHITECTURAL_NOISE_RE.test(combined);
 }
 
 /**
@@ -148,14 +135,19 @@ function parseOcdsReleases(
         : []),
     ].filter((c): c is string => typeof c === 'string' && c.length > 0);
 
-    if (!hasArchitectureOrConstructionCpv(cpvCandidates)) {
-      continue;
-    }
-
     const rawTitle = decodeHtmlEntities(String(release.tender.title));
     const rawSummary = decodeHtmlEntities(
       String(release.tender.description || options.defaultSummary)
     );
+
+    if (
+      cpvCandidates.length > 0 &&
+      !hasCandidateBuildingOrArchCpv(cpvCandidates) &&
+      !EXPLICIT_ARCHITECTURAL_PHRASE_RE.test(`${rawTitle} ${rawSummary}`) &&
+      !/\bARB\b/.test(`${rawTitle} ${rawSummary}`)
+    ) {
+      continue;
+    }
 
     if (!isRelevantArchitecturalOpportunity(rawTitle, rawSummary, cpvCandidates)) {
       continue;
@@ -262,11 +254,19 @@ function parseOcdsReleases(
         ? decodeHtmlEntities(selectionCriteriaRaw)
         : undefined;
 
-    const oppId = `${options.idPrefix}-${String(release.id).replace(/[^a-zA-Z0-9-]/g, '-')}`;
-    const existing = byId.get(oppId);
-    // Prefer 'tender' over 'planning' if duplicate ID exists across both feeds
-    if (existing && existing.procurementStage === 'tender') {
+    const normalizedKey = `${decodeHtmlEntities(buyerName).toLowerCase()}::${rawTitle.toLowerCase()}`;
+    const existingEntry = Array.from(byId.values()).find(
+      (item) =>
+        `${(item.buyerOrApplicant || '').toLowerCase()}::${item.title.toLowerCase()}` === normalizedKey
+    );
+    const oppId = `${options.idPrefix}-${String(release.ocid || release.id).replace(/[^a-zA-Z0-9-]/g, '-')}`;
+    const existing = byId.get(oppId) || existingEntry;
+    // Prefer 'tender' over 'planning' if duplicate OCID or matching buyer+title already exists
+    if (existing && (existing.procurementStage === 'tender' || stage === 'planning')) {
       continue;
+    }
+    if (existingEntry) {
+      byId.delete(existingEntry.id);
     }
 
     const opp: Opportunity = {
@@ -312,9 +312,62 @@ function parseOcdsReleases(
 
 /**
  * 1. Live Find a Tender OCDS API (Zero API Key)
- * Queries both `stages=tender` and `stages=planning` separately (comma-joined stages returns 0).
- * Strictly excludes `'award'` releases and expired tenders, filtering to CPV 71* and 45*.
+ * Paginates both `stages=tender` and `stages=planning` across up to 5 pages (`limit=100`, following
+ * `links.next`), excluding `'award'` releases and expired tenders, and applying the strict 2-part
+ * UK architectural relevance gate.
  */
+async function fetchFindATenderStagePaginated(
+  initialUrl: string,
+  feedStage: 'tender' | 'planning',
+  headers: Record<string, string>,
+  maxPages = 5
+): Promise<{ releases: Array<{ release: any; feedStage: 'tender' | 'planning' }>; error?: string }> {
+  const collected: Array<{ release: any; feedStage: 'tender' | 'planning' }> = [];
+  const visitedUrls = new Set<string>();
+  let nextUrl: string | null = initialUrl;
+
+  for (let page = 0; page < maxPages && nextUrl; page++) {
+    if (visitedUrls.has(nextUrl)) break;
+    visitedUrls.add(nextUrl);
+
+    try {
+      const res: Response = await fetch(nextUrl, {
+        headers,
+        cache: 'no-store',
+        signal: AbortSignal.timeout(15_000),
+      });
+
+      if (!res.ok) {
+        if (page === 0) {
+          return { releases: [], error: `Find a Tender (${feedStage}) HTTP ${res.status}` };
+        }
+        break;
+      }
+
+      const json = (await res.json()) as { releases?: any[]; links?: { next?: string } };
+      const pageReleases = Array.isArray(json?.releases) ? json.releases : [];
+      if (pageReleases.length === 0) break;
+
+      for (const release of pageReleases) {
+        collected.push({ release, feedStage });
+      }
+
+      const candidateNext = typeof json?.links?.next === 'string' ? json.links.next.trim() : '';
+      nextUrl = candidateNext.startsWith('http') ? candidateNext : null;
+    } catch (err) {
+      if (page === 0) {
+        return {
+          releases: [],
+          error: `Find a Tender (${feedStage}) error: ${err instanceof Error ? err.message : String(err)}`,
+        };
+      }
+      break;
+    }
+  }
+
+  return { releases: collected };
+}
+
 export async function fetchFindATenderLive(): Promise<{
   items: Opportunity[];
   error?: string;
@@ -325,37 +378,29 @@ export async function fetchFindATenderLive(): Promise<{
   };
 
   try {
-    const [tenderRes, planningRes] = await Promise.all([
-      fetch(
+    const [tenderPages, planningPages] = await Promise.all([
+      fetchFindATenderStagePaginated(
         'https://www.find-tender.service.gov.uk/api/1.0/ocdsReleasePackages?stages=tender&limit=100',
-        { headers, cache: 'no-store', signal: AbortSignal.timeout(22_000) }
+        'tender',
+        headers,
+        5
       ),
-      fetch(
+      fetchFindATenderStagePaginated(
         'https://www.find-tender.service.gov.uk/api/1.0/ocdsReleasePackages?stages=planning&limit=100',
-        { headers, cache: 'no-store', signal: AbortSignal.timeout(22_000) }
+        'planning',
+        headers,
+        5
       ),
     ]);
 
-    if (!tenderRes.ok && !planningRes.ok) {
+    if (tenderPages.error && planningPages.error) {
       return {
         items: [],
-        error: `Find a Tender returned HTTP ${tenderRes.status} / ${planningRes.status}`,
+        error: `${tenderPages.error} · ${planningPages.error}`,
       };
     }
 
-    const tenderJson = tenderRes.ok ? await tenderRes.json() : { releases: [] };
-    const planningJson = planningRes.ok ? await planningRes.json() : { releases: [] };
-
-    const allReleases: Array<{ release: any; feedStage: 'tender' | 'planning' }> = [
-      ...(Array.isArray(tenderJson?.releases) ? tenderJson.releases : []).map((release: any) => ({
-        release,
-        feedStage: 'tender' as const,
-      })),
-      ...(Array.isArray(planningJson?.releases) ? planningJson.releases : []).map((release: any) => ({
-        release,
-        feedStage: 'planning' as const,
-      })),
-    ];
+    const allReleases = [...tenderPages.releases, ...planningPages.releases];
 
     const items = parseOcdsReleases(allReleases, {
       source: 'find-tender.service.gov.uk',
@@ -376,208 +421,208 @@ export async function fetchFindATenderLive(): Promise<{
   }
 }
 
+const STRICT_CF_CPV_CODES = [
+  '71200000',
+  '71210000',
+  '71220000',
+  '71221000',
+  '71240000',
+  '71250000',
+  '71400000',
+];
+
+const TARGETED_CF_KEYWORDS = [
+  'architect',
+  'architectural',
+  'RIBA',
+  'ARB',
+  'listed building',
+  'conservation',
+  'planning consultancy',
+  'design team',
+  'refurbishment',
+];
+
 /**
- * 2. Live Contracts Finder OCDS + REST v2 API (Zero API Key)
- * Queries fast Contracts Finder OCDS Search (tender + planning, last 45 days) for broad CPV 71* / 45*
- * plus targeted REST v2 sub-£30k CPV 71000000 notices. Computes effective ceiling value so multi-million
- * DPS frameworks never falsely appear under "Under £30,000".
+ * 2. Live Contracts Finder REST v2 API (Zero API Key)
+ * Queries Contracts Finder across strict CPV 712* / 714* codes plus 9 human architectural keywords,
+ * deduplicates by notice UUID, excludes awards/expired deadlines, and applies the strict 2-part
+ * UK architectural relevance gate. Computes upper ceiling value so DPS frameworks do not leak into
+ * Under-£30k filters.
  */
 export async function fetchContractsFinderLive(): Promise<{
   items: Opportunity[];
   error?: string;
 }> {
-  const publishedFrom45d = new Date(Date.now() - 45 * 86_400_000).toISOString();
   const publishedFrom180d = new Date(Date.now() - 180 * 86_400_000).toISOString();
-  const ocdsBase = 'https://www.contractsfinder.service.gov.uk/Published/Notices/OCDS/Search';
   const restEndpoint = 'https://www.contractsfinder.service.gov.uk/api/rest/2/search_notices/json';
 
-  const getHeaders = {
-    Accept: 'application/json',
-    'User-Agent': 'Mozilla/5.0',
-  };
   const postHeaders = {
     'Content-Type': 'application/json',
     Accept: 'application/json',
     'User-Agent': 'Mozilla/5.0',
   };
 
-  try {
-    const [ocdsRes, sub30Res] = await Promise.all([
-      fetch(
-        `${ocdsBase}?stages=tender,planning&limit=100&publishedFrom=${encodeURIComponent(publishedFrom45d)}`,
-        { headers: getHeaders, cache: 'no-store', signal: AbortSignal.timeout(22_000) }
-      ),
-      fetch(restEndpoint, {
-        method: 'POST',
-        headers: postHeaders,
-        body: JSON.stringify({
-          searchCriteria: {
-            types: ['Contract', 'Pipeline'],
-            statuses: ['Open', 'Pipeline'],
-            cpvCodes: ['71000000'],
-            publishedFrom: publishedFrom180d,
-            valueTo: 30000,
-          },
-          size: 25,
-        }),
-        cache: 'no-store',
-        signal: AbortSignal.timeout(22_000),
-      }).catch(() => null),
-    ]);
+  const queryPayloads: Array<{ label: string; body: Record<string, unknown> }> = [
+    {
+      label: 'cpv-strict',
+      body: {
+        searchCriteria: {
+          types: ['Contract', 'Pipeline'],
+          statuses: ['Open', 'Pipeline'],
+          cpvCodes: STRICT_CF_CPV_CODES,
+          publishedFrom: publishedFrom180d,
+        },
+        size: 100,
+      },
+    },
+    ...TARGETED_CF_KEYWORDS.map((kw) => ({
+      label: `kw:${kw}`,
+      body: {
+        searchCriteria: {
+          keyword: kw,
+          types: ['Contract', 'Pipeline'],
+          statuses: ['Open', 'Pipeline'],
+          publishedFrom: publishedFrom180d,
+        },
+        size: 40,
+      },
+    })),
+  ];
 
-    if (!ocdsRes.ok && (!sub30Res || !sub30Res.ok)) {
+  try {
+    const responses = await Promise.all(
+      queryPayloads.map((q) =>
+        fetch(restEndpoint, {
+          method: 'POST',
+          headers: postHeaders,
+          body: JSON.stringify(q.body),
+          cache: 'no-store',
+          signal: AbortSignal.timeout(18_000),
+        })
+          .then(async (res) => ({
+            ok: res.ok,
+            status: res.status,
+            json: res.ok ? await res.json().catch(() => null) : null,
+          }))
+          .catch(() => ({ ok: false, status: 0, json: null }))
+      )
+    );
+
+    const anyOk = responses.some((r) => r.ok);
+    if (!anyOk) {
+      const firstErrStatus = responses.find((r) => !r.ok)?.status ?? 0;
       return {
         items: [],
-        error: `Contracts Finder returned HTTP ${ocdsRes.status}${sub30Res ? ` / ${sub30Res.status}` : ''}`,
+        error: `Contracts Finder returned HTTP ${firstErrStatus || 'error'}`,
       };
     }
-
-    const ocdsJson = ocdsRes.ok ? await ocdsRes.json() : { releases: [] };
-    const sub30Json = sub30Res && sub30Res.ok ? await sub30Res.json() : { noticeList: [] };
 
     const byId = new Map<string, Opportunity>();
     const nowMs = Date.now();
 
-    // Parse targeted sub-£30k REST v2 notices first so micro-practice opportunities surface cleanly
-    const rawRestNotices = Array.isArray(sub30Json?.noticeList) ? sub30Json.noticeList : [];
-    for (const entry of rawRestNotices) {
-      const item = entry?.item || entry;
-      if (!item?.id || !item?.title) continue;
+    for (const res of responses) {
+      const rawRestNotices = Array.isArray(res.json?.noticeList) ? res.json.noticeList : [];
+      for (const entry of rawRestNotices) {
+        const item = entry?.item || entry;
+        if (!item?.id || !item?.title) continue;
 
-      const noticeStatus = String(item.noticeStatus || '').toLowerCase();
-      const noticeType = String(item.noticeType || '').toLowerCase();
-      if (noticeStatus.includes('award') || noticeType.includes('award')) {
-        continue;
-      }
+        const noticeUuid = String(item.id);
+        const oppId = `cf-${noticeUuid.replace(/[^a-zA-Z0-9-]/g, '-')}`;
+        if (byId.has(oppId)) continue;
 
-      const stage: 'tender' | 'planning' =
-        noticeStatus === 'pipeline' || noticeType === 'pipeline' ? 'planning' : 'tender';
-
-      const deadlineRaw = item.deadlineDate as string | undefined;
-      if (stage === 'tender' && deadlineRaw) {
-        const dlMs = new Date(deadlineRaw).getTime();
-        if (!Number.isNaN(dlMs) && dlMs <= nowMs) {
+        const noticeStatus = String(item.noticeStatus || '').toLowerCase();
+        const noticeType = String(item.noticeType || '').toLowerCase();
+        if (noticeStatus.includes('award') || noticeType.includes('award')) {
           continue;
         }
-      }
 
-      const cpvTokens = String(item.cpvCodes || '')
-        .split(/\s+/)
-        .map((s) => s.trim())
-        .filter(Boolean);
+        const stage: 'tender' | 'planning' =
+          noticeStatus === 'pipeline' || noticeType === 'pipeline' ? 'planning' : 'tender';
 
-      if (cpvTokens.length > 0 && !hasArchitectureOrConstructionCpv(cpvTokens)) {
-        continue;
-      }
+        const deadlineRaw = item.deadlineDate as string | undefined;
+        if (stage === 'tender' && deadlineRaw) {
+          const dlMs = new Date(deadlineRaw).getTime();
+          if (!Number.isNaN(dlMs) && dlMs <= nowMs) {
+            continue;
+          }
+        }
 
-      const rawRestTitle = decodeHtmlEntities(String(item.title));
-      const rawRestSummary = decodeHtmlEntities(
-        String(item.description || 'Official UK Government Contracts Finder notice.')
-      );
-      if (!isRelevantArchitecturalOpportunity(rawRestTitle, rawRestSummary, cpvTokens)) {
-        continue;
-      }
+        const cpvTokens = String(item.cpvCodes || '')
+          .split(/\s+/)
+          .map((s) => s.trim())
+          .filter(Boolean);
 
-      // Compute upper ceiling value to prevent £1–£750M DPS frameworks leaking into Under-£30k filters
-      const valueLow = Number(item.valueLow) || 0;
-      const valueHigh = Number(item.valueHigh) || 0;
-      const effectiveCeiling = valueHigh > 0 ? valueHigh : valueLow;
+        const rawRestTitle = decodeHtmlEntities(String(item.title));
+        const rawRestSummary = decodeHtmlEntities(
+          String(item.description || 'Official UK Government Contracts Finder notice.')
+        );
 
-      const noticeUuid = String(item.id);
-      const oppId = `cf-${noticeUuid.replace(/[^a-zA-Z0-9-]/g, '-')}`;
-      if (byId.has(oppId)) continue;
+        if (!isRelevantArchitecturalOpportunity(rawRestTitle, rawRestSummary, cpvTokens)) {
+          continue;
+        }
 
-      const postcode =
-        typeof item.postcode === 'string' && item.postcode.trim() ? item.postcode.trim() : 'UK';
+        // Compute upper ceiling value to prevent £1–£750M DPS frameworks leaking into Under-£30k filters
+        const valueLow = Number(item.valueLow) || 0;
+        const valueHigh = Number(item.valueHigh) || 0;
+        const effectiveCeiling = valueHigh > 0 ? valueHigh : valueLow;
 
-      const restContacts: Opportunity['contacts'] = [];
-      if (item.contactEmail || item.contactName || item.contactPhone) {
-        restContacts.push({
-          name: typeof item.contactName === 'string' ? decodeHtmlEntities(item.contactName) : undefined,
-          role: 'Procurement Contact',
-          email: typeof item.contactEmail === 'string' ? item.contactEmail.trim() : undefined,
-          phone: typeof item.contactPhone === 'string' ? item.contactPhone.trim() : undefined,
+        const postcode =
+          typeof item.postcode === 'string' && item.postcode.trim() ? item.postcode.trim() : 'UK';
+
+        const restContacts: Opportunity['contacts'] = [];
+        if (item.contactEmail || item.contactName || item.contactPhone) {
+          restContacts.push({
+            name: typeof item.contactName === 'string' ? decodeHtmlEntities(item.contactName) : undefined,
+            role: 'Procurement Contact',
+            email: typeof item.contactEmail === 'string' ? item.contactEmail.trim() : undefined,
+            phone: typeof item.contactPhone === 'string' ? item.contactPhone.trim() : undefined,
+          });
+        }
+
+        byId.set(oppId, {
+          schemaVersion: '1.0.0',
+          id: oppId,
+          kind: 'tender',
+          source: 'contractsfinder.service.gov.uk',
+          sourceId: noticeUuid,
+          title: rawRestTitle,
+          summary: rawRestSummary,
+          postcode,
+          geo: {
+            lat: 51.5074,
+            lng: -0.1278,
+            borough: String(item.region || item.town || 'United Kingdom'),
+          },
+          value: effectiveCeiling > 0 ? effectiveCeiling : undefined,
+          valueMin: valueLow > 0 && valueHigh > valueLow ? valueLow : undefined,
+          currency: 'GBP',
+          deadline: deadlineRaw,
+          status: 'new',
+          procurementStage: stage,
+          cpvCodes: cpvTokens.slice(0, 8),
+          buyerOrApplicant: decodeHtmlEntities(
+            String(item.organisationName || 'UK Contracting Authority')
+          ),
+          hasArchitectAgent: false,
+          contacts: restContacts,
+          url: `https://www.contractsfinder.service.gov.uk/Notice/${encodeURIComponent(noticeUuid)}`,
+          documents: [],
+          submissionMethodDetails:
+            typeof item.approachToMarket === 'string' && item.approachToMarket.trim()
+              ? decodeHtmlEntities(item.approachToMarket)
+              : undefined,
+          procurementMethodDetails:
+            typeof item.noticeType === 'string' && item.noticeType.trim()
+              ? decodeHtmlEntities(item.noticeType)
+              : undefined,
+          tags: [
+            stage === 'tender' ? 'Open Tender' : 'Pre-Tender / Planning',
+            'Contracts Finder',
+            ...cpvTokens.slice(0, 2),
+          ],
+          firstSeenAt: String(item.publishedDate || new Date().toISOString()),
         });
-      }
-
-      byId.set(oppId, {
-        schemaVersion: '1.0.0',
-        id: oppId,
-        kind: 'tender',
-        source: 'contractsfinder.service.gov.uk',
-        sourceId: noticeUuid,
-        title: rawRestTitle,
-        summary: rawRestSummary,
-        postcode,
-        geo: {
-          lat: 51.5074,
-          lng: -0.1278,
-          borough: String(item.region || item.town || 'United Kingdom'),
-        },
-        value: effectiveCeiling > 0 ? effectiveCeiling : undefined,
-        valueMin: valueLow > 0 && valueHigh > valueLow ? valueLow : undefined,
-        currency: 'GBP',
-        deadline: deadlineRaw,
-        status: 'new',
-        procurementStage: stage,
-        cpvCodes: cpvTokens.slice(0, 8),
-        buyerOrApplicant: decodeHtmlEntities(
-          String(item.organisationName || 'UK Contracting Authority')
-        ),
-        hasArchitectAgent: false,
-        contacts: restContacts,
-        url: `https://www.contractsfinder.service.gov.uk/Notice/${encodeURIComponent(noticeUuid)}`,
-        documents: [],
-        submissionMethodDetails:
-          typeof item.approachToMarket === 'string' && item.approachToMarket.trim()
-            ? decodeHtmlEntities(item.approachToMarket)
-            : undefined,
-        procurementMethodDetails:
-          typeof item.noticeType === 'string' && item.noticeType.trim()
-            ? decodeHtmlEntities(item.noticeType)
-            : undefined,
-        tags: [
-          stage === 'tender' ? 'Open Tender' : 'Pre-Tender / Planning',
-          'Contracts Finder',
-          ...cpvTokens.slice(0, 2),
-        ],
-        firstSeenAt: String(item.publishedDate || new Date().toISOString()),
-      });
-    }
-
-    // Parse Contracts Finder OCDS releases and deduplicate against notice UUID
-    const ocdsReleases = (Array.isArray(ocdsJson?.releases) ? ocdsJson.releases : []).map(
-      (release: any) => ({
-        release,
-        feedStage: 'tender' as const,
-      })
-    );
-
-    const ocdsItems = parseOcdsReleases(ocdsReleases, {
-      source: 'contractsfinder.service.gov.uk',
-      idPrefix: 'cf',
-      defaultBuyer: 'UK Contracting Authority',
-      defaultSummary: 'Official UK Government Contracts Finder notice.',
-      sourceTag: 'Contracts Finder',
-      buildUrl: (release) => {
-        const docUrl = Array.isArray(release.tender?.documents)
-          ? release.tender.documents.find(
-              (d: any) =>
-                typeof d?.url === 'string' &&
-                d.url.startsWith('https://www.contractsfinder.service.gov.uk/Notice/')
-            )?.url
-          : undefined;
-        if (docUrl) return String(docUrl);
-        const noticeUuid = String(release.id).replace(/-\d+$/, '');
-        return `https://www.contractsfinder.service.gov.uk/Notice/${encodeURIComponent(noticeUuid)}`;
-      },
-    });
-
-    for (const opp of ocdsItems) {
-      const noticeUuid = opp.sourceId.replace(/-\d+$/, '');
-      const dedupeKey = `cf-${noticeUuid.replace(/[^a-zA-Z0-9-]/g, '-')}`;
-      if (!byId.has(dedupeKey) && !byId.has(opp.id)) {
-        byId.set(dedupeKey, { ...opp, id: dedupeKey });
       }
     }
 
@@ -592,14 +637,26 @@ export async function fetchContractsFinderLive(): Promise<{
 
 /**
  * 3. Live GLA Planning London Datahub API (Zero API Key)
- * Queries real London borough planning applications matching architectural &
- * residential keywords sorted by `last_updated: desc`.
+ * Fetches up to 1,000 recent London planning applications sorted by `last_updated: desc`,
+ * filtering strictly to genuine RIBA / ARB architectural building works and excluding tree works,
+ * telecom masts, signage ads, dropped kerbs, and routine condition-discharge submissions.
  */
+function formatUkDdMmYyyy(d: Date): string {
+  const dd = String(d.getUTCDate()).padStart(2, '0');
+  const mm = String(d.getUTCMonth() + 1).padStart(2, '0');
+  const yyyy = d.getUTCFullYear();
+  return `${dd}/${mm}/${yyyy}`;
+}
+
 export async function fetchGlaPlanningLive(): Promise<{
   items: Opportunity[];
   error?: string;
 }> {
   const endpoint = 'https://planningdata.london.gov.uk/api-guest/applications/_search';
+  const now = new Date();
+  const fromDate = new Date(now.getTime() - 120 * 86_400_000);
+  const gteUk = formatUkDdMmYyyy(fromDate);
+  const lteUk = formatUkDdMmYyyy(now);
 
   try {
     const res = await fetch(endpoint, {
@@ -609,18 +666,48 @@ export async function fetchGlaPlanningLive(): Promise<{
         Accept: 'application/json',
       },
       body: JSON.stringify({
-        size: 60,
-        sort: [{ last_updated: { order: 'desc' } }],
+        size: 1000,
+        _source: [
+          'lpa_app_no',
+          'lpa_name',
+          'description',
+          'site_number',
+          'site_name',
+          'street_name',
+          'postcode',
+          'decision',
+          'status',
+          'valid_date',
+          'last_updated',
+          'url_planning_app',
+          'application_type',
+          'application_type_full',
+        ],
+        sort: [{ valid_date: { order: 'desc' } }],
         query: {
-          simple_query_string: {
-            query:
-              'extension | loft | mansard | refurbishment | residential | alteration | listed',
-            fields: ['description'],
+          bool: {
+            must: [
+              {
+                simple_query_string: {
+                  query:
+                    'extension | loft | mansard | refurbishment | residential | dwelling | listed | basement | dormer | rebuild | conversion',
+                  fields: ['description'],
+                },
+              },
+              {
+                range: {
+                  valid_date: {
+                    gte: gteUk,
+                    lte: lteUk,
+                  },
+                },
+              },
+            ],
           },
         },
       }),
       cache: 'no-store',
-      signal: AbortSignal.timeout(12_000),
+      signal: AbortSignal.timeout(25_000),
     });
 
     if (!res.ok) {
@@ -632,7 +719,7 @@ export async function fetchGlaPlanningLive(): Promise<{
 
     const json = await res.json();
     const hits = Array.isArray(json?.hits?.hits) ? json.hits.hits : [];
-    const results: Opportunity[] = [];
+    const byId = new Map<string, Opportunity>();
 
     for (const hit of hits) {
       const src = hit?._source;
@@ -643,6 +730,19 @@ export async function fetchGlaPlanningLive(): Promise<{
       const description = decodeHtmlEntities(
         String(src.description || 'Residential architectural alteration.')
       );
+
+      if (
+        !isGenuineArchitecturalPlanningNotice(
+          description,
+          typeof src.application_type === 'string' ? src.application_type : null,
+          typeof src.application_type_full === 'string' ? src.application_type_full : null
+        )
+      ) {
+        continue;
+      }
+
+      const oppId = `gla-${(appNo || String(hit._id)).replace(/[^a-zA-Z0-9-]/g, '-')}`;
+      if (byId.has(oppId)) continue;
 
       const addressParts = [src.site_number, src.site_name, src.street_name]
         .map((p) => (typeof p === 'string' ? p.trim() : ''))
@@ -693,9 +793,11 @@ export async function fetchGlaPlanningLive(): Promise<{
           ? src.url_planning_app.trim()
           : 'https://www.gov.uk/search-register-planning-decisions';
 
+      const workType = classifyPlanningWorkType(description);
+
       const opp: Opportunity = {
         schemaVersion: '1.0.0',
-        id: `gla-${(appNo || String(hit._id)).replace(/[^a-zA-Z0-9-]/g, '-')}`,
+        id: oppId,
         kind: 'planning',
         source: 'planningdata.london.gov.uk',
         sourceId: appNo || String(hit._id),
@@ -713,14 +815,14 @@ export async function fetchGlaPlanningLive(): Promise<{
         contacts: [],
         url: rawPortalUrl,
         documents: [],
-        tags: [decisionLabel, borough, 'GLA London Datahub'],
+        tags: [decisionLabel, borough, workType, 'GLA London Datahub'],
         firstSeenAt: registeredIso,
       };
 
-      results.push(opp);
+      byId.set(oppId, opp);
     }
 
-    return { items: results };
+    return { items: Array.from(byId.values()) };
   } catch (err) {
     return {
       items: [],

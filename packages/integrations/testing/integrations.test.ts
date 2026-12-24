@@ -1153,34 +1153,76 @@ test('System Audit Log: records lead status updates, CMS content changes, and fa
   );
 });
 
-test('GOV.UK Architectural Relevance & Dossier Schema Hydration: filters non-architectural noise and validates hydrated contract fields', async () => {
+test('GOV.UK Architectural Relevance & Dossier Schema Hydration: enforces strict 712*/714* CPV & 2-part relevance gate', async () => {
   const {
     isRelevantArchitecturalOpportunity,
     isArchitecturalCpv,
+    isStrictArchitecturalCpv,
+    isArchitectAndDesignScope,
   } = await import('../providers/uk-gov-live');
 
-  // 1. Noise exclusion on general CPV 45*/77* style descriptions
-  assert.equal(
-    isRelevantArchitecturalOpportunity(
-      'Borough Tree Works & Arboricultural Maintenance 2026',
-      'Annual tree surgery and highway grass cutting framework.',
-      ['45112710']
-    ),
-    false,
-    'Tree surgery and grass cutting noise must be excluded'
-  );
+  // 1. Strict CPV check rejects catch-all 71000000, 713*, 719*, and 45* while accepting 712* & 714*
+  assert.equal(isStrictArchitecturalCpv(['71220000']), true);
+  assert.equal(isStrictArchitecturalCpv(['71420000']), true);
+  assert.equal(isArchitecturalCpv(['71200000']), true);
+  assert.equal(isStrictArchitecturalCpv(['71000000']), false);
+  assert.equal(isStrictArchitecturalCpv(['71310000']), false);
+  assert.equal(isStrictArchitecturalCpv(['71900000']), false);
+  assert.equal(isStrictArchitecturalCpv(['45210000']), false);
 
-  assert.equal(
-    isRelevantArchitecturalOpportunity(
-      'Clinical Salivary Testing & Patient Survey Programme',
-      'Regional pathology testing and medical survey delivery.',
-      ['45000000']
-    ),
-    false,
-    'Salivary/medical survey noise must be excluded'
-  );
+  // 2. Domain exclusions block non-architectural leaks EVEN with 71000000 / 71900000 / 712*
+  const rejectedCases: Array<[string, string, string[]]> = [
+    [
+      'Training for Mobile Device Repair, Digital Forensics',
+      'Specialist mobile device repair and digital forensics laboratory training.',
+      ['71900000'],
+    ],
+    [
+      'Woodland Tree Felling & Picus Decay Detection',
+      'Tree felling and arboricultural inspection under catch-all 71000000.',
+      ['71000000'],
+    ],
+    [
+      'Regional Active Travel Masterplan',
+      'Highway cycling corridors, bus shelters and electric mobility pilots.',
+      ['71410000'],
+    ],
+    [
+      'Naval Architecture & Marine Stability Consultancy',
+      'Vessel hull structural engineering support.',
+      ['71200000'],
+    ],
+    [
+      'Commercial Gas Boiler Servicing & Electrical Rewire',
+      'Annual gas service, heating installation and electrical rewire.',
+      ['45331000'],
+    ],
+    [
+      'Microsoft Fabric Implementation and Data Architect Support',
+      'Cloud data platform transition and enterprise architecture.',
+      ['72222300'],
+    ],
+    [
+      'School Cleaning & Skatepark Play Area Maintenance',
+      'Daily contract cleaning and play area inspection.',
+      ['71000000'],
+    ],
+    [
+      'NEET Model Design and Build Programme',
+      'Policy forecasting and energy efficiency advice.',
+      ['73000000'],
+    ],
+  ];
 
-  // 2. Genuine CPV 712* / Architectural titles stay visible even if context mentions grounds/trees
+  for (const [title, summary, cpvs] of rejectedCases) {
+    assert.equal(
+      isRelevantArchitecturalOpportunity(title, summary, cpvs),
+      false,
+      `Must reject non-architectural leak: "${title}"`
+    );
+  }
+
+  // 3. Genuine architectural & building-design opportunities pass cleanly
   assert.equal(
     isRelevantArchitecturalOpportunity(
       'RIBA Stage 1-4 Architectural Design Services for Civic Museum',
@@ -1191,9 +1233,43 @@ test('GOV.UK Architectural Relevance & Dossier Schema Hydration: filters non-arc
     'CPV 712* architectural design commissions must be retained'
   );
 
-  // 3. CPV 71* classification helper distinguishes architecture/design from general construction 45*
-  assert.equal(isArchitecturalCpv(['71220000']), true);
-  assert.equal(isArchitecturalCpv(['45210000']), false);
+  assert.equal(
+    isRelevantArchitecturalOpportunity(
+      'West Highland Museum: Architect-Led Multi-Disciplinary Design Team',
+      'Appointment of an RIBA accredited lead architect for listed building restoration.',
+      ['71000000']
+    ),
+    true,
+    'Explicit architect-led commissions under 71000000 must be retained'
+  );
+
+  assert.equal(
+    isRelevantArchitecturalOpportunity(
+      'St Mary Primary School Refurbishment and Extension',
+      'Design and build extension plus classroom feasibility study.',
+      ['45214200']
+    ),
+    true,
+    'Building/school + refurbishment/extension commissions must be retained'
+  );
+
+  // 4. Scope pill helper distinguishes pure Architect & Design vs broader Building & Construction
+  assert.equal(
+    isArchitectAndDesignScope({
+      title: 'Museum Design and Delivery Team',
+      summary: 'Lead architectural consultancy services.',
+      cpvCodes: ['71200000'],
+    }),
+    true
+  );
+  assert.equal(
+    isArchitectAndDesignScope({
+      title: '28 New Housing Units - Main Contractor Build',
+      summary: 'General housing construction works.',
+      cpvCodes: ['45211000'],
+    }),
+    false
+  );
 
   // 4. OpportunitySchema validates rich hydrated dossier metadata
   const hydrated = OpportunitySchema.parse({
@@ -1237,4 +1313,49 @@ test('GOV.UK Architectural Relevance & Dossier Schema Hydration: filters non-arc
   assert.equal(hydrated.contacts[0]?.email, 'tenders@rbkc.gov.uk');
   assert.equal(hydrated.tenderDocuments?.[0]?.title, 'Architectural Design Brief & RIBA Scope.pdf');
   assert.ok(hydrated.submissionMethodDetails?.includes('London Tenders Portal'));
+
+  // 5. London Planning architectural filter & discipline classification for RIBA / CIOB trust
+  const {
+    isGenuineArchitecturalPlanningNotice,
+    classifyPlanningWorkType,
+  } = await import('../providers/uk-gov-live');
+
+  const excludedPlanning = [
+    'TPO 123: Crown reduction by 2m to mature Oak tree in rear garden',
+    'Installation of 15m 5G telecommunications monopole mast and cabinet',
+    'Display of internally illuminated fascia sign and hanging shopfront advertisement',
+    'Submission of details pursuant to Condition 4 (Construction Management Plan)',
+    'Proposed vehicular crossover and dropped kerb onto Classified Road',
+  ];
+  for (const desc of excludedPlanning) {
+    assert.equal(
+      isGenuineArchitecturalPlanningNotice(desc, 'All Other'),
+      false,
+      `Must exclude non-architectural planning submission: "${desc}"`
+    );
+  }
+
+  assert.equal(
+    isGenuineArchitecturalPlanningNotice(
+      'Single storey rear wrap-around extension and internal alterations',
+      'Householder'
+    ),
+    true
+  );
+  assert.equal(
+    classifyPlanningWorkType('Single storey rear wrap-around extension and internal alterations'),
+    'extensions'
+  );
+  assert.equal(
+    classifyPlanningWorkType('Loft conversion with mansard roof extension and rear dormer'),
+    'loft_roof'
+  );
+  assert.equal(
+    classifyPlanningWorkType('Demolition of garage and erection of 2no. residential dwellings (Class C3)'),
+    'new_build'
+  );
+  assert.equal(
+    classifyPlanningWorkType('Listed Building Consent for conservation area facade restoration'),
+    'heritage'
+  );
 });

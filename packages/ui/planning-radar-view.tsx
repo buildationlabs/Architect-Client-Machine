@@ -28,6 +28,11 @@ import {
 } from 'lucide-react';
 import type { Opportunity } from '../integrations/core/schemas';
 import {
+  classifyPlanningWorkType,
+  isArchitectAndDesignScope,
+  type PlanningWorkType,
+} from '../integrations/core/architectural-filter';
+import {
   resolvePracticeProfile,
   type PracticeProfile,
 } from '../config/practice-profile';
@@ -42,6 +47,9 @@ type RadarTab = 'tenders' | 'planning' | 'saved';
 type TimeframeFilter = 'all' | 'month' | 'week';
 type ValueFilter = 'all' | 'under30k' | '30kplus';
 type StageFilter = 'all' | 'tender' | 'planning';
+type ScopeFilter = 'architect_design' | 'all_building';
+type PlanningDecisionFilter = 'all' | 'pending' | 'approved' | 'refused';
+type PlanningWorkFilter = 'all' | PlanningWorkType;
 
 const SAVED_STORAGE_KEY = 'acm_radar_saved_v1';
 
@@ -91,7 +99,10 @@ export function PlanningRadarView({
   const [timeframe, setTimeframe] = useState<TimeframeFilter>('all');
   const [valueFilter, setValueFilter] = useState<ValueFilter>('all');
   const [stageFilter, setStageFilter] = useState<StageFilter>('all');
-  const [archOnly, setArchOnly] = useState<boolean>(false);
+  const [scopeFilter, setScopeFilter] = useState<ScopeFilter>('architect_design');
+  const [boroughFilter, setBoroughFilter] = useState<string>('all');
+  const [planningDecisionFilter, setPlanningDecisionFilter] = useState<PlanningDecisionFilter>('all');
+  const [planningWorkFilter, setPlanningWorkFilter] = useState<PlanningWorkFilter>('all');
   const [opportunities, setOpportunities] = useState<Opportunity[]>([]);
   const [syncErrors, setSyncErrors] = useState<string[]>([]);
   const [fetchedAt, setFetchedAt] = useState<string | null>(null);
@@ -99,7 +110,7 @@ export function PlanningRadarView({
   const [syncing, setSyncing] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 12;
+  const itemsPerPage = 15;
 
   // Dossier & Modals state
   const [activeDossierOpportunity, setActiveDossierOpportunity] = useState<Opportunity | null>(null);
@@ -279,10 +290,9 @@ export function PlanningRadarView({
       if (opStage !== stageFilter) return false;
     }
 
-    // 2. Architecture CPV 71* filter (Tenders only)
-    if (activeTab === 'tenders' && archOnly) {
-      const has71 = op.cpvCodes?.some((c) => String(c).trim().startsWith('71'));
-      if (!has71) return false;
+    // 2. Architectural Scope Pill (Tenders only)
+    if (activeTab === 'tenders' && scopeFilter === 'architect_design') {
+      if (!isArchitectAndDesignScope(op)) return false;
     }
 
     // 3. Value filter (Tenders only, strictly using ceiling value stored in op.value)
@@ -292,6 +302,20 @@ export function PlanningRadarView({
         if (typeof val !== 'number' || val <= 0 || val > 30000) return false;
       } else if (valueFilter === '30kplus') {
         if (typeof val === 'number' && val > 0 && val <= 30000) return false;
+      }
+    }
+
+    // 3B. Planning-Specific Filters (London Planning Submissions tab)
+    if (activeTab === 'planning') {
+      if (boroughFilter !== 'all') {
+        const b = op.geo?.borough || 'Greater London';
+        if (b !== boroughFilter) return false;
+      }
+      if (planningDecisionFilter !== 'all') {
+        if (op.status !== planningDecisionFilter) return false;
+      }
+      if (planningWorkFilter !== 'all') {
+        if (classifyPlanningWorkType(op.summary) !== planningWorkFilter) return false;
       }
     }
 
@@ -315,6 +339,7 @@ export function PlanningRadarView({
     return (
       op.title.toLowerCase().includes(q) ||
       op.summary.toLowerCase().includes(q) ||
+      (op.sourceId && op.sourceId.toLowerCase().includes(q)) ||
       (op.buyerOrApplicant && op.buyerOrApplicant.toLowerCase().includes(q)) ||
       (op.postcode && op.postcode.toLowerCase().includes(q)) ||
       (op.geo?.borough && op.geo.borough.toLowerCase().includes(q)) ||
@@ -482,12 +507,106 @@ ${practiceAddress}`;
     setActiveEoiOpportunity(null);
   };
 
-  const under30kCount = tenders.filter(
+  const scopedTenders =
+    scopeFilter === 'architect_design'
+      ? tenders.filter((t) => isArchitectAndDesignScope(t))
+      : tenders;
+  const under30kCount = scopedTenders.filter(
     (t) => typeof t.value === 'number' && t.value > 0 && t.value <= 30000
   ).length;
-  const arch71Count = tenders.filter((t) =>
-    t.cpvCodes?.some((c) => String(c).trim().startsWith('71'))
-  ).length;
+  const archDesignCount = tenders.filter((t) => isArchitectAndDesignScope(t)).length;
+
+  // Compute dynamic Borough + Work Type breakdowns for London Planning Submissions
+  const boroughCountsMap = new Map<string, number>();
+  const planningWorkCounts: Record<PlanningWorkType, number> = {
+    extensions: 0,
+    loft_roof: 0,
+    new_build: 0,
+    heritage: 0,
+  };
+  for (const p of planningNotices) {
+    const b = p.geo?.borough || 'Greater London';
+    boroughCountsMap.set(b, (boroughCountsMap.get(b) || 0) + 1);
+    const wt = classifyPlanningWorkType(p.summary);
+    planningWorkCounts[wt] += 1;
+  }
+  const boroughOptions = Array.from(boroughCountsMap.entries()).sort((a, b) => b[1] - a[1]);
+
+  const buildPageNumbers = (cur: number, total: number): Array<number | 'ellipsis'> => {
+    if (total <= 7) {
+      return Array.from({ length: total }, (_, idx) => idx + 1);
+    }
+    const pages: Array<number | 'ellipsis'> = [1];
+    if (cur > 3) pages.push('ellipsis');
+    const start = Math.max(2, cur - 1);
+    const end = Math.min(total - 1, cur + 1);
+    for (let i = start; i <= end; i++) pages.push(i);
+    if (cur < total - 2) pages.push('ellipsis');
+    pages.push(total);
+    return pages;
+  };
+
+  const renderPaginationFooter = (unitLabel: string) => (
+    <div className="flex flex-wrap items-center justify-between gap-3 px-4 lg:px-6 py-3.5 lg:py-4 rounded-2xl border border-[#E5E3DC] bg-white text-xs text-[#57554F]">
+      <p className="truncate">
+        Showing <strong className="text-[#141413]">{startIndex + 1}</strong>–
+        <strong className="text-[#141413]">
+          {Math.min(startIndex + itemsPerPage, filteredOpportunities.length)}
+        </strong>{' '}
+        of <strong className="text-[#141413]">{filteredOpportunities.length}</strong> {unitLabel}
+      </p>
+      <div className="flex items-center gap-1.5 shrink-0">
+        <button
+          type="button"
+          onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+          disabled={validCurrentPage === 1}
+          aria-label="Previous page"
+          className="p-1.5 rounded-lg border border-[#E5E3DC] bg-[#FAF9F5] text-[#141413] hover:bg-white disabled:opacity-40 cursor-pointer"
+        >
+          <ChevronLeft className="w-4 h-4" />
+        </button>
+
+        {/* Numbered page pills on Desktop */}
+        <div className="hidden sm:flex items-center gap-1">
+          {buildPageNumbers(validCurrentPage, totalPages).map((entry, idx) =>
+            entry === 'ellipsis' ? (
+              <span key={`e-${idx}`} className="px-1.5 text-[#8C887F]">
+                ...
+              </span>
+            ) : (
+              <button
+                key={entry}
+                type="button"
+                onClick={() => setCurrentPage(entry)}
+                className={`min-w-[28px] h-7 px-2 rounded-lg font-mono text-xs font-bold transition-colors cursor-pointer ${
+                  entry === validCurrentPage
+                    ? 'bg-[#1E3832] text-white'
+                    : 'bg-[#FAF9F5] text-[#57554F] border border-[#E5E3DC] hover:text-[#141413]'
+                }`}
+              >
+                {entry}
+              </button>
+            )
+          )}
+        </div>
+
+        {/* Compact page label on narrow mobile */}
+        <span className="sm:hidden font-mono text-xs font-semibold px-1.5">
+          {validCurrentPage} / {totalPages}
+        </span>
+
+        <button
+          type="button"
+          onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+          disabled={validCurrentPage === totalPages}
+          aria-label="Next page"
+          className="p-1.5 rounded-lg border border-[#E5E3DC] bg-[#FAF9F5] text-[#141413] hover:bg-white disabled:opacity-40 cursor-pointer"
+        >
+          <ChevronRight className="w-4 h-4" />
+        </button>
+      </div>
+    </div>
+  );
 
   const handleDownloadWordEoi = async () => {
     if (!activeEoiOpportunity) return;
@@ -610,16 +729,32 @@ ${practiceAddress}`;
               <button
                 type="button"
                 onClick={() => {
-                  setArchOnly((prev) => !prev);
+                  setScopeFilter('architect_design');
                   setCurrentPage(1);
                 }}
+                aria-pressed={scopeFilter === 'architect_design'}
                 className={`px-3 py-1.5 rounded-full text-[11px] font-bold border whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                  archOnly
+                  scopeFilter === 'architect_design'
                     ? 'bg-[#1E3832] text-white border-[#1E3832]'
                     : 'bg-white text-[#57554F] border-[#E5E3DC]'
                 }`}
               >
-                Architecture (71*) · {arch71Count}
+                Architect &amp; Design Only · {archDesignCount}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setScopeFilter('all_building');
+                  setCurrentPage(1);
+                }}
+                aria-pressed={scopeFilter === 'all_building'}
+                className={`px-3 py-1.5 rounded-full text-[11px] font-bold border whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                  scopeFilter === 'all_building'
+                    ? 'bg-[#1E3832] text-white border-[#1E3832]'
+                    : 'bg-white text-[#57554F] border-[#E5E3DC]'
+                }`}
+              >
+                All Building &amp; Construction · {tenders.length}
               </button>
               <button
                 type="button"
@@ -665,6 +800,72 @@ ${practiceAddress}`;
               </button>
             </>
           )}
+          {activeTab === 'planning' && (
+            <>
+              <select
+                value={boroughFilter}
+                onChange={(e) => {
+                  setBoroughFilter(e.target.value);
+                  setCurrentPage(1);
+                }}
+                aria-label="Filter by London borough"
+                className="px-3 py-1.5 rounded-full text-[11px] font-bold border border-[#E5E3DC] bg-white text-[#141413] shrink-0 cursor-pointer"
+              >
+                <option value="all">All Boroughs · {planningNotices.length}</option>
+                {boroughOptions.map(([bName, count]) => (
+                  <option key={bName} value={bName}>
+                    {bName} ({count})
+                  </option>
+                ))}
+              </select>
+              {(
+                [
+                  ['extensions', `Extensions · ${planningWorkCounts.extensions}`],
+                  ['loft_roof', `Loft & Mansard · ${planningWorkCounts.loft_roof}`],
+                  ['new_build', `New Build · ${planningWorkCounts.new_build}`],
+                  ['heritage', `Heritage · ${planningWorkCounts.heritage}`],
+                ] as const
+              ).map(([wKey, wLabel]) => (
+                <button
+                  key={wKey}
+                  type="button"
+                  onClick={() => {
+                    setPlanningWorkFilter((prev) => (prev === wKey ? 'all' : wKey));
+                    setCurrentPage(1);
+                  }}
+                  className={`px-3 py-1.5 rounded-full text-[11px] font-bold border whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                    planningWorkFilter === wKey
+                      ? 'bg-[#1E3832] text-white border-[#1E3832]'
+                      : 'bg-white text-[#57554F] border-[#E5E3DC]'
+                  }`}
+                >
+                  {wLabel}
+                </button>
+              ))}
+              {(
+                [
+                  ['pending', 'Pending'],
+                  ['approved', 'Approved'],
+                ] as const
+              ).map(([dKey, dLabel]) => (
+                <button
+                  key={dKey}
+                  type="button"
+                  onClick={() => {
+                    setPlanningDecisionFilter((prev) => (prev === dKey ? 'all' : dKey));
+                    setCurrentPage(1);
+                  }}
+                  className={`px-3 py-1.5 rounded-full text-[11px] font-bold border whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                    planningDecisionFilter === dKey
+                      ? 'bg-[#E2A03F] text-[#141413] border-[#E2A03F]'
+                      : 'bg-white text-[#57554F] border-[#E5E3DC]'
+                  }`}
+                >
+                  {dLabel}
+                </button>
+              ))}
+            </>
+          )}
           <button
             type="button"
             onClick={() => {
@@ -679,13 +880,19 @@ ${practiceAddress}`;
           >
             This Week
           </button>
-          {(archOnly || valueFilter !== 'all' || stageFilter !== 'all' || timeframe !== 'all' || searchQuery.trim()) && (
+          {((activeTab === 'tenders' && (scopeFilter !== 'all_building' || valueFilter !== 'all' || stageFilter !== 'all')) ||
+            (activeTab === 'planning' && (boroughFilter !== 'all' || planningWorkFilter !== 'all' || planningDecisionFilter !== 'all')) ||
+            timeframe !== 'all' ||
+            searchQuery.trim()) && (
             <button
               type="button"
               onClick={() => {
-                setArchOnly(false);
+                setScopeFilter('all_building');
                 setValueFilter('all');
                 setStageFilter('all');
+                setBoroughFilter('all');
+                setPlanningWorkFilter('all');
+                setPlanningDecisionFilter('all');
                 setTimeframe('all');
                 setSearchQuery('');
                 setCurrentPage(1);
@@ -796,10 +1003,107 @@ ${practiceAddress}`;
           </div>
         </div>
 
-        {/* Tenders-Specific Filters: Stage + Architecture (71*) Chip + Value Dropdown + Under £30k Chip */}
+        {/* Tenders-Specific Filters: Architectural Scope Pill + Stage Pills + Value Dropdown + Under £30k Chip */}
         {activeTab === 'tenders' && (
-          <div className="pt-3 border-t border-[#E5E3DC]/70 flex flex-wrap items-center justify-between gap-3">
-            {/* Stage + Architecture 71* Filter Pills */}
+          <div className="pt-3 border-t border-[#E5E3DC]/70 flex flex-col gap-3">
+            {/* Row 1: Architectural Scope Toggle */}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[10px] font-mono uppercase tracking-wider text-[#8C887F] mr-1">
+                  Scope:
+                </span>
+                <div className="inline-flex items-center gap-1 p-1 bg-[#FAF9F5] rounded-full border border-[#E5E3DC]">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setScopeFilter('architect_design');
+                      setCurrentPage(1);
+                    }}
+                    aria-pressed={scopeFilter === 'architect_design'}
+                    className={`px-3.5 py-1.5 rounded-full text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
+                      scopeFilter === 'architect_design'
+                        ? 'bg-[#1E3832] text-white shadow-2xs'
+                        : 'text-[#57554F] hover:text-[#141413]'
+                    }`}
+                  >
+                    <span>Architect &amp; Design Only</span>
+                    <span
+                      className={`font-mono text-[10px] px-1.5 rounded-full ${
+                        scopeFilter === 'architect_design' ? 'bg-white/20 text-white' : 'bg-black/10'
+                      }`}
+                    >
+                      {archDesignCount}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setScopeFilter('all_building');
+                      setCurrentPage(1);
+                    }}
+                    aria-pressed={scopeFilter === 'all_building'}
+                    className={`px-3.5 py-1.5 rounded-full text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
+                      scopeFilter === 'all_building'
+                        ? 'bg-[#1E3832] text-white shadow-2xs'
+                        : 'text-[#57554F] hover:text-[#141413]'
+                    }`}
+                  >
+                    <span>All Building &amp; Construction</span>
+                    <span
+                      className={`font-mono text-[10px] px-1.5 rounded-full ${
+                        scopeFilter === 'all_building' ? 'bg-white/20 text-white' : 'bg-black/10'
+                      }`}
+                    >
+                      {tenders.length}
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Value Filter Dropdown + One-Tap Under £30k Toggle Chip */}
+              <div className="flex flex-wrap items-center gap-2">
+                <label
+                  htmlFor="tender-value-filter"
+                  className="text-[10px] font-mono uppercase tracking-wider text-[#8C887F]"
+                >
+                  Value:
+                </label>
+                <select
+                  id="tender-value-filter"
+                  value={valueFilter}
+                  onChange={(e) => {
+                    setValueFilter(e.target.value as ValueFilter);
+                    setCurrentPage(1);
+                  }}
+                  className="px-3 py-1.5 rounded-xl bg-[#FAF9F5] border border-[#E5E3DC] text-xs font-semibold text-[#141413] focus:outline-none focus:ring-1 focus:ring-[#1E3832] cursor-pointer"
+                >
+                  <option value="all">All Values</option>
+                  <option value="under30k">Under £30,000</option>
+                  <option value="30kplus">£30,000+</option>
+                </select>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setValueFilter((prev) => (prev === 'under30k' ? 'all' : 'under30k'));
+                    setCurrentPage(1);
+                  }}
+                  aria-pressed={valueFilter === 'under30k'}
+                  className={`px-3.5 py-1.5 rounded-full text-[11px] font-bold border transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
+                    valueFilter === 'under30k'
+                      ? 'bg-[#E2A03F] text-[#141413] border-[#E2A03F] shadow-2xs'
+                      : 'bg-[#FAF9F5] text-[#57554F] border-[#E5E3DC] hover:border-[#1E3832] hover:text-[#141413]'
+                  }`}
+                >
+                  <span>Under £30k Only</span>
+                  <span className="font-mono text-[10px] px-1.5 py-0.2 rounded-full bg-black/10">
+                    {under30kCount}
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            {/* Row 2: Stage Filter Pills */}
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-[10px] font-mono uppercase tracking-wider text-[#8C887F] mr-1">
                 Stage:
@@ -827,67 +1131,102 @@ ${practiceAddress}`;
                   {label}
                 </button>
               ))}
+            </div>
+          </div>
+        )}
 
-              <button
-                type="button"
-                onClick={() => {
-                  setArchOnly((prev) => !prev);
-                  setCurrentPage(1);
-                }}
-                aria-pressed={archOnly}
-                className={`ml-2 px-3 py-1.5 rounded-full text-[11px] font-bold border transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
-                  archOnly
-                    ? 'bg-[#1E3832] text-white border-[#1E3832]'
-                    : 'bg-[#FAF9F5] text-[#57554F] border-[#E5E3DC] hover:border-[#1E3832] hover:text-[#141413]'
-                }`}
-              >
-                <span>Architecture (71*)</span>
-                <span className={`font-mono text-[10px] px-1.5 rounded-full ${archOnly ? 'bg-white/20 text-white' : 'bg-black/10'}`}>
-                  {arch71Count}
+        {/* Planning-Specific Filters: Work Type + Borough Dropdown + Decision Pills */}
+        {activeTab === 'planning' && (
+          <div className="pt-3 border-t border-[#E5E3DC]/70 flex flex-col gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              {/* Architectural Work Type Pills */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[10px] font-mono uppercase tracking-wider text-[#8C887F] mr-1">
+                  Work Type:
                 </span>
-              </button>
+                {(
+                  [
+                    ['all', `All Architectural (${planningNotices.length})`],
+                    ['extensions', `Extensions & Refurb (${planningWorkCounts.extensions})`],
+                    ['loft_roof', `Loft & Mansard (${planningWorkCounts.loft_roof})`],
+                    ['new_build', `New Build & C3 (${planningWorkCounts.new_build})`],
+                    ['heritage', `Listed & Heritage (${planningWorkCounts.heritage})`],
+                  ] as const
+                ).map(([wKey, wLabel]) => (
+                  <button
+                    key={wKey}
+                    type="button"
+                    onClick={() => {
+                      setPlanningWorkFilter(wKey);
+                      setCurrentPage(1);
+                    }}
+                    className={`px-3 py-1.5 rounded-full text-[11px] font-bold border transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                      planningWorkFilter === wKey
+                        ? 'bg-[#1E3832] text-white border-[#1E3832]'
+                        : 'bg-[#FAF9F5] text-[#57554F] border-[#E5E3DC] hover:text-[#141413]'
+                    }`}
+                  >
+                    {wLabel}
+                  </button>
+                ))}
+              </div>
+
+              {/* London Borough Dropdown */}
+              <div className="flex items-center gap-2 shrink-0">
+                <label
+                  htmlFor="planning-borough-filter"
+                  className="text-[10px] font-mono uppercase tracking-wider text-[#8C887F]"
+                >
+                  Borough:
+                </label>
+                <select
+                  id="planning-borough-filter"
+                  value={boroughFilter}
+                  onChange={(e) => {
+                    setBoroughFilter(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                  className="px-3 py-1.5 rounded-xl bg-[#FAF9F5] border border-[#E5E3DC] text-xs font-semibold text-[#141413] focus:outline-none focus:ring-1 focus:ring-[#1E3832] cursor-pointer max-w-[220px]"
+                >
+                  <option value="all">All London Boroughs ({planningNotices.length})</option>
+                  {boroughOptions.map(([bName, count]) => (
+                    <option key={bName} value={bName}>
+                      {bName} ({count})
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
 
-            {/* Value Filter Dropdown + One-Tap Under £30k Toggle Chip */}
-            <div className="flex flex-wrap items-center gap-2">
-              <label
-                htmlFor="tender-value-filter"
-                className="text-[10px] font-mono uppercase tracking-wider text-[#8C887F]"
-              >
-                Value:
-              </label>
-              <select
-                id="tender-value-filter"
-                value={valueFilter}
-                onChange={(e) => {
-                  setValueFilter(e.target.value as ValueFilter);
-                  setCurrentPage(1);
-                }}
-                className="px-3 py-1.5 rounded-xl bg-[#FAF9F5] border border-[#E5E3DC] text-xs font-semibold text-[#141413] focus:outline-none focus:ring-1 focus:ring-[#1E3832] cursor-pointer"
-              >
-                <option value="all">All Values</option>
-                <option value="under30k">Under £30,000</option>
-                <option value="30kplus">£30,000+</option>
-              </select>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setValueFilter((prev) => (prev === 'under30k' ? 'all' : 'under30k'));
-                  setCurrentPage(1);
-                }}
-                aria-pressed={valueFilter === 'under30k'}
-                className={`px-3.5 py-1.5 rounded-full text-[11px] font-bold border transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
-                  valueFilter === 'under30k'
-                    ? 'bg-[#E2A03F] text-[#141413] border-[#E2A03F] shadow-2xs'
-                    : 'bg-[#FAF9F5] text-[#57554F] border-[#E5E3DC] hover:border-[#1E3832] hover:text-[#141413]'
-                }`}
-              >
-                <span>Under £30k Only</span>
-                <span className="font-mono text-[10px] px-1.5 py-0.2 rounded-full bg-black/10">
-                  {under30kCount}
-                </span>
-              </button>
+            {/* Row 2: Planning Decision Pills */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[10px] font-mono uppercase tracking-wider text-[#8C887F] mr-1">
+                Decision:
+              </span>
+              {(
+                [
+                  ['all', 'All Decisions'],
+                  ['pending', 'Pending Decision'],
+                  ['approved', 'Approved'],
+                  ['refused', 'Refused'],
+                ] as const
+              ).map(([dKey, dLabel]) => (
+                <button
+                  key={dKey}
+                  type="button"
+                  onClick={() => {
+                    setPlanningDecisionFilter(dKey);
+                    setCurrentPage(1);
+                  }}
+                  className={`px-3 py-1.5 rounded-full text-[11px] font-bold border transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                    planningDecisionFilter === dKey
+                      ? 'bg-[#E2A03F] text-[#141413] border-[#E2A03F]'
+                      : 'bg-[#FAF9F5] text-[#57554F] border-[#E5E3DC] hover:text-[#141413]'
+                  }`}
+                >
+                  {dLabel}
+                </button>
+              ))}
             </div>
           </div>
         )}
@@ -919,13 +1258,23 @@ ${practiceAddress}`;
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-            {(archOnly || valueFilter !== 'all' || stageFilter !== 'all' || searchQuery.trim() || timeframe !== 'all') && (
+            {(scopeFilter !== 'all_building' ||
+              valueFilter !== 'all' ||
+              stageFilter !== 'all' ||
+              boroughFilter !== 'all' ||
+              planningWorkFilter !== 'all' ||
+              planningDecisionFilter !== 'all' ||
+              searchQuery.trim() ||
+              timeframe !== 'all') && (
               <button
                 type="button"
                 onClick={() => {
-                  setArchOnly(false);
+                  setScopeFilter('all_building');
                   setValueFilter('all');
                   setStageFilter('all');
+                  setBoroughFilter('all');
+                  setPlanningWorkFilter('all');
+                  setPlanningDecisionFilter('all');
                   setTimeframe('all');
                   setSearchQuery('');
                   setCurrentPage(1);
@@ -1158,36 +1507,7 @@ ${practiceAddress}`;
           </div>
 
           {/* Shared Pagination Footer */}
-          <div className="flex items-center justify-between px-6 py-4 rounded-2xl border border-[#E5E3DC] bg-white text-xs text-[#57554F]">
-            <p>
-              Showing <strong className="text-[#141413]">{startIndex + 1}</strong> to{' '}
-              <strong className="text-[#141413]">
-                {Math.min(startIndex + itemsPerPage, filteredOpportunities.length)}
-              </strong>{' '}
-              of <strong className="text-[#141413]">{filteredOpportunities.length}</strong> live public tenders
-            </p>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                disabled={validCurrentPage === 1}
-                className="p-1.5 rounded-lg border border-[#E5E3DC] bg-[#FAF9F5] text-[#141413] hover:bg-white disabled:opacity-40 cursor-pointer"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-              <span className="font-mono text-xs font-semibold">
-                {validCurrentPage} of {totalPages}
-              </span>
-              <button
-                type="button"
-                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                disabled={validCurrentPage === totalPages}
-                className="p-1.5 rounded-lg border border-[#E5E3DC] bg-[#FAF9F5] text-[#141413] hover:bg-white disabled:opacity-40 cursor-pointer"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
+          {renderPaginationFooter('live public tenders')}
         </div>
       ) : activeTab === 'planning' ? (
         /* ================= GLA LONDON PLANNING SUBMISSIONS (Desktop table-fixed + Mobile WhatsApp Inbox) ================= */
@@ -1375,36 +1695,7 @@ ${practiceAddress}`;
           </div>
 
           {/* Shared Pagination Footer */}
-          <div className="flex items-center justify-between px-4 lg:px-6 py-3.5 lg:py-4 rounded-2xl border border-[#E5E3DC] bg-white text-xs text-[#57554F]">
-            <p className="truncate">
-              Showing <strong className="text-[#141413]">{startIndex + 1}</strong>–
-              <strong className="text-[#141413]">
-                {Math.min(startIndex + itemsPerPage, filteredOpportunities.length)}
-              </strong>{' '}
-              of <strong className="text-[#141413]">{filteredOpportunities.length}</strong> London submissions
-            </p>
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                disabled={validCurrentPage === 1}
-                className="p-1.5 rounded-lg border border-[#E5E3DC] bg-[#FAF9F5] text-[#141413] hover:bg-white disabled:opacity-40 cursor-pointer"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-              <span className="font-mono text-xs font-semibold">
-                {validCurrentPage} / {totalPages}
-              </span>
-              <button
-                type="button"
-                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                disabled={validCurrentPage === totalPages}
-                className="p-1.5 rounded-lg border border-[#E5E3DC] bg-[#FAF9F5] text-[#141413] hover:bg-white disabled:opacity-40 cursor-pointer"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
+          {renderPaginationFooter('London planning submissions')}
         </div>
       ) : (
         /* ================= SAVED / DRAFTED SHORTLIST (Desktop Table + Mobile WhatsApp Inbox) ================= */
