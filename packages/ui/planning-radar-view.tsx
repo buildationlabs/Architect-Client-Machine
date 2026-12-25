@@ -210,13 +210,27 @@ export function PlanningRadarView({
     const onSyncReq = () => {
       void handleSyncFresh();
     };
+    const onSearchSync = (e: Event) => {
+      const q = (e as CustomEvent<string>).detail;
+      if (typeof q === 'string') {
+        setSearchQuery(q);
+        setCurrentPage(1);
+      }
+    };
     window.addEventListener('acm:radar-tab-select', onTabSelect);
     window.addEventListener('acm:radar-sync-request', onSyncReq);
+    window.addEventListener('acm:radar-search-sync', onSearchSync);
     return () => {
       window.removeEventListener('acm:radar-tab-select', onTabSelect);
       window.removeEventListener('acm:radar-sync-request', onSyncReq);
+      window.removeEventListener('acm:radar-search-sync', onSearchSync);
     };
   });
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    window.dispatchEvent(new CustomEvent('acm:radar-search-state', { detail: searchQuery }));
+  }, [searchQuery]);
 
   const toggleSaved = (id: string) => {
     setSavedMap((prev) => {
@@ -633,35 +647,35 @@ ${practiceAddress}`;
   };
 
   return (
-    <div className="space-y-3 lg:space-y-8">
-      {/* 1. Desktop Header Banner & Live Sync Trigger (hidden on mobile <1024px where 52px sticky bar shows) */}
-      <div className="hidden lg:flex flex-row items-center justify-between gap-5 bg-white p-8 rounded-3xl border border-[#E5E3DC] shadow-xs">
-        <div className="space-y-2">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#10B981]" />
-            <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#1E3832]">
+    <div className="space-y-3 lg:space-y-5 min-w-0">
+      {/* 1. ALOS-Inspired Flat Executive Page Header (hidden on mobile <1024px where 52px sticky bar shows) */}
+      <div className="hidden lg:flex flex-row items-end justify-between gap-4">
+        <div className="space-y-1 min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-[#10B981]" />
+            <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#1E3832]">
               Live UK Planning &amp; Procurement Feeds
             </span>
             {fetchedAt && (
               <span className="text-[11px] font-mono text-[#8C887F]">
-                · Updated {new Date(fetchedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
+                · Synced {new Date(fetchedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
               </span>
             )}
           </div>
-          <h2 className="font-sans text-3xl font-extrabold text-[#141413] tracking-tight">
+          <h2 className="font-sans text-2xl xl:text-[26px] font-extrabold text-[#141413] tracking-tight">
             Planning &amp; Public Procurement Radar
           </h2>
-          <p className="text-xs text-[#57554F] max-w-2xl leading-relaxed">
-            Live architecture and construction opportunities from Find a Tender, Contracts Finder, and Greater London council planning registers.
+          <p className="text-xs text-[#57554F]">
+            Live architectural commissions and Greater London planning applications.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 shrink-0">
+        <div className="flex items-center gap-2.5 shrink-0">
           <button
             type="button"
             onClick={handleSyncFresh}
             disabled={syncing}
-            className="px-5 py-2.5 rounded-full bg-[#1E3832] text-white text-xs font-bold hover:bg-[#2A4D45] disabled:opacity-50 transition-all flex items-center gap-2 cursor-pointer shadow-xs"
+            className="px-4 py-2.5 rounded-xl bg-[#1E3832] text-white text-xs font-bold hover:bg-[#152A25] disabled:opacity-50 transition-all flex items-center gap-2 cursor-pointer shadow-xs whitespace-nowrap"
           >
             <RotateCw className={`w-3.5 h-3.5 text-[#E2A03F] ${syncing ? 'animate-spin' : ''}`} />
             <span>{syncing ? 'Syncing Live Registers...' : 'Refresh Live Feeds'}</span>
@@ -905,20 +919,20 @@ ${practiceAddress}`;
         </div>
       </div>
 
-      {/* 2B. Desktop Filter Card (lg+) */}
-      <div className="hidden lg:block bg-white p-6 rounded-3xl border border-[#E5E3DC] shadow-xs space-y-4">
-        <div className="flex items-center justify-between gap-4">
+      {/* 2B. Desktop ALOS-Style Filter Card (lg+ — responsive wrap prevents search bar overflow) */}
+      <div className="hidden lg:block bg-white p-4 xl:p-5 rounded-2xl border border-[#E5E3DC] shadow-2xs space-y-3.5 overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           {/* Primary Category Tabs */}
-          <div className="flex items-center gap-1.5 p-1 bg-[#FAF9F5] rounded-full border border-[#E5E3DC] self-start shrink-0">
+          <div className="flex items-center gap-1 p-1 bg-[#FAF9F5] rounded-xl border border-[#E5E3DC] shrink-0">
             <button
               type="button"
               onClick={() => {
                 setActiveTab('tenders');
                 setCurrentPage(1);
               }}
-              className={`px-4 py-2 rounded-full text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                 activeTab === 'tenders'
-                  ? 'bg-white text-[#141413] shadow-xs font-extrabold'
+                  ? 'bg-white text-[#141413] shadow-2xs font-extrabold'
                   : 'text-[#57554F] hover:text-[#141413]'
               }`}
             >
@@ -930,9 +944,9 @@ ${practiceAddress}`;
                 setActiveTab('planning');
                 setCurrentPage(1);
               }}
-              className={`px-4 py-2 rounded-full text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                 activeTab === 'planning'
-                  ? 'bg-white text-[#141413] shadow-xs font-extrabold'
+                  ? 'bg-white text-[#141413] shadow-2xs font-extrabold'
                   : 'text-[#57554F] hover:text-[#141413]'
               }`}
             >
@@ -944,9 +958,9 @@ ${practiceAddress}`;
                 setActiveTab('saved');
                 setCurrentPage(1);
               }}
-              className={`px-4 py-2 rounded-full text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 ${
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 ${
                 activeTab === 'saved'
-                  ? 'bg-white text-[#141413] shadow-xs font-extrabold'
+                  ? 'bg-white text-[#141413] shadow-2xs font-extrabold'
                   : 'text-[#57554F] hover:text-[#141413]'
               }`}
             >
@@ -955,8 +969,8 @@ ${practiceAddress}`;
             </button>
           </div>
 
-          {/* Timeframe Filter + Live Search */}
-          <div className="flex items-center gap-3">
+          {/* Timeframe Filter + Fluid Search (wraps gracefully inside container without clipping) */}
+          <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-[260px] justify-end">
             <div className="flex items-center gap-1 p-1 bg-[#FAF9F5] rounded-xl border border-[#E5E3DC] text-[11px] shrink-0">
               {(
                 [
@@ -972,9 +986,9 @@ ${practiceAddress}`;
                     setTimeframe(key);
                     setCurrentPage(1);
                   }}
-                  className={`px-3 py-1 rounded-lg font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  className={`px-2.5 py-1 rounded-lg font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                     timeframe === key
-                      ? 'bg-white text-[#141413] shadow-xs'
+                      ? 'bg-white text-[#141413] shadow-2xs'
                       : 'text-[#8C887F] hover:text-[#141413]'
                   }`}
                 >
@@ -983,22 +997,35 @@ ${practiceAddress}`;
               ))}
             </div>
 
-            <div className="relative">
-              <Search className="w-3.5 h-3.5 text-[#8C887F] absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <div className="relative flex-1 min-w-[190px] max-w-[280px]">
+              <Search className="w-3.5 h-3.5 text-[#8C887F] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 placeholder={
                   activeTab === 'planning'
                     ? 'Search address, borough, scope...'
-                    : 'Search project title, authority, or postcode...'
+                    : 'Search title, authority, postcode...'
                 }
                 value={searchQuery}
                 onChange={(e) => {
                   setSearchQuery(e.target.value);
                   setCurrentPage(1);
                 }}
-                className="pl-9 pr-4 py-2 bg-[#FAF9F5] border border-[#E5E3DC] rounded-xl text-xs text-[#141413] placeholder-[#8C887F] focus:outline-none focus:ring-1 focus:ring-[#1E3832] w-64"
+                className="w-full h-9 pl-8 pr-7 bg-[#FAF9F5] border border-[#E5E3DC] rounded-xl text-xs text-[#141413] placeholder-[#8C887F] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#1E3832]"
               />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setCurrentPage(1);
+                  }}
+                  aria-label="Clear filter search"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#8C887F] hover:text-[#141413] cursor-pointer"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              )}
             </div>
           </div>
         </div>

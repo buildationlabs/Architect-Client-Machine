@@ -161,100 +161,71 @@ export function AdminLoginScreen({
   return (
     <div
       data-testid="admin-login-screen"
-      className="min-h-screen w-full bg-[#F3EFE6] text-[#141413] flex flex-col items-center justify-between px-4 py-10 relative overflow-hidden select-none"
+      className="min-h-screen w-full bg-[#F7F6F2] text-[#141413] flex flex-col items-center justify-center px-4 py-10 antialiased selection:bg-[#1E3832]/15"
     >
-      {/* Subtle Architectural Ring & Dot-Matrix Background Accents */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-6 left-6 sm:left-12 w-56 h-56 rounded-full border-[14px] border-[#0D3B26]/12"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute top-20 left-2 sm:left-6 w-32 h-32 rounded-full border-[10px] border-[#0D3B26]/10"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute bottom-10 right-6 sm:right-14 w-60 h-60 rounded-full border-[14px] border-[#0D3B26]/12"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute bottom-6 right-28 sm:right-36 w-32 h-32 rounded-full border-[10px] border-[#0D3B26]/10"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute top-8 right-10 w-24 h-24 opacity-25"
-        style={{
-          backgroundImage:
-            'radial-gradient(#0D3B26 1.25px, transparent 1.25px)',
-          backgroundSize: '10px 10px',
-        }}
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute bottom-8 left-10 w-24 h-24 opacity-25"
-        style={{
-          backgroundImage:
-            'radial-gradient(#0D3B26 1.25px, transparent 1.25px)',
-          backgroundSize: '10px 10px',
-        }}
-      />
-
-      {/* Top Brand Crest */}
-      <div className="relative z-10 text-center space-y-1.5 pt-2">
-        <p className="font-serif italic text-4xl sm:text-5xl font-semibold text-[#0B3B24] tracking-tight">
-          {resolvedLogoText}
-        </p>
-        <p className="font-sans text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.22em] text-[#0B3B24]">
-          {resolvedBrandName} • {radarPwa ? 'Planning & Procurement Radar' : 'Operations & Lead Machine'}
+      {/* ALOS-Inspired Top Practice Emblem & Wordmark */}
+      <div className="w-full max-w-[410px] text-center space-y-2.5 mb-6">
+        <div className="inline-flex items-center justify-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-[#1E3832] text-white flex items-center justify-center font-serif text-lg font-bold shadow-xs border border-[#E2A03F]/40">
+            {resolvedLogoText.charAt(0).toUpperCase()}
+          </div>
+          <div className="text-left">
+            <p className="font-sans text-lg font-extrabold tracking-[0.14em] uppercase text-[#141413] leading-none">
+              {resolvedLogoText}
+            </p>
+            <p className="font-mono text-[10px] tracking-[0.2em] uppercase text-[#57554F] mt-1">
+              {radarPwa ? 'Planning & Procurement Radar' : 'Practice Operations Console'}
+            </p>
+          </div>
+        </div>
+        <p className="text-xs text-[#57554F]">
+          {resolvedBrandName} · Authorized Practice Portal
         </p>
       </div>
 
-      {/* Center White Login Card */}
-      <div className="relative z-10 w-full max-w-[430px] my-6 bg-white rounded-[32px] px-7 sm:px-10 py-9 sm:py-11 shadow-[0_24px_60px_-15px_rgba(11,36,24,0.08)] border border-black/[0.04] space-y-6">
-        <div className="flex flex-col items-center text-center space-y-2.5">
-          <div className="w-12 h-12 rounded-2xl bg-[#F7F4EC] border border-[#E6E0D0] flex items-center justify-center text-[#C89D28]">
-            <Lock className="w-5 h-5" />
-          </div>
-          <h1 className="font-serif text-3xl font-bold text-[#0B2418] text-center">
-            Welcome Back
-          </h1>
-          <p className="text-xs text-[#6E6A63] text-center">
-            Sign in to {resolvedLogoText} {radarPwa ? 'Planning Radar' : 'Operations Console'}
-          </p>
-        </div>
-
+      {/* Focused Executive Card */}
+      <div className="w-full max-w-[410px] bg-white rounded-2xl px-6 sm:px-8 py-7 sm:py-8 shadow-[0_12px_32px_rgba(20,20,19,0.06)] border border-[#E5E3DC] space-y-5">
         <form onSubmit={handleLoginSubmit} className="space-y-4">
           <div className="space-y-1.5">
             <label
               htmlFor="admin-login-email"
-              className="block text-[10px] font-bold uppercase tracking-wider text-[#57554F]"
+              className="block text-xs font-semibold text-[#141413]"
             >
-              Staff Email
+              Email address
             </label>
-            <div className="flex items-center gap-3 rounded-full bg-[#EBF1FA] border border-[#D5E1F2] px-4 py-3 focus-within:border-[#0B3B24] transition-colors">
-              <Mail className="w-4 h-4 text-[#7A8594] shrink-0" />
-              <input
-                id="admin-login-email"
-                data-testid="admin-login-email-input"
-                type="email"
-                required
-                value={staffEmail}
-                onChange={(e) => setStaffEmail(e.target.value)}
-                placeholder="buildationlabs@gmail.com"
-                className="w-full bg-transparent text-xs sm:text-sm text-[#141413] focus:outline-none"
-              />
-            </div>
+            <input
+              id="admin-login-email"
+              data-testid="admin-login-email-input"
+              type="email"
+              required
+              value={staffEmail}
+              onChange={(e) => setStaffEmail(e.target.value)}
+              placeholder="name@practice.co.uk"
+              className="w-full h-11 px-3.5 rounded-xl bg-white border border-[#E5E3DC] text-sm text-[#141413] placeholder-[#8C887F] focus:outline-none focus:border-[#1E3832] focus:ring-2 focus:ring-[#1E3832]/10 transition-all"
+            />
           </div>
 
           <div className="space-y-1.5">
-            <label
-              htmlFor="admin-login-password"
-              className="block text-[10px] font-bold uppercase tracking-wider text-[#57554F]"
-            >
-              Password
-            </label>
-            <div className="flex items-center gap-3 rounded-full bg-[#EBF1FA] border border-[#D5E1F2] px-4 py-3 focus-within:border-[#0B3B24] transition-colors">
-              <Lock className="w-4 h-4 text-[#7A8594] shrink-0" />
+            <div className="flex items-center justify-between">
+              <label
+                htmlFor="admin-login-password"
+                className="block text-xs font-semibold text-[#141413]"
+              >
+                Password
+              </label>
+              <button
+                type="button"
+                onClick={() =>
+                  setForgotPasswordNotice(
+                    `Use authorized staff email "${AUTHORIZED_STAFF_EMAIL}" and password "${AUTHORIZED_STAFF_PASSWORD}".`
+                  )
+                }
+                className="text-[11px] font-medium text-[#57554F] hover:text-[#1E3832] cursor-pointer"
+              >
+                Forgot password?
+              </button>
+            </div>
+            <div className="relative">
               <input
                 id="admin-login-password"
                 data-testid="admin-login-password-input"
@@ -262,14 +233,14 @@ export function AdminLoginScreen({
                 required
                 value={staffPassword}
                 onChange={(e) => setStaffPassword(e.target.value)}
-                placeholder="••••••••••••"
-                className="w-full bg-transparent text-xs sm:text-sm text-[#141413] focus:outline-none"
+                placeholder="Enter your password"
+                className="w-full h-11 pl-3.5 pr-10 rounded-xl bg-white border border-[#E5E3DC] text-sm text-[#141413] placeholder-[#8C887F] focus:outline-none focus:border-[#1E3832] focus:ring-2 focus:ring-[#1E3832]/10 transition-all"
               />
               <button
                 type="button"
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
                 onClick={() => setShowPassword((prev) => !prev)}
-                className="text-[#7A8594] hover:text-[#141413] cursor-pointer"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8C887F] hover:text-[#141413] cursor-pointer"
               >
                 {showPassword ? (
                   <EyeOff className="w-4 h-4" />
@@ -280,22 +251,8 @@ export function AdminLoginScreen({
             </div>
           </div>
 
-          <div className="flex justify-end">
-            <button
-              type="button"
-              onClick={() =>
-                setForgotPasswordNotice(
-                  `Use authorized Super Admin email "${AUTHORIZED_STAFF_EMAIL}" and password "${AUTHORIZED_STAFF_PASSWORD}".`
-                )
-              }
-              className="text-[11px] text-[#6E6A63] hover:text-[#141413] cursor-pointer"
-            >
-              Forgot password?
-            </button>
-          </div>
-
           {forgotPasswordNotice && (
-            <div className="p-3 rounded-2xl bg-[#FAF8F2] border border-[#E6E0D0] text-[11px] text-[#57554F]">
+            <div className="p-3 rounded-xl bg-[#FAF9F5] border border-[#E5E3DC] text-[11px] text-[#57554F]">
               {forgotPasswordNotice}
             </div>
           )}
@@ -303,7 +260,7 @@ export function AdminLoginScreen({
           {loginError && (
             <div
               data-testid="admin-login-error"
-              className="p-3 rounded-2xl bg-red-50 border border-red-200 text-xs text-red-800"
+              className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800"
             >
               {loginError}
             </div>
@@ -313,22 +270,20 @@ export function AdminLoginScreen({
             type="submit"
             data-testid="admin-login-submit-btn"
             disabled={isLoggingIn}
-            className="w-full py-3.5 px-6 rounded-full bg-[#CEA434] hover:bg-[#BE9428] text-[#141413] font-bold text-xs uppercase tracking-widest inline-flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer disabled:opacity-60"
+            className="w-full h-11 px-5 rounded-xl bg-[#1E3832] hover:bg-[#152A25] text-white font-bold text-xs tracking-wide inline-flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer disabled:opacity-60"
           >
-            <span>{isLoggingIn ? 'Signing In...' : 'Login'}</span>
-            <ArrowRight className="w-4 h-4" />
+            <span>{isLoggingIn ? 'Signing In...' : 'Sign In'}</span>
+            <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </form>
 
-        <div className="pt-4 border-t border-black/[0.06] text-center">
-          <p className="text-[10px] font-mono uppercase tracking-[0.16em] text-[#8C887F]">
-            Authorized Practice Staff Only • Private Console
-          </p>
-        </div>
+        <p className="pt-2 border-t border-[#E5E3DC]/70 text-center text-[11px] text-[#8C887F]">
+          Authorized Practice Staff Only · Private Console
+        </p>
       </div>
 
-      {/* Bottom Public Site Return Link (hidden in standalone radar-pwa mode) */}
-      <div className="relative z-10 text-center space-y-1.5">
+      {/* Minimal Quiet Footer */}
+      <div className="w-full max-w-[410px] text-center space-y-1.5 mt-6">
         {!radarPwa && (
           <Link
             href={withClientParam('/', clientId)}
@@ -339,7 +294,7 @@ export function AdminLoginScreen({
           </Link>
         )}
         <p className="text-[11px] text-[#8C887F]">
-          Copyright © 2026 {resolvedBrandName} • All Rights Reserved
+          © 2026 {resolvedBrandName} · All Rights Reserved
         </p>
       </div>
     </div>

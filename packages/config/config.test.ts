@@ -103,3 +103,52 @@ test('resolves practice profile from config fallback and env overrides', () => {
     else process.env.NEXT_PUBLIC_PRACTICE_PRINCIPAL = prevPrincipal;
   }
 });
+
+test('PWA manifest & mobile install assets pass WebAPK and iOS requirements', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const { default: manifest } = await import('../../app/manifest');
+
+  const prevMode = process.env.NEXT_PUBLIC_CONSOLE_MODE;
+  try {
+    process.env.NEXT_PUBLIC_CONSOLE_MODE = 'radar-pwa';
+    const m = manifest();
+    assert.equal(m.id, '/admin/opportunities');
+    assert.equal(m.start_url, '/admin/opportunities');
+    assert.equal(m.scope, '/');
+    assert.equal(m.display, 'standalone');
+    assert.equal(m.prefer_related_applications, false);
+    assert.ok(Array.isArray(m.icons) && m.icons.length >= 4);
+
+    // Android Chrome WebAPK minting must only receive real PNG icons (zero SVGs in manifest.icons)
+    for (const icon of m.icons) {
+      assert.equal(icon.type, 'image/png');
+      assert.ok(!icon.src.endsWith('.svg'));
+    }
+    assert.ok(m.icons.some((i) => i.sizes === '192x192' && i.purpose === 'any'));
+    assert.ok(m.icons.some((i) => i.sizes === '512x512' && i.purpose === 'any'));
+    assert.ok(m.icons.some((i) => i.sizes === '192x192' && i.purpose === 'maskable'));
+    assert.ok(m.icons.some((i) => i.sizes === '512x512' && i.purpose === 'maskable'));
+
+    // Verify real PNG files + offline shell exist on disk with exact expected pixel dimensions
+    const root = process.cwd();
+    const expectedPngs: Array<[string, number]> = [
+      ['public/icons/icon-192.png', 192],
+      ['public/icons/icon-512.png', 512],
+      ['public/icons/icon-192-maskable.png', 192],
+      ['public/icons/icon-512-maskable.png', 512],
+      ['public/icons/apple-touch-icon.png', 180],
+    ];
+    for (const [relPath, dim] of expectedPngs) {
+      const buf = fs.readFileSync(path.join(root, relPath));
+      assert.equal(buf.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
+      assert.equal(buf.readUInt32BE(16), dim);
+      assert.equal(buf.readUInt32BE(20), dim);
+    }
+    assert.ok(fs.existsSync(path.join(root, 'public/offline.html')));
+    assert.ok(fs.existsSync(path.join(root, 'public/sw.js')));
+  } finally {
+    if (prevMode === undefined) delete process.env.NEXT_PUBLIC_CONSOLE_MODE;
+    else process.env.NEXT_PUBLIC_CONSOLE_MODE = prevMode;
+  }
+});

@@ -85,6 +85,7 @@ export function FlowdeskAdminShell({
 
   const [mobileRadarTab, setMobileRadarTab] = useState<'tenders' | 'planning' | 'saved'>('tenders');
   const [radarSyncing, setRadarSyncing] = useState(false);
+  const [headerSearch, setHeaderSearch] = useState('');
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -93,6 +94,8 @@ export function FlowdeskAdminShell({
     if (tabParam === 'planning' || tabParam === 'saved' || tabParam === 'tenders') {
       setMobileRadarTab(tabParam);
     }
+    const qParam = params.get('q');
+    if (qParam) setHeaderSearch(qParam);
 
     const handleTabChange = (e: Event) => {
       const detail = (e as CustomEvent<'tenders' | 'planning' | 'saved'>).detail;
@@ -102,12 +105,18 @@ export function FlowdeskAdminShell({
       const detail = (e as CustomEvent<boolean>).detail;
       setRadarSyncing(Boolean(detail));
     };
+    const handleSearchState = (e: Event) => {
+      const detail = (e as CustomEvent<string>).detail;
+      if (typeof detail === 'string') setHeaderSearch(detail);
+    };
 
     window.addEventListener('acm:radar-tab-change', handleTabChange);
     window.addEventListener('acm:radar-sync-state', handleSyncState);
+    window.addEventListener('acm:radar-search-state', handleSearchState);
     return () => {
       window.removeEventListener('acm:radar-tab-change', handleTabChange);
       window.removeEventListener('acm:radar-sync-state', handleSyncState);
+      window.removeEventListener('acm:radar-search-state', handleSearchState);
     };
   }, [pathname]);
 
@@ -240,7 +249,7 @@ export function FlowdeskAdminShell({
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF9F5] text-[#141413] flex flex-col lg:flex-row antialiased selection:bg-[#E2A03F]/20">
+    <div className="min-h-screen bg-[#F7F6F2] text-[#141413] flex flex-col lg:flex-row antialiased selection:bg-[#E2A03F]/20 overflow-x-hidden">
       {/* 1. Left Sidebar Navigation (hidden on mobile <1024px in Radar/PWA workspace) */}
       <aside
         className={`bg-white border-r border-[#E5E3DC] transition-all duration-300 flex-col justify-between shrink-0 z-30 ${
@@ -419,27 +428,70 @@ export function FlowdeskAdminShell({
           </header>
         )}
 
-        {/* Top Executive Header Bar (Desktop lg+ in Radar workspace; all viewports elsewhere) */}
+        {/* Top Executive Header Bar (ALOS-inspired clean search + compact practice pill) */}
         <header
-          className={`bg-white border-b border-[#E5E3DC] px-6 sm:px-8 lg:px-10 py-5 items-center justify-between gap-4 sticky top-0 z-20 ${
+          className={`bg-white border-b border-[#E5E3DC] px-6 lg:px-8 h-16 items-center justify-between gap-4 sticky top-0 z-20 ${
             isRadarWorkspace ? 'hidden lg:flex' : 'flex'
           }`}
         >
-          <div>
-            <h1 className="font-sans text-xl sm:text-2xl font-extrabold text-[#141413] tracking-tight">
-              Welcome back, {staffName}!
-            </h1>
-            <p className="text-xs text-[#57554F] pt-0.5">
-              {radarPwa
-                ? `${profile.practiceName} • Planning & Procurement Radar`
-                : isLoft
-                  ? 'Kensington Loft & Extension Studio • Prime London Pipeline'
-                  : 'Alder & Vance RIBA Chartered Practice • Operations Overview'}
-            </p>
-          </div>
+          {isRadarWorkspace ? (
+            <div className="flex-1 max-w-md relative min-w-0">
+              <Search className="w-4 h-4 text-[#8C887F] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={headerSearch}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setHeaderSearch(val);
+                  if (pathname.startsWith('/admin/opportunities')) {
+                    window.dispatchEvent(
+                      new CustomEvent('acm:radar-search-sync', { detail: val })
+                    );
+                  }
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !pathname.startsWith('/admin/opportunities')) {
+                    router.push(
+                      `/admin/opportunities?client=${clientId}${headerSearch.trim() ? `&q=${encodeURIComponent(headerSearch.trim())}` : ''}`
+                    );
+                  }
+                }}
+                placeholder="Search tenders, boroughs, postcodes, or refs..."
+                className="w-full h-10 pl-10 pr-8 bg-[#FAF9F5] border border-[#E5E3DC] rounded-xl text-xs text-[#141413] placeholder-[#8C887F] focus:bg-white focus:outline-none focus:border-[#1E3832] transition-colors"
+              />
+              {headerSearch && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setHeaderSearch('');
+                    if (pathname.startsWith('/admin/opportunities')) {
+                      window.dispatchEvent(
+                        new CustomEvent('acm:radar-search-sync', { detail: '' })
+                      );
+                    }
+                  }}
+                  aria-label="Clear search"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#8C887F] hover:text-[#141413] cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="min-w-0">
+              <h1 className="font-sans text-lg sm:text-xl font-extrabold text-[#141413] tracking-tight truncate">
+                Welcome back, {staffName}
+              </h1>
+              <p className="text-[11px] text-[#57554F] truncate">
+                {isLoft
+                  ? 'Kensington Loft & Extension Studio · Prime London Pipeline'
+                  : 'Alder & Vance RIBA Chartered Practice · Operations Overview'}
+              </p>
+            </div>
+          )}
 
           {/* Right Header Actions */}
-          <div className="flex items-center gap-3 relative">
+          <div className="flex items-center gap-3 shrink-0 relative">
             {/* Notification Bell Button */}
             <div className="relative">
               <button
@@ -518,20 +570,35 @@ export function FlowdeskAdminShell({
               <button
                 type="button"
                 onClick={() => setIsCommissionModalOpen(true)}
-                className="px-5 py-2.5 rounded-full bg-[#141413] text-white text-xs font-bold flex items-center gap-2 hover:bg-[#1E3832] transition-colors cursor-pointer shadow-xs"
+                className="px-4 py-2 rounded-xl bg-[#1E3832] text-white text-xs font-bold flex items-center gap-1.5 hover:bg-[#152A25] transition-colors cursor-pointer shadow-xs"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Add New Commission</span>
               </button>
             )}
+
+            {/* Compact ALOS-Style Practice Identity Pill */}
+            <div className="hidden lg:flex items-center gap-2.5 pl-2 border-l border-[#E5E3DC]">
+              <div className="w-8 h-8 rounded-full bg-[#1E3832] text-white font-serif font-bold text-xs flex items-center justify-center shrink-0 border border-[#E2A03F]/40">
+                {initials}
+              </div>
+              <div className="leading-tight">
+                <p className="text-xs font-bold text-[#141413] truncate max-w-[140px]">
+                  {brandTitle}
+                </p>
+                <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-[#1E3832] text-white text-[9px] font-mono font-bold uppercase tracking-wider">
+                  {radarPwa ? 'RIBA Radar' : 'Principal'}
+                </span>
+              </div>
+            </div>
           </div>
         </header>
 
         {/* Dynamic Screen Content */}
         <main
-          className={`flex-1 ${
+          className={`flex-1 w-full max-w-[1440px] mx-auto ${
             isRadarWorkspace
-              ? 'px-3.5 pt-3 pb-24 sm:px-6 lg:p-10 space-y-4 lg:space-y-8'
+              ? 'px-3.5 pt-3 pb-24 sm:px-6 lg:px-8 lg:py-6 space-y-4 lg:space-y-6'
               : 'p-6 sm:p-8 lg:p-10 space-y-8'
           }`}
         >
